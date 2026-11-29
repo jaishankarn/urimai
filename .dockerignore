@@ -10,3 +10,4 @@ docs
 data/raw
 data/knowledge
 **/dist-test
+backend/model

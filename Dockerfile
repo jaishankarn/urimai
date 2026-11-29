@@ -14,12 +14,18 @@ RUN npm ci
 COPY widget/ ./
 RUN npm run build
 
+# The embedding model for search (about 135 MB). A failed download leaves the folder empty and the build continues.
+FROM python:3.11-slim AS model
+COPY backend/scripts/fetch_model.py /fetch_model.py
+RUN python /fetch_model.py /model
+
 # FastAPI serves the API, the built app, the widget and the practice portal
 FROM python:3.11-slim
 WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
+COPY --from=model /model ./model
 COPY --from=web /frontend/dist ./static
 COPY --from=widget /widget/dist/widget.js ./widget_dist/v1/widget.js
 USER nobody
