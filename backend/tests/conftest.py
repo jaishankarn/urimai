@@ -12,6 +12,13 @@ DEMO_FACTS = dict(
 )
 
 
+@pytest.fixture(autouse=True)
+def no_model(monkeypatch, tmp_path):
+    """Apps built in tests have no search model unless a test passes one, whether or not it has been downloaded.
+    Tests of the real model load it from the MODEL_DIR environment variable themselves."""
+    monkeypatch.setattr("app.main.MODEL_DIR", tmp_path / "no-model")
+
+
 @pytest.fixture
 def schemes():
     return load_schemes(CONTENT_DIR)

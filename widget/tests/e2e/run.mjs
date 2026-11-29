@@ -233,7 +233,7 @@ async function viaWebsite(context, page, B, lang) {
   const ui = (await (await fetch(`${B}/api/content/${lang}`)).json()).ui
   await page.goto(`${B}/`)
   await page.click(`button:has-text("${lang === 'ta' ? 'தமிழ்' : 'English'}")`)
-  await page.click(`button:has-text("${ui.start}")`)
+  await page.click(`button:has-text("${ui.check_button}")`)
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(150)
     if (await page.locator(`button:has-text("${ui.see_results}")`).count()) break

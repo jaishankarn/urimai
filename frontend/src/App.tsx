@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { checkEligibility, getContent, getHealth, type Content, type Lang, type Result } from './api'
+import { askUrimai, ChatError, checkEligibility, getContent, getHealth, type Content, type Lang, type Result } from './api'
 import { answerLabel, toFacts, visibleQuestions, type Answers } from './journey/answers'
 import Chat, { Bot, type Turn } from './journey/Chat'
 import Documents from './journey/Documents'
 import Icon from './journey/icons'
 import Language from './journey/Language'
+import Mic from './journey/Mic'
 import Questions from './journey/Questions'
 import Results from './journey/Results'
 import Sheet, { Details } from './journey/Sheet'
@@ -18,6 +19,7 @@ const UNREACHABLE = 'Cannot reach the Urimai server'
 
 type Step =
   | { name: 'language' }
+  | { name: 'chat' }
   | { name: 'talk' }
   // `walkingBack`: reached with Back from the confirm screen after talking, so Back keeps going backwards.
   | { name: 'question'; id: string; editing: boolean; walkingBack?: boolean }
@@ -64,6 +66,13 @@ export default function App() {
   const [side, setSide] = useState<'schemes' | 'details'>('schemes')
   // On a phone only one side fits, so these are tabs.
   const [tab, setTab] = useState<'talk' | 'side'>('talk')
+  // What the last searched answer was about, so a follow-up has a subject.
+  const about = useRef<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  // In chat, nothing recorded is sent anywhere until the person has read where it goes and agreed.
+  const [chatVoice, setChatVoice] = useState<'off' | 'asking' | 'on'>('off')
+  // Goes up whenever the conversation starts again, so a late searched answer is dropped.
+  const chatRun = useRef(0)
   // Goes up whenever answers may change, so a late reply about older answers is ignored.
   const run = useRef(0)
 
@@ -114,11 +123,51 @@ export default function App() {
 
   function restart() {
     clearResults()
+    forgetChat()
     setAnswers({})
     setLog([])
     setChange(null)
     setTab('talk')
     setStep({ name: 'language' })
+  }
+
+  function forgetChat() {
+    chatRun.current++
+    about.current = null
+    setAsking(false)
+    setChatVoice('off')
+  }
+
+  /**
+   * Searches for what the person typed or said, and adds both sides to the conversation.
+   * `quiet` keeps "that is not in my documents" out of it, for a reply that may have been a muddled answer.
+   * Returns false when nothing was found.
+   */
+  async function ask(said: string, aloud: boolean, quiet = false): Promise<boolean> {
+    hush()
+    const mine = chatRun.current
+    const ui = content!.ui
+    const me: Turn = { from: 'me', text: said, spoken: aloud }
+    if (!quiet) addToLog([me])
+    setAsking(true)
+    try {
+      const reply = await askUrimai(shownLang, said, about.current)
+      if (mine !== chatRun.current) return true
+      about.current = reply.about
+      const found = reply.kind !== 'outside'
+      if (quiet && !found) return false
+      addToLog([...(quiet ? [me] : []), { from: 'urimai', text: reply.text, answer: { reply, ui, lang: shownLang } }])
+      // Spoken only to someone who spoke.
+      if (aloud) say([reply.speech], shownLang)
+      return found
+    } catch (error) {
+      if (mine !== chatRun.current || quiet) return false
+      const unavailable = error instanceof ChatError && error.status === 503
+      addToLog([{ from: 'urimai', text: unavailable ? ui.chat_unavailable : ui.error_check }])
+      return false
+    } finally {
+      if (mine === chatRun.current) setAsking(false)
+    }
   }
 
   function edit(id: string) {
@@ -199,6 +248,14 @@ export default function App() {
     }
   }
 
+  /** The eligibility questions, from the start screen or from the chat. */
+  function startQuestions() {
+    setSpokenJourney(false)
+    clearResults()
+    setTab('talk')
+    setStep({ name: 'question', id: visible[0].id, editing: false })
+  }
+
   const confirmed = step.name === 'results' || step.name === 'documents'
   const confirmButton = content && (
     <button type="button" className={primary} onClick={confirm} disabled={busy}>
@@ -208,6 +265,53 @@ export default function App() {
 
   function conversation(content: Content, other: Content) {
     const ui = content.ui
+    // The typing box for questions, shown wherever the microphone is not already answering something.
+    const askBox = (voice = false) => (
+      <Mic key={`ask-${shownLang}`} ui={ui} otherUi={other.ui} lang={shownLang} busy={asking} voice={voice} hint={ui.chat_input} onSaid={(text, aloud) => ask(text, aloud)} />
+    )
+    if (step.name === 'chat') {
+      return (
+        <Chat
+          log={log}
+          subLang={otherLang}
+          at="chat"
+          mic={askBox(voiceReady && chatVoice === 'on')}
+          replies={
+            <>
+              <button type="button" className={chip} onClick={startQuestions}>
+                {ui.check_button}
+              </button>
+              {voiceReady && chatVoice === 'off' && (
+                <button type="button" className={chip} onClick={() => setChatVoice('asking')}>
+                  {ui.chat_use_voice}
+                </button>
+              )}
+              {chatVoice === 'asking' && (
+                <button type="button" className={primary} onClick={() => setChatVoice('on')}>
+                  {ui.chat_voice_agree}
+                </button>
+              )}
+            </>
+          }
+        >
+          {log.length === 0 && (
+            <Bot sub={other.ui.chat_hello} subLang={otherLang}>
+              {ui.chat_hello}
+            </Bot>
+          )}
+          {chatVoice === 'asking' && (
+            <Bot sub={other.ui.chat_voice_consent} subLang={otherLang}>
+              {ui.chat_voice_consent}
+            </Bot>
+          )}
+          {asking && (
+            <p role="status" className="text-muted">
+              {ui.chat_searching}
+            </p>
+          )}
+        </Chat>
+      )
+    }
     if (step.name === 'talk') {
       return (
         <Talk
@@ -218,6 +322,7 @@ export default function App() {
           onAnswers={setAnswers}
           log={log}
           onLog={addToLog}
+          onAsk={(said, aloud) => ask(said, aloud, !said.trim().endsWith('?'))}
           change={change}
           onFinished={(speech) => {
             announce.current = speech
@@ -246,6 +351,7 @@ export default function App() {
           log={log}
           sub={other.questions.find((q) => q.id === question.id)!.text}
           subLang={otherLang}
+          mic={askBox()}
         />
       )
     }
@@ -255,6 +361,7 @@ export default function App() {
           log={log}
           subLang={otherLang}
           at="confirm"
+          mic={askBox()}
           replies={
             <>
               {confirmButton}
@@ -296,6 +403,7 @@ export default function App() {
         log={log}
         subLang={otherLang}
         at="results"
+        mic={askBox()}
         replies={
           voiceReady && top ? (
             <button type="button" className={chip} onClick={() => say(top.speech, shownLang)}>
@@ -414,13 +522,14 @@ export default function App() {
   /** The conversation card: who is talking, how far along, and what Urimai will never do. */
   function journey(content: Content, other: Content) {
     const ui = content.ui
+    const chatting = step.name === 'chat'
     const stage = confirmed ? 'step_schemes' : step.name === 'confirm' ? 'step_confirm' : 'step_talk'
     const total = stage === 'step_talk' ? visible.length : answered.length
     const done = answered.length
     const hidden = (name: 'talk' | 'side') => (tab === name ? '' : 'max-[800px]:hidden')
     return (
       <>
-        <nav className="mx-3 mt-2 flex gap-1 rounded-2xl border border-line bg-surface p-1 min-[800px]:hidden">
+        {!chatting && <nav className="mx-3 mt-2 flex gap-1 rounded-2xl border border-line bg-surface p-1 min-[800px]:hidden">
           {(['talk', 'side'] as const).map((name) => (
             <button
               key={name}
@@ -432,9 +541,9 @@ export default function App() {
               {name === 'talk' ? ui.step_talk : confirmed ? ui.step_schemes : ui.details_title}
             </button>
           ))}
-        </nav>
-        <main lang={shownLang} className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 p-3 min-[800px]:grid-cols-[48fr_52fr]">
-          <section aria-label={ui.step_talk} className={`${hidden('talk')} flex min-h-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-soft`}>
+        </nav>}
+        <main lang={shownLang} className={`grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 p-3 ${chatting ? 'mx-auto w-full max-w-3xl' : 'min-[800px]:grid-cols-[48fr_52fr]'}`}>
+          <section aria-label={ui.step_talk} className={`${chatting ? '' : hidden('talk')} flex min-h-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-soft`}>
             <header className="flex items-center gap-3 bg-head px-4 py-2 text-white">
               <span aria-hidden="true" lang="ta" className="grid size-11 shrink-0 place-items-center rounded-full bg-gold text-lg font-bold text-on-gold">
                 உ
@@ -450,18 +559,18 @@ export default function App() {
                 <Icon name="again" />
               </button>
             </header>
-            <div className="border-b border-line px-4 pt-1 pb-2">
+            {!chatting && <div className="border-b border-line px-4 pt-1 pb-2">
               <p className="text-muted">
                 {ui[stage]} · {done} / {total}
               </p>
               <div className="h-1.5 overflow-hidden rounded-full bg-line">
                 <div className="h-full rounded-full bg-fill transition-all" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
               </div>
-            </div>
+            </div>}
             {conversation(content, other)}
             <p className="border-t border-line px-3 py-1 text-center text-muted max-[800px]:hidden">{ui.safety_note}</p>
           </section>
-          <aside className={`${hidden('side')} flex min-h-0 flex-col`}>{summary(content)}</aside>
+          {!chatting && <aside className={`${hidden('side')} flex min-h-0 flex-col`}>{summary(content)}</aside>}
         </main>
       </>
     )
@@ -486,16 +595,21 @@ export default function App() {
               content={content}
               voiceReady={voiceReady}
               onLanguage={setLang}
-              onStart={() => {
-                setSpokenJourney(false)
+              onChat={() => {
                 clearResults()
+                forgetChat()
                 setLog([])
-                setTab('talk')
-                setStep({ name: 'question', id: visible[0].id, editing: false })
+                setStep({ name: 'chat' })
+              }}
+              onStart={() => {
+                forgetChat()
+                setLog([])
+                startQuestions()
               }}
               onTalk={() => {
                 setSpokenJourney(true)
                 clearResults()
+                forgetChat()
                 setAnswers({})
                 setLog([])
                 setChange(null)

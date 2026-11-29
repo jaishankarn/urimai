@@ -1,8 +1,18 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, type ReactNode } from 'react'
+import type { Content, Lang, Reply } from '../api'
+import Answer from './Answer'
 import Icon from './icons'
 
 /** `sub` is the same line in the other language. `badge` marks what Urimai noted down. */
-export type Turn = { from: 'urimai' | 'me'; text: string; sub?: string; badge?: string; spoken?: boolean }
+export type Turn = {
+  from: 'urimai' | 'me'
+  text: string
+  sub?: string
+  badge?: string
+  spoken?: boolean
+  /** A searched answer: its cards and passages, with the screen text they were asked in. */
+  answer?: { reply: Reply; ui: Content['ui']; lang: Lang }
+}
 
 type BotProps = { children: ReactNode; sub?: string; subLang?: string; badge?: string }
 
@@ -42,9 +52,14 @@ export default function Chat({ log, subLang, at, replies, mic, children }: Props
   const now = useRef<HTMLDivElement>(null)
 
   // The braces matter: React would call anything an effect returns as its clean-up.
+  // After a searched answer, show it from the question that asked for it: an answer can be longer than the screen.
+  const searched = log.at(-1)?.answer !== undefined
   useEffect(() => {
-    if (box.current && now.current) box.current.scrollTop = now.current.offsetTop - 12
-  }, [at, log.length])
+    if (!box.current || !now.current) return
+    const asked = box.current.querySelectorAll<HTMLElement>('[data-me]')
+    const top = searched && asked.length ? asked[asked.length - 1].offsetTop : now.current.offsetTop
+    box.current.scrollTop = top - 12
+  }, [at, log.length, searched])
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
@@ -52,14 +67,17 @@ export default function Chat({ log, subLang, at, replies, mic, children }: Props
         <div className="mt-auto" />
         {log.map((turn, index) =>
           turn.from === 'me' ? (
-            <p key={index} className="flex max-w-[85%] shrink-0 items-center gap-2 self-end rounded-2xl rounded-br-md bg-fill px-4 py-3 break-words text-on-fill">
+            <p key={index} data-me className="flex max-w-[85%] shrink-0 items-center gap-2 self-end rounded-2xl rounded-br-md bg-fill px-4 py-3 break-words text-on-fill">
               {turn.spoken && <Icon name="mic" className="size-4" />}
               <span className="min-w-0">{turn.text}</span>
             </p>
           ) : (
-            <Bot key={index} sub={turn.sub} subLang={subLang} badge={turn.badge}>
-              {turn.text}
-            </Bot>
+            <Fragment key={index}>
+              <Bot sub={turn.sub} subLang={subLang} badge={turn.badge}>
+                {turn.text}
+              </Bot>
+              {turn.answer && <Answer {...turn.answer} />}
+            </Fragment>
           ),
         )}
         <div ref={now} className="flex shrink-0 flex-col gap-3">

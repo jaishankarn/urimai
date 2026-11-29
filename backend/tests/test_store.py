@@ -81,3 +81,36 @@ def test_missing_search_folder_loads_rules_only(conn, tmp_path, rules):
 
     assert load(conn, tmp_path / "none", rules) is True
     assert counts(conn)["passage"] == 0 and counts(conn)["scheme"] == len(rules)
+
+
+def fake_embed(texts):
+    """One direction per topic, so nearness is predictable."""
+    import numpy as np
+
+    rows = np.zeros((len(texts), 384), dtype=np.float32)
+    for row, text in zip(rows, texts):
+        row[0 if "Widow Pension" in text else 1 if "Construction" in text else 2] = 1
+    return rows
+
+
+def test_passages_are_embedded_and_the_nearest_comes_first(conn, seed, rules):
+    from app.knowledge_search.search import nearest
+    from app.knowledge_search.store import load
+
+    load(conn, seed, rules, fake_embed)
+    assert conn.execute("select count(*) from passage where embedding is null").fetchone()[0] == 0
+    found = nearest(conn, fake_embed(["Construction"])[0], 2)
+    assert found[0]["text"].startswith("Construction") and found[0]["score"] == pytest.approx(1)
+    assert found[0]["url"] == "https://example.gov.in/labour" or found[0]["url"] == "https://example.gov.in/charter"
+    assert found[0]["title"] and found[0]["source_type"] == "official-government"
+    assert len(found) == 2 and found[1]["score"] < found[0]["score"]
+
+
+def test_adding_the_model_later_embeds_what_was_loaded_without_it(conn, seed, rules):
+    from app.knowledge_search.search import nearest
+    from app.knowledge_search.store import load
+
+    load(conn, seed, rules)
+    assert nearest(conn, fake_embed(["x"])[0], 3) == []
+    assert load(conn, seed, rules, fake_embed) is True
+    assert len(nearest(conn, fake_embed(["x"])[0], 3)) == 3

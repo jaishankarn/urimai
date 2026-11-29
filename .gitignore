@@ -169,3 +169,6 @@ data/knowledge/
 # Built files the backend serves in local development
 backend/static/
 backend/widget_dist/
+
+# The downloaded embedding model, for local development
+backend/model/

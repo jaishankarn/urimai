@@ -5,10 +5,33 @@ A multilingual, voice-first companion that helps people in India find government
 
 This is a prototype for one journey: a widow asking what help she may get, in Tamil or English.
 
-- **With a Sarvam key:** she tells her story by voice, Urimai shows what it understood, asks only the follow-up questions that can change a result, and speaks up to three suggestions.
-- **Without a key:** the same questions are answered by tapping.
+- **Chat (no key needed):** type any question in Tamil or English. Every message is searched by embedding. The reply is made of reviewed rules and official passages, never generated text, and says so when it does not cover something.
+- **Check what I can get (no key needed):** the eligibility questions, answered by tapping.
+- **With a Sarvam key:** she can also speak. She tells her story by voice, Urimai shows what it understood, asks only the follow-up questions that can change a result, and speaks up to three suggestions.
 
-Eligibility is decided by rules a person has reviewed (`backend/app/content/schemes/`), never by AI. The AI only suggests details from what she says, which she confirms. Nothing here guarantees eligibility or approval. The rules are not checked against government orders. Tamil wording needs a native check. Search and saved progress are not part of this version.
+Eligibility is decided by rules a person has reviewed (`backend/app/content/schemes/`), never by AI. The AI only suggests details from what she says, which she confirms. Nothing here guarantees eligibility or approval. The rules are not checked against government orders. Tamil wording needs a native check. Saved progress is not part of this version.
+
+## How the chat works
+
+1. The message is turned into a vector by [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (MIT licence), which runs inside the app. No key is used and typed messages go to no other service. The library's usage reporting is switched off.
+2. It is compared with example questions for each topic (`backend/app/content/chat/topics.yaml`). A topic with checked rules replies with those rules, so "What are the benefits?" lists every one.
+3. Official passages are stored with their vectors in PostgreSQL (pgvector). They are shown for topics that have no checked rule, and when a passage is very close to the question.
+4. Anything else gets "I don't have that in my official documents".
+
+On 28 questions the tuning never saw, 26 were handled correctly, and 1 of the 12 unrelated ones got an answer ("how to apply for a driving licence" was read as a follow-up). This is a small test, mostly in English. Tamil, and Tamil typed in English letters, have been tried far less.
+
+The passage text is in the repository (`backend/app/content/search/passages.jsonl`). The app embeds it when it starts, so there are no vector files to share.
+
+The Docker build downloads the model (about 135 MB), so the first build needs internet access. If the download fails, the build still succeeds and the app says search is unavailable. Docker will probably reuse that result on later builds, so retry with:
+
+```bash
+docker compose build --no-cache app
+docker compose up
+```
+
+To check that search is ready, open http://localhost:3000/api/health (`semantic_search` and `database` should be `true`), then ask the chat "disability pension amount": official passages should appear.
+
+To add passages: choose documents in `backend/app/content/search/sources.yaml`, check them for personal data, then run `python -m scripts.build_knowledge --tokenizer model/tokenizer.json` in `backend/`. To teach the chat a new way of asking, add an example to `topics.yaml`, then run the tests with the model.
 
 It also has the **voice form widget**: a small script an application website adds with one line. It fills the form by voice while the person confirms each value. The person types Aadhaar and captcha, uploads documents and presses Submit. To show it, the app includes a **practice portal** at `/portal/`, a demo pension form clearly marked "not a government site".
 
@@ -58,6 +81,7 @@ Backend:
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python scripts/fetch_model.py model   # once: the search model for the chat
 .venv/bin/uvicorn app.main:app --reload --port 8001
 ```
 
@@ -83,6 +107,7 @@ Open the URL that Vite prints. It forwards `/api`, `/portal` and `/widget` reque
 
 ```bash
 (cd backend && .venv/bin/pytest)
+(cd backend && MODEL_DIR=model .venv/bin/pytest tests/test_embedder.py tests/test_chat.py)   # with the real search model
 (cd frontend && npm run build)   # type check and build
 (cd widget && npm test)           # widget unit tests
 (cd widget && npm run e2e)        # 6 browser scenarios: English and Tamil, tap/type and voice, website start, unknown site checks

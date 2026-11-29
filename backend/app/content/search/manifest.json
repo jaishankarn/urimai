@@ -1,0 +1,8 @@
+{
+ "passages": 40,
+ "documents": 8,
+ "token_limit": 450,
+ "overlap": 50,
+ "passages_sha256": "30439588bc6662991469355cbf814ed0437754778e5e70370030d94140c8b00d",
+ "tokenizer_sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+}

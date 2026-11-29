@@ -1,7 +1,7 @@
 # Screen text and questions. English and Tamil must have the same keys, question ids and option values (tested).
 ui:
   tagline: Your Voice. Your Rights. Your Benefits.
-  intro: Answer a few questions to see which benefits may apply to you.
+  intro: "Ask about government benefits, or check what you may get."
   memory_note: Your answers are not saved. They are lost if you reload this page.
   voice_not_ready: Voice is not working yet. Please tap your answers.
   start: Start
@@ -80,7 +80,7 @@ ui:
   last_answer: Noted
   mic_blocked: The microphone is not available. Type or tap instead.
   voice_down: Voice is not available right now. Type or tap instead.
-  no_key_voice: Voice needs a Sarvam key, which is not set. You can tap your answers.
+  no_key_voice: "Voice needs a Sarvam key, which is not set. You can type your questions."
   say_confirm: I have what I need. Please check your answers.
   suggestions_title: Top suggestions
   see_all: See all results and sources
@@ -140,6 +140,26 @@ ui:
   mode_auto: 'Auto'
   mode_light: 'Light'
   mode_dark: 'Dark'
+  chat_use_voice: "Use my voice"
+  chat_voice_agree: "I agree. Turn on the microphone"
+  chat_voice_consent: "If you use your voice, the recording is sent to Sarvam, a speech service, to turn it into text, and the reply is sent to it to be read aloud. Do not say Aadhaar numbers, OTPs or bank details."
+  chat_button: "Ask Urimai"
+  check_button: "Check what I can get"
+  chat_hello: "Ask me about widow, old age and disability pensions, family benefit, welfare board death benefits, or PMJJBY and PMSBY insurance."
+  chat_greeting: "Vanakkam. I am Urimai. Ask me about government benefits, for example: What are the benefits?"
+  chat_benefits: "Here are the {count} benefits I have checked rules for. This is not every government benefit."
+  chat_schemes: "This is what my checked records say."
+  chat_passages: "I found this in official documents. It is the document's own text, so it may be old or in English."
+  chat_followup_unknown: "Which benefit do you mean? For example: widow pension, old age pension or PMJJBY."
+  chat_outside: "I don't have that in my official documents. I can help with widow, old age and disability pensions, family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance."
+  chat_unavailable: "Search is not available right now. You can still check what you may get."
+  chat_input: "Ask a question"
+  chat_searching: "Searching…"
+  chat_memory: "Your messages are not saved."
+  who_can: "Who can get it"
+  show_details: "Show details"
+  read_more: "Read more"
+
 questions:
 - id: lives_in_tn
   type: choice

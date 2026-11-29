@@ -1,0 +1,164 @@
+# What the chat can talk about. A message is compared with these example questions by embedding; no wording
+# has to match. Add examples to teach it a new way of asking.
+# `words` are names for a topic. A message that uses one is matched only among the topics it names, because the
+# model alone confuses near neighbours (construction and manual workers' boards, life and accident insurance).
+# A follow-up must also use one of its words, or any short question would count as one. Kinds:
+#   list      every checked benefit          schemes   the named checked rules
+#   followup  more about the last topic      documents official passages only (no checked rule exists)
+#   greeting  say hello
+- id: list
+  kind: list
+  examples:
+    - "What are all the benefits available?"
+    - "Show me every scheme"
+    - "What schemes are there?"
+    - "What help can I get from the government?"
+    - "Which benefits do you know about?"
+    - "என்னென்ன உதவிகள் உள்ளன?"
+    - "அனைத்து திட்டங்களையும் காட்டு"
+    - "ennenna thittangal irukku"
+
+- id: greeting
+  kind: greeting
+  examples: ["hello", "hi there", "good morning", "who are you", "வணக்கம்", "vanakkam"]
+
+- id: followup
+  kind: followup
+  words: ["document", "paper", "proof", "apply", "eligib", "who can", "how much", "amount", "money", "more", "where", "ஆவண", "விண்ணப்ப", "எவ்வளவு", "யாருக்கு", "evvalavu"]
+  examples:
+    - "What documents do I need?"
+    - "How do I apply?"
+    - "Where should I apply?"
+    - "Who can get it?"
+    - "Am I eligible for this?"
+    - "How much money is it?"
+    - "Tell me more about it"
+    - "என்ன ஆவணங்கள் வேண்டும்?"
+    - "எப்படி விண்ணப்பிப்பது?"
+
+- id: after-death
+  kind: schemes
+  schemes: [destitute-widow-pension, national-widow-pension, national-family-benefit, construction-board-death, drivers-board-death, manual-board-death, pmjjby, pmsby]
+  words: ["husband died", "husband passed", "lost my husband", "husband is dead", "breadwinner", "கணவர் இறந்து", "iranthuttar", "irandhutaaru"]
+  examples:
+    - "My husband passed away, what help is there?"
+    - "I lost my husband and have no income"
+    - "The earning member of our family died"
+    - "என் கணவர் இறந்துவிட்டார், என்ன உதவி கிடைக்கும்?"
+    - "en husband iranthuttar, enna help kidaikkum"
+
+- id: widow-pension
+  kind: schemes
+  schemes: [destitute-widow-pension, national-widow-pension]
+  words: ["widow", "vithavai", "vidhava", "விதவை"]
+  examples:
+    - "widow pension"
+    - "monthly pension for widows"
+    - "How can a widow get a pension?"
+    - "destitute widow pension amount and eligibility"
+    - "விதவை உதவித்தொகை"
+    - "கணவரை இழந்த பெண்களுக்கு ஓய்வூதியம்"
+    - "vithavai pension eppadi vaanguvathu"
+
+- id: family-benefit
+  kind: schemes
+  schemes: [national-family-benefit]
+  words: ["family benefit", "nfbs", "குடும்ப நல"]
+  examples:
+    - "National Family Benefit Scheme"
+    - "one time family benefit when the breadwinner dies"
+    - "lump sum for a poor family after the earner's death"
+    - "தேசிய குடும்ப நலத் திட்டம்"
+    - "kudumba nala nidhi"
+
+- id: old-age
+  kind: schemes
+  schemes: [national-old-age-pension]
+  words: ["old age", "old-age", "elderly", "senior citizen", "muthiyor", "முதியோர்"]
+  examples:
+    - "old age pension"
+    - "pension for senior citizens"
+    - "I am 65, can I get a pension?"
+    - "How old must I be for the elderly pension?"
+    - "முதியோர் உதவித்தொகை"
+    - "muthiyor pension"
+
+- id: construction-board
+  kind: schemes
+  schemes: [construction-board-death]
+  words: ["construction", "building worker", "mason", "kattida", "kattumana", "கட்டுமான"]
+  examples:
+    - "construction workers welfare board death assistance"
+    - "My husband was a construction worker and died"
+    - "death benefit for a building labourer's family"
+    - "கட்டுமானத் தொழிலாளர் நல வாரிய இறப்பு உதவி"
+    - "kattida thozhilali iranthaal uthavi"
+
+- id: drivers-board
+  kind: schemes
+  schemes: [drivers-board-death]
+  words: ["driver", "mechanic", "ஓட்டுநர்"]
+  examples:
+    - "drivers welfare board death assistance"
+    - "My husband was an auto driver and died"
+    - "benefit for the family of a mechanic in an automobile workshop"
+    - "ஓட்டுநர் நல வாரிய இறப்பு உதவி"
+
+- id: manual-board
+  kind: schemes
+  schemes: [manual-board-death]
+  words: ["manual worker", "unorgani", "daily wage", "coolie", "உடலுழைப்பு"]
+  examples:
+    - "manual workers welfare board death assistance"
+    - "unorganised worker died, what does the welfare board pay"
+    - "death help for a daily wage labourer's family"
+    - "உடலுழைப்புத் தொழிலாளர் நல வாரிய இறப்பு உதவி"
+
+- id: life-insurance
+  kind: schemes
+  schemes: [pmjjby]
+  words: ["pmjjby", "jeevan jyoti", "life insurance", "ஆயுள் காப்பீ"]
+  examples:
+    - "PMJJBY life insurance"
+    - "Pradhan Mantri Jeevan Jyoti Bima Yojana"
+    - "bank life insurance of 2 lakh rupees"
+    - "life insurance premium debited from the passbook"
+    - "ஆயுள் காப்பீட்டுத் திட்டம்"
+
+- id: accident-insurance
+  kind: schemes
+  schemes: [pmsby]
+  words: ["pmsby", "suraksha", "accident insurance", "accident cover", "விபத்து"]
+  examples:
+    - "PMSBY accident insurance"
+    - "Pradhan Mantri Suraksha Bima Yojana"
+    - "bank accident cover with a small yearly premium"
+    - "My husband died in an accident, was he insured?"
+    - "விபத்துக் காப்பீட்டுத் திட்டம்"
+
+- id: disability-pension
+  kind: documents
+  words: ["disab", "differently abled", "handicap", "மாற்றுத் திறனாளி"]
+  examples:
+    - "disability pension"
+    - "pension for a differently abled person"
+    - "How much is the pension for the disabled?"
+    - "மாற்றுத் திறனாளி ஓய்வூதியம்"
+
+- id: other-pensions
+  kind: documents
+  words: ["unmarried", "deserted", "divorced", "farm labour", "கைவிடப்பட்ட"]
+  examples:
+    - "pension for unmarried women above 50"
+    - "pension for deserted or divorced women"
+    - "pension for farm labourers"
+    - "கைவிடப்பட்ட பெண்களுக்கான ஓய்வூதியம்"
+
+- id: e-sevai
+  kind: documents
+  words: ["sevai", "esevai", "சேவை"]
+  examples:
+    - "e-Sevai services and charges"
+    - "What does e-Sevai charge to apply?"
+    - "which e-Sevai service gives a widow certificate"
+    - "இ-சேவை கட்டணம்"
