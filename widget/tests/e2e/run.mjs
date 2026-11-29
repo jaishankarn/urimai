@@ -244,7 +244,7 @@ async function viaWebsite(context, page, B, lang) {
       await page.fill('input[inputmode=numeric]', '58')
       await page.click(`button:has-text("${ui.next}")`)
     } else {
-      await page.locator('button[aria-pressed]').first().click()
+      await page.locator('button[data-answer]').first().click()
     }
   }
   await page.click(`button:has-text("${ui.see_results}")`)

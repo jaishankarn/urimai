@@ -41,8 +41,8 @@ export default function FillButton({ ui, lang, schemeId, facts }: Props) {
         {ui.fill_button}
       </button>
       <p className="text-base">{ui.fill_note}</p>
-      {form.demo && <p className="text-base font-semibold text-red-800">{ui.fill_demo_note}</p>}
-      {error && <p className="text-base font-semibold text-red-800" role="alert">{ui.fill_error}</p>}
+      {form.demo && <p className="text-base font-semibold text-danger">{ui.fill_demo_note}</p>}
+      {error && <p className="text-base font-semibold text-danger" role="alert">{ui.fill_error}</p>}
     </div>
   )
 }
