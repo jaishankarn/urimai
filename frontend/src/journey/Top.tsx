@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Content, Lang, Result } from '../api'
 import { say, type Suggestions } from '../voice'
+import FillButton from './FillButton'
 import Icon from './icons'
 import { Checks, Conflicts, Sources } from './Results'
 import { secondary } from './ui'
@@ -11,13 +12,15 @@ type Props = {
   found: Suggestions
   /** The full results, for each suggestion's checks, conflicts and sources. */
   results: Result[]
+  /** The confirmed answers, handed to the form widget. */
+  facts: Record<string, string | number>
   voiceReady: boolean
   onDocuments: (schemeId: string) => void
   onAll: () => void
 }
 
 /** Up to three suggestions, in a fixed order, one open at a time. Every word comes from saved lines and reviewed rules. */
-export default function Top({ ui, lang, found, results, voiceReady, onDocuments, onAll }: Props) {
+export default function Top({ ui, lang, found, results, facts, voiceReady, onDocuments, onAll }: Props) {
   const [open, setOpen] = useState(0)
   return (
     <div className="flex flex-col gap-3 pt-3">
@@ -74,6 +77,7 @@ export default function Top({ ui, lang, found, results, voiceReady, onDocuments,
                           {ui.documents_button}
                         </button>
                       )}
+                      <FillButton ui={ui} lang={lang} schemeId={result.scheme_id} facts={facts} />
                     </div>
                   ))}
                 </div>

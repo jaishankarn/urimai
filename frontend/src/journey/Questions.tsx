@@ -42,7 +42,7 @@ export default function Questions({ ui, question, position, total, answer, onAns
   const quick = question.type === 'choice' && (question.options?.length ?? 0) <= 4
   const choices = (style: string) =>
     question.options?.map((option) => (
-      <button key={option.value} type="button" aria-pressed={answer === option.value} className={style} onClick={() => onAnswer(option.value)}>
+      <button key={option.value} type="button" data-answer aria-pressed={answer === option.value} className={style} onClick={() => onAnswer(option.value)}>
         {option.label}
       </button>
     ))

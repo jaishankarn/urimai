@@ -367,6 +367,7 @@ export default function App() {
             found={top}
             results={results}
             voiceReady={voiceReady}
+            facts={toFacts(visible, answers)}
             onDocuments={(schemeId) => documents(schemeId)}
             onAll={() => setStep({ name: 'results', all: true })}
           />
@@ -382,6 +383,7 @@ export default function App() {
               ? answerLabel(district, answers.district, ui.dont_know)
               : ''
           }
+          facts={toFacts(visible, answers)}
           onDocuments={(schemeId) => documents(schemeId, true)}
           onBack={top ? () => setStep({ name: 'results' }) : undefined}
         />
