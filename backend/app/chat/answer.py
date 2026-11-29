@@ -35,8 +35,8 @@ class Topic(BaseModel):
         return any(re.search(r"(?<![a-z])" + re.escape(normalise(w).casefold()), text) for w in self.words)
 
 
-def load_topics(content_dir: Path) -> list[Topic]:
-    path = content_dir / "chat" / "topics.yaml"
+def load_topics(agent_dir: Path) -> list[Topic]:
+    path = agent_dir / "topics.yaml"
     return [Topic.model_validate(t) for t in yaml.safe_load(path.read_text(encoding="utf-8"))]
 
 

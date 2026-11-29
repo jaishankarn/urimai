@@ -1,0 +1,33 @@
+# The benefits agent: what it is, where its limits are, and the lists that steer it.
+# Everything it knows is in this folder: rules (schemes/), questions, lines, topics and official text (knowledge/).
+# The program that runs it is in backend/app/.
+id: benefits
+name: { en: Benefits helper, ta: நல உதவி வழிகாட்டி }
+# Its role and boundary, for people. The AI's own instructions are in prompt.md.
+role: >
+  Helps a person in Tamil Nadu find which of the schemes in this folder may apply to them: widow pensions, the old age
+  pension, the national family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance. It answers only
+  from reviewed rules and the official text in knowledge/, never decides with AI, never promises approval, and says
+  when something is outside what it covers.
+languages: [en, ta]
+# The order schemes are listed in.
+scheme_order:
+  - destitute-widow-pension
+  - national-widow-pension
+  - national-family-benefit
+  - national-old-age-pension
+  - construction-board-death
+  - drivers-board-death
+  - manual-board-death
+  - pmjjby
+  - pmsby
+# The order possible matches are suggested in. The first one is "check this first"; it is not called the best.
+suggestion_groups:
+  - { key: widow-pensions, schemes: [destitute-widow-pension, national-widow-pension] }
+  - { key: board-death, schemes: [construction-board-death, drivers-board-death, manual-board-death] }
+  - { key: family-benefit, schemes: [national-family-benefit] }
+# Groups paid after a death, which get the "ask soon" tip.
+after_death_groups: [board-death, family-benefit]
+# The only details the AI may suggest from an opening story. Everything else is asked: in testing, the model inferred
+# "main earner" and "not at work" from "he did construction work and died of illness".
+story_keys: [lives_in_tn, age, widowed, husband_work, death_cause]

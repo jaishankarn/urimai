@@ -112,13 +112,14 @@ def test_text_to_speech_speaks_saved_lines_and_read_backs(fake, client, lang, te
 
 
 def test_suggestion_speech_becomes_speakable_only_after_the_app_writes_it(fake, client, demo, schemes, monkeypatch):
+    from app.agent_pack.loader import load_agent
     from app.api.content import load_lines
     from app.brain.suggest import suggest
     from app.contracts.facts import Facts
     from app.eligibility.engine import evaluate
     from app.main import CONTENT_DIR
 
-    expected = suggest(evaluate(schemes, Facts(**demo)), load_lines(CONTENT_DIR)["en"].ui, "en")
+    expected = suggest(evaluate(schemes, Facts(**demo)), load_lines(CONTENT_DIR)["en"].ui, "en", load_agent())
     part = expected.speech[1]
     assert tts(client, part).status_code == 403
     written = client.post("/api/conversation/suggest", json={"facts": demo, "lang": "en"}).json()

@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent_pack.loader import load_agent
 from app.api.content import load_lines
 from app.brain.questions import next_question
 from app.brain.suggest import suggest
@@ -57,7 +58,7 @@ def test_a_living_husband_means_no_questions_about_his_death(schemes, lines):
 
 
 def suggestions(schemes, lines, lang="en", **changes):
-    return suggest(evaluate(schemes, Facts(**{**DEMO_FACTS, **changes})), lines[lang].ui, lang)
+    return suggest(evaluate(schemes, Facts(**{**DEMO_FACTS, **changes})), lines[lang].ui, lang, load_agent())
 
 
 @pytest.mark.parametrize("lang", ["en", "ta"])
@@ -87,7 +88,7 @@ def test_a_fourth_match_is_never_hidden(schemes, lines):
 
 
 def test_unreviewed_rules_are_never_suggested(schemes, lines):
-    found = suggest(evaluate([s.model_copy(update={"review": None}) for s in schemes], Facts(**DEMO_FACTS)), lines["en"].ui, "en")
+    found = suggest(evaluate([s.model_copy(update={"review": None}) for s in schemes], Facts(**DEMO_FACTS)), lines["en"].ui, "en", load_agent())
     assert found.suggestions == [] and "₹" not in " ".join(found.speech)
 
 

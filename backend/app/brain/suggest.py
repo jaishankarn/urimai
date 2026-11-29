@@ -5,16 +5,10 @@ and no benefit is called the best.
 """
 from pydantic import BaseModel
 
+from app.contracts.agent import Agent
 from app.contracts.result import Result
 from app.contracts.scheme import Text
 
-# The agreed order: widow pensions together, then a welfare board death benefit, then the family benefit.
-GROUPS = [
-    ("widow-pensions", ["destitute-widow-pension", "national-widow-pension"]),
-    ("board-death", ["construction-board-death", "drivers-board-death", "manual-board-death"]),
-    ("family-benefit", ["national-family-benefit"]),
-]
-AFTER_A_DEATH = {"board-death", "family-benefit"}
 SHOWN, SPOKEN_REASONS = 3, 3
 
 
@@ -58,10 +52,10 @@ def _one(key: str, found: list[Result], ui: dict[str, str], lang: str) -> Sugges
                       detail=" ".join(detail)[:1200])
 
 
-def suggest(results: list[Result], ui: dict[str, str], lang: str) -> Suggestions:
+def suggest(results: list[Result], ui: dict[str, str], lang: str, agent: Agent) -> Suggestions:
     possible = {r.scheme_id: r for r in results if r.outcome == "potentially_eligible"}
-    groups = [(key, [possible[i] for i in ids if i in possible]) for key, ids in GROUPS]
-    grouped = {i for _, ids in GROUPS for i in ids}
+    groups = [(g.key, [possible[i] for i in g.schemes if i in possible]) for g in agent.suggestion_groups]
+    grouped = {i for g in agent.suggestion_groups for i in g.schemes}
     groups += [(i, [r]) for i, r in possible.items() if i not in grouped]
     groups = [(key, found) for key, found in groups if found]
 
@@ -85,6 +79,6 @@ def suggest(results: list[Result], ui: dict[str, str], lang: str) -> Suggestions
         speech.append(" ".join(parts)[:1200])
     if others:
         speech.append(ui["say_more"].format(count=len(others)))
-    if any(item.key in AFTER_A_DEATH for item in shown):
+    if any(item.key in agent.after_death_groups for item in shown):
         speech.append(ui["say_deadline_tip"])
     return Suggestions(suggestions=shown, others=others, speech=speech + [ui["say_checks_remain"]])

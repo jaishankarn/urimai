@@ -1,6 +1,6 @@
 import pytest
 
-from app.main import CONTENT_DIR
+from app.agent_pack.loader import load_agent
 from app.scheme_library.loader import load_schemes
 
 # The made-up widow from the design's demo story.
@@ -21,7 +21,12 @@ def no_model(monkeypatch, tmp_path):
 
 @pytest.fixture
 def schemes():
-    return load_schemes(CONTENT_DIR)
+    return load_schemes()
+
+
+@pytest.fixture
+def agent():
+    return load_agent()
 
 
 @pytest.fixture

@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.agent_pack.loader import AGENT_DIR, load_agent
 from app.api import chat, content, conversation, eligibility, forms, voice, widget
 from app.brain.speakable import Speakable
 from app.chat.answer import Matcher, load_topics
@@ -39,12 +40,14 @@ class WidgetFiles(StaticFiles):
 
 def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, widget_dir: Path = WIDGET_DIR,
                widget_voice: Voice | None = None, store: Store | None = None,
-               portal_test_hooks: bool = False, embedder=LOAD_MODEL) -> FastAPI:
-    schemes = load_schemes(content_dir)
+               portal_test_hooks: bool = False, embedder=LOAD_MODEL, agent_dir: Path = AGENT_DIR) -> FastAPI:
+    agent = load_agent(agent_dir)
+    schemes = load_schemes(agent_dir)
+    agent.check({s.id for s in schemes})
     if embedder is LOAD_MODEL:
         embedder = Embedder.load(MODEL_DIR)
     registry = load_forms(content_dir, {s.id for s in schemes})
-    database = DatabaseMonitor(os.environ.get("DATABASE_URL"), content_dir / "search",
+    database = DatabaseMonitor(os.environ.get("DATABASE_URL"), agent_dir / "knowledge",
                                [s.model_dump(mode="json") for s in schemes],
                                (lambda texts: embedder.encode(texts, "passage: ")) if embedder else None)
 
@@ -72,14 +75,14 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
                 "ai": ai_provider(), "voice_ready": voice_ready()}
 
     app.include_router(eligibility.router(schemes))
-    lines = content.load_lines(content_dir)
+    lines = content.load_lines(content_dir, agent_dir)
     app.include_router(content.router(lines))
     speakable = Speakable(lines)
     # Chosen once, for the website and the widget alike. Local mode never calls Sarvam.
     local = LocalVoice() if local_mode() else None
-    app.include_router(voice.router(lines, speakable, LocalJourney(local) if local else None))
-    app.include_router(conversation.router(schemes, lines, speakable))
-    matcher = Matcher(load_topics(content_dir), embedder) if embedder else None
+    app.include_router(voice.router(lines, speakable, agent, LocalJourney(local) if local else None))
+    app.include_router(conversation.router(schemes, lines, speakable, agent))
+    matcher = Matcher(load_topics(agent_dir), embedder) if embedder else None
     app.include_router(chat.router(schemes, lines, speakable, database, matcher))
 
     # Voice form widget, its handoff, and the practice portal.

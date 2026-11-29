@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.brain.extract import Understood, extract
 from app.brain.speakable import Speakable
+from app.contracts.agent import Agent
 from app.contracts.content import Content
 from app.voice.local import LocalJourney
 from app.voice.sarvam import EXTENSIONS, configured_key, make_client
@@ -36,7 +37,7 @@ class Heard(BaseModel):
     question_id: str | None = None
 
 
-def router(lines: dict[str, Content], speakable: Speakable, local: LocalJourney | None = None) -> APIRouter:
+def router(lines: dict[str, Content], speakable: Speakable, agent: Agent, local: LocalJourney | None = None) -> APIRouter:
     api = APIRouter()
     calls: deque[float] = deque()
     audio_cache: OrderedDict[tuple[str, str], bytes] = OrderedDict()
@@ -100,6 +101,6 @@ def router(lines: dict[str, Content], speakable: Speakable, local: LocalJourney 
             question = next((q for q in lines[body.lang].questions if q.id == body.question_id), None)
             if question is None:
                 raise HTTPException(422, "unknown question")
-        return paid(lambda: extract(sarvam.chat_json, body.text, question))
+        return paid(lambda: extract(sarvam.chat_json, body.text, question, agent))
 
     return api
