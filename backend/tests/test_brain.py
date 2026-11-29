@@ -92,14 +92,6 @@ def test_unreviewed_rules_are_never_suggested(schemes, lines):
     assert found.suggestions == [] and "₹" not in " ".join(found.speech)
 
 
-def test_routes(tmp_path):
-    client = TestClient(create_app(tmp_path / "missing"))
-    assert client.post("/api/conversation/next", json={"facts": STORY}).json() == {"question_id": "husband_age_at_death"}
-    body = client.post("/api/conversation/suggest", json={"facts": DEMO_FACTS, "lang": "ta"}).json()
-    assert len(body["suggestions"]) == 3 and body["speech"]
-    assert client.post("/api/conversation/next", json={"facts": {"aadhaar": "1"}}).status_code == 422
-
-
 @pytest.mark.parametrize("lang", ["en", "ta"])
 def test_the_spoken_summary_is_short_and_says_checks_remain(schemes, lines, lang):
     found = suggestions(schemes, lines, lang)

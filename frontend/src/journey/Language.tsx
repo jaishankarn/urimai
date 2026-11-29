@@ -1,5 +1,5 @@
 import type { Content, Lang } from '../api'
-import { primary, secondary } from './ui'
+import { primary } from './ui'
 
 const LANGUAGES = [
   { code: 'ta', label: 'தமிழ்', ready: true },
@@ -14,10 +14,9 @@ type Props = {
   voiceReady: boolean
   onLanguage: (lang: Lang) => void
   onStart: () => void
-  onTalk: () => void
 }
 
-export default function Language({ lang, content, voiceReady, onLanguage, onStart, onTalk }: Props) {
+export default function Language({ lang, content, voiceReady, onLanguage, onStart }: Props) {
   return (
     <div className="flex w-full flex-col items-center gap-4 text-center">
       <p className="font-semibold text-brand">{content?.ui.tagline ?? 'Your Voice. Your Rights. Your Benefits.'}</p>
@@ -42,11 +41,6 @@ export default function Language({ lang, content, voiceReady, onLanguage, onStar
           <button type="button" className={primary} onClick={onStart}>
             {content.ui.start}
           </button>
-          {voiceReady && (
-            <button type="button" className={secondary} onClick={onTalk}>
-              {content.ui.talk_button}
-            </button>
-          )}
           {!voiceReady && <p className="text-base text-muted">{content.ui.no_key_voice}</p>}
           <p className="text-base text-muted">{content.ui.memory_note}</p>
         </>

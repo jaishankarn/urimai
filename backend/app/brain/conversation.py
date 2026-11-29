@@ -7,7 +7,7 @@ confirms. Nothing here names a scheme: what the agent knows comes from its folde
 from dataclasses import dataclass
 from typing import Callable
 
-from app.brain import answers
+from app.brain import answers, interpret
 from app.brain.intent import Meaning, has, meaning, named_schemes, tidy
 from app.brain.questions import next_question
 from app.brain.suggest import suggest
@@ -34,6 +34,8 @@ class Tools:
     # A searched answer to a question, or None when search is not available.
     search: Callable[[str, str, str | None], Reply | None]
     match: Callable[[str], object] | None = None  # the chat's topic for a message; None without the search model
+    # The AI, when one can be used now: `ai()` gives a chat function or None. Used only with the person's consent.
+    ai: Callable[[], interpret.Chat | None] = lambda: None
 
 
 def visible(questions: list[Question], facts: dict) -> list[Question]:
@@ -48,8 +50,10 @@ def visible(questions: list[Question], facts: dict) -> list[Question]:
 
 
 class Conversation:
-    def __init__(self, tools: Tools, lang: str, state: State):
+    def __init__(self, tools: Tools, lang: str, state: State, consent: bool = False):
         self.t, self.lang, self.state = tools, lang, state
+        # Nothing the person says goes to an AI service unless they have read where it goes and agreed.
+        self.ai = tools.ai() if consent else None
         self.content = tools.lines[lang]
         self.other = tools.lines["ta" if lang == "en" else "en"]
         self.ui = self.content.ui
@@ -166,10 +170,14 @@ class Conversation:
         return True
 
     def change(self, question_id: str) -> None:
-        if question_id not in self.state.answered or not self.state.checking:
+        if question_id not in self.state.answered:
             return
         self.forget(question_id)
-        self.ask(question_id)
+        if self.state.checking:
+            return self.ask(question_id)
+        # A detail noted from a story, before any check: remove it. It is asked when a check needs it.
+        self.line("agent_removed", label=self.ui[f"label_{question_id}"])
+        self.shortcuts()
 
     def back(self) -> None:
         if not self.state.answered:
@@ -239,7 +247,46 @@ class Conversation:
                 return self.find()
         if answers.command(text, self.t.understand) == "stop":
             return self.stop()
-        self.request(text, self.meaning(text))
+        found = self.meaning(text)
+        noted = False
+        if self.ai and self.worth_asking_ai(text, found):
+            helped = interpret.interpret(self.ai, text, self.t.agent, [x.id for x in self.t.schemes])
+            noted = self.note(helped.facts)
+            if found is None and helped.intent:
+                found = Meaning(helped.intent, helped.schemes)
+        self.request(text, found)
+        if noted and not found:  # a story with no request: offer to look
+            self.turn.quick = [q for q in self.turn.quick if q.input.type != "find"]
+            self.turn.quick.insert(0, Quick(label=self.ui["agent_find"], input=Input(type="find")))
+
+    def worth_asking_ai(self, text: str, found: Meaning | None) -> bool:
+        """Only when the rules cannot tell what was meant, or the message tells something about the person."""
+        said = tidy(text)
+        if any(c.isdigit() for c in said) or has(self.t.agent.phrases.about_me, said):
+            return True
+        if found is not None:
+            return False
+        topic = self.t.match(text) if self.t.match else None
+        return topic is None and not named_schemes(self.t.topics, said)
+
+    def note(self, facts: dict) -> bool:
+        """Keep details the person told, where nothing was answered. They are listed and confirmed with the rest."""
+        noted = False
+        for question_id, value in facts.items():
+            if value == "unknown":
+                continue  # only the person can say they do not know; recording it would stop the question being asked
+            question = self.questions[question_id]
+            earlier = getattr(self.state.facts, question_id)
+            if earlier is not None or question_id in self.state.skipped:
+                if earlier != value:
+                    self.line("agent_kept", label=self.ui[f"label_{question_id}"])
+                continue
+            setattr(self.state.facts, question_id, value)
+            self.state.answered.append(question_id)
+            shown = next((o.label for o in question.options or [] if o.value == value), str(value))
+            self.say(f"{self.ui[f'label_{question_id}']}: {shown}", badge=self.ui["agent_heard"])
+            noted = True
+        return noted
 
     def agreed(self, text: str) -> bool | None:
         """A bare yes or no."""
@@ -262,6 +309,8 @@ class Conversation:
         if not asks and found is None:
             other = next(q for q in self.other.questions if q.id == pending)
             value = answers.parse(text, self.questions[pending], other, self.t.agent, self.t.understand)
+            if value is None and self.ai:
+                value = interpret.answer(self.ai, text, self.questions[pending], self.t.agent)
             if value is not None and self.answer(pending, value):
                 return
         self.request(text, found, pending=True)
@@ -340,5 +389,5 @@ class Conversation:
         return self.turn
 
 
-def step(tools: Tools, lang: str, state: State | None, given: Input) -> Turn:
-    return Conversation(tools, lang, state or State()).run(given)
+def step(tools: Tools, lang: str, state: State | None, given: Input, consent: bool = False) -> Turn:
+    return Conversation(tools, lang, state or State(), consent).run(given)

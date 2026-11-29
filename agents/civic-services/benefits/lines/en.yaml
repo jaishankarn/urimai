@@ -59,3 +59,6 @@
   agent_check_first: "Check this first: {name}."
   agent_needs_more: "{name} needs more information: {missing}"
   agent_next: "You can ask me a question, or check again."
+  agent_heard: "Noted from what you said"
+  agent_kept: "I kept your earlier answer for “{label}”. Tap Change to update it."
+  agent_removed: "Removed: {label}. I will ask again if a check needs it."

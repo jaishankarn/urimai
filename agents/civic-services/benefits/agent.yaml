@@ -47,6 +47,9 @@ phrases:
            "schemes", "benefit", "benefits", "question", "questions", "ask", "tell", "see", "if", "whether", "for", "this"]
   # "All of them", when asked which one.
   all: ["all", "everything", "all of them", "எல்லாம்", "அனைத்தும்", "ellam"]
+  # A message with one of these may tell something about the person, so AI help can note it (after consent).
+  about_me: ["i am", "im", "i m", "my husband", "my father", "my mother", "my wife", "we are", "i have", "i lost",
+             "என் கணவர்", "எனக்கு", "நான்", "en husband", "enakku", "naan"]
   dont_know: ["i dont know", "i do not know", "dont know", "not sure", "no idea", "தெரியாது", "எனக்குத் தெரியாது",
               "theriyathu", "theriyaadhu", "theriyala"]
 # Other words people use for an answer, by question and option value.

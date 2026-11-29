@@ -40,6 +40,7 @@ class TurnRequest(Strict):
     lang: Literal["en", "ta"]
     state: State | None = None
     input: Input
+    consent: bool = False  # the person agreed that what they say and type may go to the speech and AI service
 
 
 class Line(BaseModel):

@@ -1,6 +1,6 @@
 # Benefits agent: one conversation, in its own folder
 
-Status: signed off 29 Nov 2026. Building.
+Status: signed off and built 29 Nov 2026. Stage 5 (Sarvam check) is the user's. See the changes made while building, at the end.
 
 ## Intent
 
@@ -163,3 +163,14 @@ Each stage is one branch that works on its own and keeps the default setup start
 ## Left to the builder
 
 Request and response shapes, file layout in the backend and frontend, which line keys move, exact phrases and wording, and when the old chat route is removed.
+
+## Changed while building
+
+- **Consent covers typed words.** The design sent typed messages to AI whenever a key was set, but the consent text only covered voice. Now AI is used only after the person agrees, and the text says that what they say and type is sent.
+- **Typed answers are read strictly.** The widget's reply matcher alone read "my husband is no more" as not widowed and "he was not a driver" as driver. Yes or no now needs the rest of the reply to agree, a negation makes other choices unclear, and a number counts only beside words about age.
+- **The AI cannot answer "I don't know" for someone.** The local model did, and the question would not have been asked.
+- **Widget scenario 5** now expects the district to be asked on the form, as the website no longer collects it.
+- The progress bar went: the number of questions changes with what is being checked.
+- `/api/chat` and `/api/eligibility` stay. The screen no longer calls them, but their tests cover the shared search and rules. `/api/conversation/*`, including a paid route, is removed.
+- Stages 3 and 4 were built together, as the opening story needs the AI path.
+

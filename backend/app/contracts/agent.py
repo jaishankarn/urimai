@@ -23,6 +23,7 @@ class Phrases(Strict):
     filler: list[str]
     all: list[str]
     dont_know: list[str]
+    about_me: list[str]
 
 
 class Agent(Strict):

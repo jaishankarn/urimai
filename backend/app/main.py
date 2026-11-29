@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.agent_pack.loader import AGENT_DIR, load_agent
 from app.api import agent as agent_api
-from app.api import chat, content, conversation, eligibility, forms, voice, widget
+from app.api import chat, content, eligibility, forms, voice, widget
 from app.brain.conversation import Tools
 from app.brain.speakable import Speakable
 from app.chat.answer import Matcher, load_topics
@@ -20,6 +20,7 @@ from app.portal.routes import static_files as portal_static
 from app.scheme_library.loader import load_schemes
 from app.understand.rules import understand
 from app.voice.base import Voice, ai_provider, local_mode, voice_ready
+from app.voice.limit import PaidCalls
 from app.voice.local import LocalJourney, LocalVoice
 from app.voice.sarvam import configured_key
 from app.voice.widget_sarvam import SarvamVoice
@@ -83,8 +84,9 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     speakable = Speakable(lines)
     # Chosen once, for the website and the widget alike. Local mode never calls Sarvam.
     local = LocalVoice() if local_mode() else None
-    app.include_router(voice.router(lines, speakable, agent, LocalJourney(local) if local else None))
-    app.include_router(conversation.router(schemes, lines, speakable, agent))
+    journey = LocalJourney(local) if local else None
+    paid = PaidCalls()
+    app.include_router(voice.router(speakable, paid, journey))
     topics = load_topics(agent_dir)
     matcher = Matcher(topics, embedder) if embedder else None
     respond = chat.responder(schemes, lines, speakable, database, matcher)
@@ -97,7 +99,24 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
             return None
 
     match = (lambda text: matcher.match(text, matcher.embed(text))[0]) if matcher else None
-    app.include_router(agent_api.router(Tools(agent, schemes, topics, lines, understand, search, match), speakable))
+
+    def ai():
+        """The AI that may be used now, or None. Each call counts towards the shared limit on paid calls."""
+        client = journey
+        if client is None:
+            key = configured_key()
+            client = voice.make_client(key) if key else None
+        if client is None:
+            return None
+
+        def chat_json(system, user):
+            if not paid.allow():
+                raise RuntimeError("too many AI calls")
+            return client.chat_json(system, user)
+
+        return chat_json
+
+    app.include_router(agent_api.router(Tools(agent, schemes, topics, lines, understand, search, match, ai), speakable))
 
     # Voice form widget, its handoff, and the practice portal.
     store = store or Store()

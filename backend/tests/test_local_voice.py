@@ -75,8 +75,9 @@ def test_the_journey_uses_only_local_servers(client, servers):
     spoken = client.post("/api/voice/tts", json={"lang": "en", "text": "Tap to speak"})
     assert spoken.content == b"RIFFlocal" and spoken.headers["content-type"] == "audio/wav"
     assert json.loads(servers.requests[-1][2])["response_format"] == "wav"
-    understood = client.post("/api/conversation/understand", json={"lang": "en", "text": "I am 58", "question_id": None})
-    assert understood.json() == {"facts": {"age": 58}, "dont_know": False}
+    told = client.post("/api/agent/turn", json={"lang": "en", "state": None, "consent": True,
+                                                "input": {"type": "message", "text": "I am 58"}})
+    assert told.json()["state"]["facts"]["age"] == 58
     assert {host for host, _, _ in servers.requests} == {"speech", "local-ai"}
 
 

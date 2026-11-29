@@ -59,7 +59,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
     const before = pending.current
     const me: Turn[] = mine ? [{ from: 'me', ...mine }] : []
     try {
-      const next = await agentTurn(lang, turn?.state ?? null, input)
+      // Agreeing to voice is also what lets typed words go to the speech and AI service.
+      const next = await agentTurn(lang, turn?.state ?? null, input, voice === 'on')
       if (current !== run.current) return
       const lines: Turn[] = next.messages.map((m) => ({ from: 'urimai', text: m.text, sub: m.sub ?? undefined, badge: m.badge ?? undefined }))
       const asking = next.state.stage === 'asking' ? content.questions.find((q) => q.id === next.state.asking) : undefined
@@ -168,6 +169,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
           answer={undefined}
           onAnswer={(value) => send({ type: 'answer', question_id: question.id, value }, { text: answerLabel(question, value, ui.dont_know) })}
           onBack={() => send({ type: 'back' }, { text: ui.back })}
+          onReplay={voiceReady && voice === 'on' ? () => say([question.text], lang) : undefined}
           log={log}
           sub={other.questions.find((q) => q.id === question.id)!.text}
           subLang={otherLang}

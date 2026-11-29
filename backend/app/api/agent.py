@@ -15,7 +15,7 @@ def router(tools: Tools, speakable: Speakable) -> APIRouter:
 
     @api.post("/api/agent/turn")  # POST so answers, which are personal, never appear in an address or an access log
     def turn(body: TurnRequest) -> Turn:
-        found = step(tools, body.lang, body.state, body.input)
+        found = step(tools, body.lang, body.state, body.input, body.consent)
         # The paid speech route says only the app's own lines, so these are made known to it.
         found.speech = [m.text[:SPOKEN_AT_MOST] for m in found.messages]
         speakable.remember(body.lang, found.speech)

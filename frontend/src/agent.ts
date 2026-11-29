@@ -35,11 +35,11 @@ export type AgentTurn = {
 }
 
 /** The state and what was said go in the body, so nothing personal appears in an address or a log. */
-export async function agentTurn(lang: Lang, state: AgentState | null, input: AgentInput): Promise<AgentTurn> {
+export async function agentTurn(lang: Lang, state: AgentState | null, input: AgentInput, consent: boolean): Promise<AgentTurn> {
   const response = await fetch('/api/agent/turn', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lang, state, input }),
+    body: JSON.stringify({ lang, state, input, consent }),
   })
   if (!response.ok) throw new Error(`/api/agent/turn returned ${response.status}`)
   return response.json()
