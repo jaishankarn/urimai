@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { agentTurn, type AgentInput, type AgentTurn } from '../agent'
-import type { Content, Lang, Reply } from '../api'
+import type { Content, FormSummary, Lang, Reply } from '../api'
+import FillSession from '../fill/FillSession'
 import { hush, say } from '../voice'
 import Answer from './Answer'
 import { answerLabel, visibleQuestions, type Answers } from './answers'
@@ -40,6 +41,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
   // On a phone only one side fits, so these are tabs.
   const [tab, setTab] = useState<'talk' | 'side'>('talk')
   const [documents, setDocuments] = useState<string | null>(null)
+  // The application the agent is filling beside the conversation, once the person has asked for it.
+  const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number> } | null>(null)
   // Nothing recorded is sent anywhere until the person has read where it goes and agreed.
   const [voice, setVoice] = useState<'off' | 'asking' | 'on'>('off')
   // Replies are read aloud only to someone who has spoken.
@@ -158,6 +161,9 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
     ))
 
   function conversation() {
+    if (filling) {
+      return <FillSession key={filling.form.form_id} ui={ui} otherUi={other.ui} lang={lang} form={filling.form} facts={filling.facts} history={log} onClose={() => setFilling(null)} />
+    }
     if (question) {
       return (
         <Questions
@@ -218,7 +224,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
               {first.check && <p className="mt-2">{ui.say_check.replace('{check}', first.check)}</p>}
             </section>
           )}
-          <Results ui={ui} lang={lang} results={outcome.results} district="" facts={outcome.facts} onDocuments={setDocuments} />
+          <Results ui={ui} lang={lang} results={outcome.results} district="" facts={outcome.facts} onDocuments={setDocuments} onFill={(form, facts) => { setFilling({ form, facts }); setTab('talk') }} />
         </>
       )
     }

@@ -1,0 +1,191 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getFillPlan, type Content, type FillPlan, type FormSummary, type Lang } from '../api'
+import Chat, { Bot, type Turn } from '../journey/Chat'
+import Mic from '../journey/Mic'
+import { chip, pill, primary } from '../journey/ui'
+import { runFill, type Answer, type Prompt } from './agent'
+import Dock from './Dock'
+import { FrameDriver } from './frame'
+
+type Props = {
+  ui: Content['ui']
+  otherUi: Content['ui']
+  lang: Lang
+  form: FormSummary
+  facts: Record<string, string | number>
+  /** The conversation so far, kept above the form-filling. */
+  history: Turn[]
+  onClose: () => void
+}
+
+type Phase = 'consent' | 'starting' | 'running' | 'ended'
+
+/**
+ * Filling an application with the agent: asks first, then opens the real form in the dock and fills it while
+ * talking in the same conversation. Nothing happens in the form until the person agrees.
+ */
+export default function FillSession({ ui, otherUi, lang, form, facts, history, onClose }: Props) {
+  const [turns, setTurns] = useState<Turn[]>([{ from: 'urimai', text: ui.fill_consent }])
+  const [phase, setPhase] = useState<Phase>('consent')
+  const [plan, setPlan] = useState<FillPlan | null>(null)
+  const [prompt, setPrompt] = useState<Prompt | null>(null)
+  const [status, setStatus] = useState('')
+  const [open, setOpen] = useState(true)
+  const frame = useRef<HTMLIFrameElement | null>(null)
+  const resolver = useRef<((answer: Answer) => void) | null>(null)
+  const abort = useRef(new AbortController())
+
+  const add = useCallback((...more: Turn[]) => setTurns((earlier) => [...earlier, ...more]), [])
+
+  useEffect(() => {
+    const stop = abort.current
+    return () => stop.abort()
+  }, [])
+
+  function reply(answer: Answer, shown: string) {
+    add({ from: 'me', text: shown })
+    setPrompt(null)
+    resolver.current?.(answer)
+    resolver.current = null
+  }
+
+  async function agree() {
+    add({ from: 'me', text: ui.fill_consent_yes }, { from: 'urimai', text: ui.fill_opening })
+    setPhase('starting')
+    try {
+      setPlan(await getFillPlan(form.form_id, facts))
+    } catch {
+      add({ from: 'urimai', text: ui.fill_error_plan })
+      setPhase('ended')
+    }
+  }
+
+  function decline() {
+    add({ from: 'me', text: ui.fill_consent_no })
+    onClose()
+  }
+
+  // Once the form is on screen, hand it to the agent.
+  const ready = Boolean(plan)
+  useEffect(() => {
+    if (!plan || !frame.current) return
+    const driver = new FrameDriver(frame.current)
+    setPhase('running')
+    const signal = abort.current.signal
+    runFill(plan, lang, ui, driver, {
+      say: (text, badge) => add({ from: 'urimai', text, badge }),
+      ask: (next) =>
+        new Promise<Answer>((resolve) => {
+          if (next.text) add({ from: 'urimai', text: next.text })
+          setStatus('')
+          resolver.current = resolve
+          setPrompt(next)
+        }),
+      release: () => {
+        resolver.current = null
+        setPrompt(null)
+      },
+      status: setStatus,
+    }, signal)
+      .catch(() => add({ from: 'urimai', text: ui.error_check }))
+      .finally(() => {
+        if (signal.aborted) return
+        setPrompt(null)
+        setStatus('')
+        setPhase('ended')
+      })
+    return () => driver.dispose()
+  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const stop = (
+    <button type="button" className={chip} onClick={() => reply({ kind: 'stop' }, ui.fill_stop)}>
+      {ui.fill_stop}
+    </button>
+  )
+
+  let replies = null
+  if (phase === 'consent') {
+    replies = (
+      <>
+        <button type="button" className={primary} onClick={agree} data-fill="agree">
+          {ui.fill_consent_yes}
+        </button>
+        <button type="button" className={chip} onClick={decline}>
+          {ui.fill_consent_no}
+        </button>
+      </>
+    )
+  } else if (phase === 'ended') {
+    replies = (
+      <button type="button" className={chip} onClick={onClose}>
+        {ui.back_to_results}
+      </button>
+    )
+  } else if (prompt?.yours) {
+    replies = (
+      <>
+        <button type="button" className={primary} data-fill="done" onClick={() => reply({ kind: 'done' }, ui.fill_done)}>
+          {ui.fill_done}
+        </button>
+        {stop}
+      </>
+    )
+  } else if (prompt?.hold) {
+    replies = stop
+  } else if (prompt) {
+    replies = (
+      <>
+        {prompt.choices?.map((choice) => (
+          <button key={choice.value} type="button" className={pill} onClick={() => reply({ kind: 'choice', value: choice.value }, choice.label)}>
+            {choice.label}
+          </button>
+        ))}
+        {prompt.skippable && (
+          <button type="button" className={chip} onClick={() => reply({ kind: 'skip' }, ui.fill_skip)}>
+            {ui.fill_skip}
+          </button>
+        )}
+        {stop}
+      </>
+    )
+  }
+
+  const typing = phase === 'running' && prompt && !prompt.yours && !prompt.hold
+
+  return (
+    <>
+      <Chat
+        log={[...history, ...turns]}
+        subLang={lang === 'en' ? 'ta' : 'en'}
+        at={`fill-${turns.length}`}
+        replies={replies ? <>{replies}</> : undefined}
+        mic={
+          typing ? (
+            <Mic key={prompt.text} ui={ui} otherUi={otherUi} lang={lang} busy={false} voice={false} hint={ui.fill_typed_answer} onSaid={(text) => reply({ kind: 'text', text }, text)} />
+          ) : undefined
+        }
+      >
+        {phase === 'running' && !prompt && status && (
+          <Bot>
+            <span role="status">{status}</span>
+          </Bot>
+        )}
+      </Chat>
+      {plan && (
+        <Dock
+          ref={frame}
+          ui={ui}
+          title={plan.title[lang]}
+          src={`${plan.start_url}?embed=1`}
+          status={status}
+          open={open}
+          onToggle={() => setOpen((v) => !v)}
+          onClose={() => {
+            abort.current.abort()
+            onClose()
+          }}
+        />
+      )}
+    </>
+  )
+}
