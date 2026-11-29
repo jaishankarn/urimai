@@ -80,8 +80,10 @@ def test_greeting_and_tamil(client):
     assert english["text"] != tamil["text"]
 
 
-def test_a_document_topic_without_passages_says_it_is_not_covered(client):
-    assert ask(client, first("disability-pension"))["kind"] == "outside"
+def test_a_document_topic_with_the_database_down_says_search_is_unavailable(client):
+    """Saying "not in my documents" would be false: the documents just cannot be read."""
+    response = client.post("/api/chat", json={"lang": "en", "message": first("disability-pension")})
+    assert response.status_code == 503
 
 
 def test_without_a_model_chat_says_so_and_the_app_still_works(tmp_path, demo):

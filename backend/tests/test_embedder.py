@@ -25,3 +25,12 @@ def test_vectors_are_unit_length_and_cross_language():
     widow, tamil, bus = embedder.encode(["widow pension", "விதவை ஓய்வூதியம்", "bus ticket fare"], "query: ")
     assert widow.shape == (384,) and np.isclose(np.linalg.norm(widow), 1, atol=1e-5)
     assert widow @ tamil > widow @ bus
+
+
+def test_the_model_library_sends_no_telemetry(tmp_path, monkeypatch):
+    """onnxruntime reports usage to Microsoft unless this is set before it is imported."""
+    monkeypatch.delenv("ORT_DISABLE_TELEMETRY", raising=False)
+    for name in ("model.onnx", "tokenizer.json"):
+        (tmp_path / name).write_bytes(b"{}")
+    Embedder.load(tmp_path)
+    assert os.environ["ORT_DISABLE_TELEMETRY"] == "1"

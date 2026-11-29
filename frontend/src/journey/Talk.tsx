@@ -20,6 +20,8 @@ type Props = {
   /** The conversation so far. The parent keeps it, so it stays on screen after this part ends. */
   log: Turn[]
   onLog: (turns: Turn[]) => void
+  /** Searches for something that was not an answer. False when nothing was found. */
+  onAsk: (said: string, aloud: boolean) => Promise<boolean>
   /** A detail the person chose to change: ask that question again. */
   change: { id: string } | null
 }
@@ -31,7 +33,7 @@ type Stage =
   | { name: 'question'; id: string }
 
 /** The spoken part of the journey. Code chooses every question; the AI only turns replies into suggestions. */
-export default function Talk({ content, other, lang, answers, onAnswers, onFinished, onLeave, log, onLog, change }: Props) {
+export default function Talk({ content, other, lang, answers, onAnswers, onFinished, onLeave, log, onLog, onAsk, change }: Props) {
   const { ui, questions } = content
   const [stage, setStage] = useState<Stage>({ name: 'consent' })
   const [busy, setBusy] = useState(false)
@@ -96,11 +98,25 @@ export default function Talk({ content, other, lang, answers, onAnswers, onFinis
     const mine = step.current
     setBusy(true)
     setProblem('')
+    /** The person asked something instead of answering: search for it, and keep the question where it is. */
+    async function search() {
+      const found = await onAsk(said, aloud)
+      if (mine !== step.current) return
+      setBusy(false)
+      // A plain question that found nothing has already had its reply in the conversation.
+      if (!found && !said.trim().endsWith('?')) {
+        setProblem(ui.not_caught)
+        say([ui.not_caught], lang)
+      }
+    }
+    if (said.trim().endsWith('?')) return search()
     try {
       const { facts, dont_know } = await understand(lang, said, questionId)
       if (mine !== step.current) return
-      setBusy(false)
       if (questionId === null) {
+        if (Object.keys(facts).length === 0 && (await onAsk(said, aloud))) return mine === step.current ? setBusy(false) : undefined
+        if (mine !== step.current) return
+        setBusy(false)
         onLog([line('say_greeting'), { from: 'me', text: said, spoken: aloud }])
         const lines = Object.entries(facts).map(([id, value]) => spoken(id, String(value)))
         return go(
@@ -109,10 +125,8 @@ export default function Talk({ content, other, lang, answers, onAnswers, onFinis
         )
       }
       const value = questionId in facts ? String(facts[questionId]) : dont_know ? 'unknown' : undefined
-      if (value === undefined) {
-        setProblem(ui.not_caught)
-        return say([ui.not_caught], lang)
-      }
+      if (value === undefined) return search()
+      setBusy(false)
       const noted = spoken(questionId, value)
       onLog([
         asked(questionId),
@@ -122,8 +136,11 @@ export default function Talk({ content, other, lang, answers, onAnswers, onFinis
       askNext({ ...answers, [questionId]: value }, [`${ui.last_answer}: ${spoken(questionId, value).answer}.`])
     } catch {
       if (mine !== step.current) return
+      // The voice service failed. Search still works without it.
+      const found = await onAsk(said, false)
+      if (mine !== step.current) return
       setBusy(false)
-      setProblem(ui.voice_down)
+      if (!found) setProblem(ui.voice_down)
     }
   }
 

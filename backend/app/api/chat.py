@@ -99,6 +99,8 @@ def router(schemes: list[Scheme], lines: dict[str, Content], speakable: Speakabl
             wanted = [r for r in everything if r.scheme_id in topic.schemes]
             return reply(body.lang, "schemes", topic.id, wanted, passages(vector, PASSAGE_AT))
         # No checked rule exists for this topic, so show the nearest official text.
+        if not database.ready:
+            raise HTTPException(503, "search is not available")
         found = passages(vector, 0)
         return reply(body.lang, "passages" if found else "outside", topic.id if found else about, found=found)
 

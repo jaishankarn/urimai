@@ -28,6 +28,8 @@ COPY backend/app ./app
 COPY --from=model /model ./model
 COPY --from=web /frontend/dist ./static
 COPY --from=widget /widget/dist/widget.js ./widget_dist/v1/widget.js
+# onnxruntime sends usage data to Microsoft unless this is set.
+ENV ORT_DISABLE_TELEMETRY=1
 USER nobody
 EXPOSE 3000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "3000"]

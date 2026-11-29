@@ -48,6 +48,34 @@ export const checkEligibility = (facts: Record<string, string | number>) =>
     body: JSON.stringify(facts),
   }).then((body) => body.results)
 
+export type Passage = { text: string; title: string; url: string; source_date: string | null }
+export type Reply = {
+  kind: 'benefits' | 'schemes' | 'passages' | 'followup_unknown' | 'greeting' | 'outside'
+  text: string
+  speech: string
+  results: Result[]
+  passages: Passage[]
+  /** The topic, sent back with the next message so "what documents do I need?" has a subject. */
+  about: string | null
+}
+
+/** Throws `ChatError` with the status, so "search is not available" can be told apart from "no connection". */
+export class ChatError extends Error {
+  constructor(readonly status: number) {
+    super(`/api/chat returned ${status}`)
+  }
+}
+
+export async function askUrimai(lang: Lang, message: string, about: string | null): Promise<Reply> {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lang, message, about }),
+  })
+  if (!response.ok) throw new ChatError(response.status)
+  return response.json()
+}
+
 export type FormSummary = { form_id: string; title: Text; start_url: string; demo: boolean }
 
 export const getForms = (schemeId: string) => json<FormSummary[]>(`/api/forms?scheme_id=${encodeURIComponent(schemeId)}`)

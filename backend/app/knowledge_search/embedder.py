@@ -1,5 +1,6 @@
 """Turn text into vectors with multilingual-e5-small, inside the app: no key and no network when running."""
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +20,9 @@ class Embedder:
         model, tokenizer_file = model_dir / "model.onnx", model_dir / "tokenizer.json"
         if not model.is_file() or not tokenizer_file.is_file():
             return None
+        # onnxruntime sends usage data to Microsoft unless this is set before it starts. People ask about their
+        # lives here, so nothing about the app's use leaves it.
+        os.environ["ORT_DISABLE_TELEMETRY"] = "1"
         try:
             import onnxruntime
             from tokenizers import Tokenizer

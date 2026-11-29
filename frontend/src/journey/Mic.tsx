@@ -10,12 +10,16 @@ type Props = {
   otherUi: Content['ui']
   lang: Lang
   busy: boolean
+  /** False when there is no Sarvam key, or the person has not agreed to use voice. Typing still works. */
+  voice?: boolean
+  /** The words in the empty typing box. */
+  hint?: string
   /** What the person said or typed. `spoken` is false for typing. */
   onSaid: (text: string, spoken: boolean) => void
 }
 
 /** Tap to speak, tap to stop. Typing always works too. Give it a new key for each step. */
-export default function Mic({ ui, otherUi, lang, busy, onSaid }: Props) {
+export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.type_instead, onSaid }: Props) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'hearing'>('idle')
   const [problem, setProblem] = useState('')
   const [typed, setTyped] = useState('')
@@ -86,7 +90,7 @@ export default function Mic({ ui, otherUi, lang, busy, onSaid }: Props) {
           {problem}
         </p>
       )}
-      <button
+      {voice && <button
         type="button"
         onClick={tap}
         disabled={working}
@@ -98,11 +102,11 @@ export default function Mic({ ui, otherUi, lang, busy, onSaid }: Props) {
         <span>
           {ui[key]} · {otherUi[key]}
         </span>
-      </button>
+      </button>}
       <form onSubmit={send} className="flex w-full gap-2">
         <input
-          aria-label={ui.type_instead}
-          placeholder={ui.type_instead}
+          aria-label={hint}
+          placeholder={hint}
           value={typed}
           maxLength={1000}
           onChange={(event) => setTyped(event.target.value)}
