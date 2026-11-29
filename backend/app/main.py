@@ -5,7 +5,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api import chat, content, conversation, eligibility, forms, voice, widget
+from app.agent_pack.loader import AGENT_DIR, load_agent
+from app.api import agent as agent_api
+from app.api import chat, content, eligibility, forms, voice, widget
+from app.brain.conversation import Tools
 from app.brain.speakable import Speakable
 from app.chat.answer import Matcher, load_topics
 from app.forms.loader import load_forms
@@ -15,7 +18,9 @@ from app.knowledge_search.monitor import DatabaseMonitor
 from app.portal.routes import router as portal_router
 from app.portal.routes import static_files as portal_static
 from app.scheme_library.loader import load_schemes
+from app.understand.rules import understand
 from app.voice.base import Voice, ai_provider, local_mode, voice_ready
+from app.voice.limit import PaidCalls
 from app.voice.local import LocalJourney, LocalVoice
 from app.voice.sarvam import configured_key
 from app.voice.widget_sarvam import SarvamVoice
@@ -39,12 +44,14 @@ class WidgetFiles(StaticFiles):
 
 def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, widget_dir: Path = WIDGET_DIR,
                widget_voice: Voice | None = None, store: Store | None = None,
-               portal_test_hooks: bool = False, embedder=LOAD_MODEL) -> FastAPI:
-    schemes = load_schemes(content_dir)
+               portal_test_hooks: bool = False, embedder=LOAD_MODEL, agent_dir: Path = AGENT_DIR) -> FastAPI:
+    agent = load_agent(agent_dir)
+    schemes = load_schemes(agent_dir)
+    agent.check({s.id for s in schemes})
     if embedder is LOAD_MODEL:
         embedder = Embedder.load(MODEL_DIR)
     registry = load_forms(content_dir, {s.id for s in schemes})
-    database = DatabaseMonitor(os.environ.get("DATABASE_URL"), content_dir / "search",
+    database = DatabaseMonitor(os.environ.get("DATABASE_URL"), agent_dir / "knowledge",
                                [s.model_dump(mode="json") for s in schemes],
                                (lambda texts: embedder.encode(texts, "passage: ")) if embedder else None)
 
@@ -72,15 +79,44 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
                 "ai": ai_provider(), "voice_ready": voice_ready()}
 
     app.include_router(eligibility.router(schemes))
-    lines = content.load_lines(content_dir)
+    lines = content.load_lines(content_dir, agent_dir)
     app.include_router(content.router(lines))
     speakable = Speakable(lines)
     # Chosen once, for the website and the widget alike. Local mode never calls Sarvam.
     local = LocalVoice() if local_mode() else None
-    app.include_router(voice.router(lines, speakable, LocalJourney(local) if local else None))
-    app.include_router(conversation.router(schemes, lines, speakable))
-    matcher = Matcher(load_topics(content_dir), embedder) if embedder else None
-    app.include_router(chat.router(schemes, lines, speakable, database, matcher))
+    journey = LocalJourney(local) if local else None
+    paid = PaidCalls()
+    app.include_router(voice.router(speakable, paid, journey))
+    topics = load_topics(agent_dir)
+    matcher = Matcher(topics, embedder) if embedder else None
+    respond = chat.responder(schemes, lines, speakable, database, matcher)
+    app.include_router(chat.router(respond))
+
+    def search(lang, message, about):
+        try:
+            return respond(lang, message, about)
+        except chat.SearchUnavailable:
+            return None
+
+    match = (lambda text: matcher.match(text, matcher.embed(text))[0]) if matcher else None
+
+    def ai():
+        """The AI that may be used now, or None. Each call counts towards the shared limit on paid calls."""
+        client = journey
+        if client is None:
+            key = configured_key()
+            client = voice.make_client(key) if key else None
+        if client is None:
+            return None
+
+        def chat_json(system, user):
+            if not paid.allow():
+                raise RuntimeError("too many AI calls")
+            return client.chat_json(system, user)
+
+        return chat_json
+
+    app.include_router(agent_api.router(Tools(agent, schemes, topics, lines, understand, search, match, ai), speakable))
 
     # Voice form widget, its handoff, and the practice portal.
     store = store or Store()

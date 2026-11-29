@@ -5,7 +5,7 @@
 //   2. The same on a phone screen.
 //   3. Practice portal, Tamil, by VOICE: Chromium's fake microphone and a stand-in for Sarvam (no key, no network).
 //   4. Practice portal, Tamil, no handoff: the page's own "Fill by voice" button; every detail is asked.
-//   5. From the Urimai website: questions → results → "Fill the application with Urimai" → new tab → portal.
+//   5. From the Urimai website: the agent's questions → results → "Fill the application with Urimai" → new tab → portal.
 //   6. A site whose checks the widget does not know (HTML pattern, alert pop-up, late error, unmapped required box,
 //      email the browser refuses, server error shown only in a page summary).
 // Every scenario checks the "never" rules: the widget sends no form, clicks no button, and the Aadhaar number never
@@ -216,9 +216,11 @@ async function scenario(browser, server, sc) {
     if (calls.listen || calls.speak) fail('no key: the widget must not call listen or speak')
     if (!(await page.evaluate(() => document.querySelector('#urimai-widget-host').shadowRoot.querySelector('.mic').hidden))) fail('no key: the microphone button should be hidden')
   }
-  if (sc.entry === 'handoff' || sc.entry === 'website') {
+  if (sc.entry === 'handoff') {
     if (asked('district:value') || asked('marital:value')) fail('carried values should be confirmed, not asked')
   }
+  // The website's agent asks only what an eligibility rule uses, so it has no district to carry: the form asks it.
+  if (sc.entry === 'website' && !(asked('district:value') && !asked('marital:value'))) fail('marital status should be carried and the district asked')
   if (sc.entry === 'launcher' && !(asked('district:value') && asked('marital:value'))) fail('without a handoff, everything should be asked')
   if (sc.entry === 'fixture') {
     for (const k of ['ration:value', 'family:value', 'village_code:value', 'income:value']) if (asked(k) !== 2) fail(`${k} should be asked twice (site refused the first), was ${asked(k)}`)
@@ -233,21 +235,20 @@ async function viaWebsite(context, page, B, lang) {
   const ui = (await (await fetch(`${B}/api/content/${lang}`)).json()).ui
   await page.goto(`${B}/`)
   await page.click(`button:has-text("${lang === 'ta' ? 'தமிழ்' : 'English'}")`)
-  await page.click(`button:has-text("${ui.check_button}")`)
+  await page.click(`button:text-is("${ui.start}")`)
+  await page.click('[data-quick="find"]')
+  const confirm = page.locator('button:visible[data-quick="confirm"]')
   for (let i = 0; i < 40; i++) {
-    await page.waitForTimeout(150)
-    if (await page.locator(`button:has-text("${ui.see_results}")`).count()) break
-    if (await page.locator('select').count()) {
-      await page.selectOption('select', 'madurai')
-      await page.click(`button:has-text("${ui.next}")`)
-    } else if (await page.locator('input[inputmode=numeric]').count()) {
+    await page.waitForTimeout(250)
+    if (await confirm.count()) break
+    if (await page.locator('input[inputmode=numeric]').count()) {
       await page.fill('input[inputmode=numeric]', '58')
       await page.click(`button:has-text("${ui.next}")`)
-    } else {
+    } else if (await page.locator('button[data-answer]').count()) {
       await page.locator('button[data-answer]').first().click()
     }
   }
-  await page.click(`button:has-text("${ui.see_results}")`)
+  await confirm.first().click()
   const button = page.locator('[data-scheme="destitute-widow-pension"] button[data-form]')
   await button.waitFor({ timeout: 10000 })
   const [tab] = await Promise.all([context.waitForEvent('page'), button.click()])

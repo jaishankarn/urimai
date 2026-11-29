@@ -1,21 +1,5 @@
 import type { Lang } from './api'
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  if (!response.ok) throw new Error(`${url} returned ${response.status}`)
-  return response.json()
-}
-
-export type Facts = Record<string, string | number>
-export type Suggestion = { key: string; scheme_ids: string[]; title: string; amounts: string[]; reasons: string[]; check: string; note: string | null; detail: string }
-export type Suggestions = { suggestions: Suggestion[]; others: { id: string; name: { en: string; ta: string } }[]; speech: string[] }
-
-export const understand = (lang: Lang, text: string, question_id: string | null) =>
-  post<{ facts: Facts; dont_know: boolean }>('/api/conversation/understand', { lang, text, question_id })
-export const nextQuestion = (facts: Facts, skipped: string[]) =>
-  post<{ question_id: string | null }>('/api/conversation/next', { facts, skipped })
-export const getSuggestions = (facts: Facts, lang: Lang) => post<Suggestions>('/api/conversation/suggest', { facts, lang })
-
 export async function transcribe(audio: Blob, lang: Lang): Promise<string> {
   const response = await fetch(`/api/voice/stt?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': audio.type }, body: audio })
   if (!response.ok) throw new Error(`speech to text returned ${response.status}`)

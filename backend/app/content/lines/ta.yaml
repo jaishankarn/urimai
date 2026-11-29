@@ -1,4 +1,5 @@
-# Screen text and questions. English and Tamil must have the same keys, question ids and option values (tested).
+# Screen text (Tamil). English and Tamil must have the same keys (tested).
+# What the agent says, and its questions, are in agents/.
 ui:
   tagline: உங்கள் குரல். உங்கள் உரிமை. உங்கள் நலன்.
   intro: "அரசு உதவிகள் பற்றிக் கேளுங்கள், அல்லது உங்களுக்கு என்ன கிடைக்கலாம் என்று பாருங்கள்."
@@ -61,7 +62,6 @@ ui:
   consent: உங்கள் குரலும் தட்டச்சு செய்யும் பதில்களும் எழுத்தாகவும் விவரங்களாகவும் மாற்ற, Sarvam என்ற பேச்சு மற்றும் AI சேவைக்கு
     அனுப்பப்படும். ஆதார், OTP அல்லது வங்கிக் கணக்கு எண்ணைச் சொல்ல வேண்டாம்.
   talk_start: சம்மதம். பேசத் தொடங்கு
-  say_greeting: வணக்கம். நான் உரிமை. நான் உங்களுக்கு எப்படி உதவலாம்? உங்கள் நிலைமையைச் சொல்லுங்கள்.
   mic_start: பேசத் தொடவும்
   mic_stop: பேசி முடித்ததும் தொடவும்
   listening: கேட்கிறேன்…
@@ -72,7 +72,6 @@ ui:
   you_said: நீங்கள் சொன்னது
   understood: நான் புரிந்துகொண்டது
   understood_none: எந்த விவரமும் புரியவில்லை. மீண்டும் சொல்லுங்கள், அல்லது கேள்விகளுக்கு ஒவ்வொன்றாகப் பதில் அளியுங்கள்.
-  say_story_confirm: நான் புரிந்துகொண்டதைப் பாருங்கள். சரியா?
   story_yes: ஆம், இது சரி
   story_again: மீண்டும் சொல்கிறேன்
   story_skip: கேள்விகளுக்கே பதில் அளிக்கிறேன்
@@ -81,25 +80,8 @@ ui:
   mic_blocked: ஒலிவாங்கி கிடைக்கவில்லை. தட்டச்சு செய்யுங்கள் அல்லது தொடுங்கள்.
   voice_down: குரல் வசதி இப்போது கிடைக்கவில்லை. தட்டச்சு செய்யுங்கள் அல்லது தொடுங்கள்.
   no_key_voice: "குரலுக்கு Sarvam விசை தேவை; அது அமைக்கப்படவில்லை. உங்கள் கேள்விகளைத் தட்டச்சு செய்யலாம்."
-  say_confirm: எனக்குத் தேவையானவை கிடைத்துவிட்டன. உங்கள் பதில்களைச் சரிபாருங்கள்.
   suggestions_title: முக்கியப் பரிந்துரைகள்
   see_all: எல்லா முடிவுகளையும் ஆதாரங்களையும் பார்
-  say_intro: உங்களுக்குப் பொருந்தக்கூடியவை இவை. இது உத்தரவாதம் அல்ல. அரசு அதிகாரிகளே முடிவு செய்வார்கள்.
-  say_intro_none: எந்த உதவியும் பொருந்தலாம் என்று இப்போது சொல்ல முடியாது. இவற்றுக்கு மேலும் தகவல் தேவை.
-  say_nothing: உங்கள் பதில்களின்படி, எனக்குத் தெரிந்த உதவிகள் எதுவும் பொருந்துவதாகத் தெரியவில்லை. பிற உதவிகள் பற்றி அலுவலகத்தில்
-    கேளுங்கள்.
-  group_widow_pensions: விதவை ஓய்வூதியம்
-  group_widow_both_note: மாநில அரசு மற்றும் தேசிய விதவை ஓய்வூதியங்கள் உள்ளன. இரண்டையும் பெற முடியுமா என்பதை நாங்கள் உறுதிப்படுத்தவில்லை.
-    தொகைகளைக் கூட்ட வேண்டாம்.
-  say_item: 'பரிந்துரை {n}: {name}.'
-  say_amount: 'கிடைக்கக்கூடியது: {amount}.'
-  say_why: 'பொருந்தலாம் என்பதற்கான காரணம்: {reasons}.'
-  say_check: 'இன்னும் சரிபார்க்க வேண்டியது: {check}'
-  say_deadline_tip: இறப்புக்குப் பிறகு வழங்கப்படும் உதவிகளுக்கு அலுவலகத்தில் விரைவில் கேளுங்கள். விண்ணப்பிக்கக் கடைசி நாளை
-    எங்களால் உறுதிப்படுத்த முடியவில்லை.
-  say_more: மேலும் {count} உதவிகளும் பொருந்தலாம். அவை திரையில் காட்டப்பட்டுள்ளன.
-  say_end: சரிபார்க்க வேண்டியவை, ஆவணங்கள் மற்றும் ஆதாரங்கள் திரையில் உள்ளன.
-  say_checks_remain: 'சில விவரங்களை அதிகாரிகள் சரிபார்க்க வேண்டும். அவை திரையில் உள்ளன.'
   hear_details: 'காரணமும் சரிபார்க்க வேண்டியதும் கேள்'
   section_you: 'உங்களைப் பற்றி'
   section_husband: 'உங்கள் கணவரைப் பற்றி'
@@ -112,23 +94,6 @@ ui:
   step_confirm: 'உறுதிப்படுத்துங்கள்'
   step_schemes: 'திட்டங்கள்'
   back_to_top: 'முக்கியப் பரிந்துரைகளுக்குத் திரும்பு'
-  label_lives_in_tn: 'தமிழ்நாட்டில் வசிப்பு'
-  label_district: 'மாவட்டம்'
-  label_area: 'கிராமம் அல்லது நகரம்'
-  label_age: 'உங்கள் வயது'
-  label_widowed: 'கணவர் இறந்துவிட்டார்'
-  label_husband_death_when: 'அவர் இறந்த காலம்'
-  label_husband_age_at_death: 'அப்போது அவர் வயது'
-  label_death_cause: 'இறந்த விதம்'
-  label_death_at_work: 'வேலையின்போது விபத்து'
-  label_husband_main_earner: 'முக்கிய வருமானம் ஈட்டியவர்'
-  label_husband_work: 'அவரின் வேலை'
-  label_husband_board_registered: 'நல வாரியப் பதிவு'
-  label_insurance_deduction: 'பாஸ்புக்கில் காப்பீடு'
-  label_own_income: 'உங்கள் சொந்த வருமானம்'
-  label_property_value: 'வீடு அல்லது நில மதிப்பு'
-  label_adult_relative_at_home: 'வீட்டில் வயது வந்த உறவினர்'
-  label_bpl_card: 'வறுமைக் கோட்டு அட்டை'
   assistant_title: 'Urimai உதவியாளர்'
   assistant_sub: 'அரசு உதவி வழிகாட்டி'
   safety_note: 'ஆதார் எண், OTP, வங்கிக் கணக்கு எண் எதையும் கேட்காது. எதையும் சமர்ப்பிக்காது.'
@@ -144,354 +109,16 @@ ui:
   mode_dark: 'இருள்'
   chat_use_voice: "என் குரலைப் பயன்படுத்து"
   chat_voice_agree: "சம்மதிக்கிறேன். ஒலிவாங்கியை இயக்கு"
-  chat_voice_consent: "நீங்கள் குரலைப் பயன்படுத்தினால், பதிவு உரையாக மாற்ற Sarvam என்ற குரல் சேவைக்கு அனுப்பப்படும்; பதிலும் வாசித்துக் காட்ட அதற்கு அனுப்பப்படும். ஆதார் எண், OTP, வங்கி விவரங்களைச் சொல்ல வேண்டாம்."
+  chat_voice_consent: "நீங்கள் ஒப்புக்கொண்டால், இங்கே நீங்கள் பேசுவதும் தட்டச்சு செய்வதும் Sarvam என்ற பேச்சு மற்றும் AI சேவைக்கு அனுப்பப்படும்: பேச்சை எழுத்தாக்கவும், உங்கள் சொற்களைப் புரிந்துகொள்ளவும், பதில்களைப் படித்துக் காட்டவும். ஆதார் எண், OTP, வங்கி விவரங்களைச் சொல்லவோ தட்டச்சு செய்யவோ வேண்டாம்."
   tab_chat: "உரையாடல்"
   tab_benefits: "உதவிகள்"
   answer_title: "உதவிகளும் ஆதாரங்களும்"
   answer_tab: "தேடல் பதில்"
   chat_button: "உரிமையிடம் கேளுங்கள்"
   check_button: "எனக்கு என்ன கிடைக்கும் என்று பார்"
-  chat_hello: "விதவை, முதியோர், மாற்றுத் திறனாளி ஓய்வூதியங்கள், குடும்ப நலத் திட்டம், நல வாரிய இறப்பு உதவிகள், PMJJBY மற்றும் PMSBY காப்பீடு பற்றிக் கேளுங்கள்."
-  chat_greeting: "வணக்கம். நான் உரிமை. அரசு உதவிகள் பற்றிக் கேளுங்கள். உதாரணம்: என்னென்ன உதவிகள் உள்ளன?"
-  chat_benefits: "நான் சரிபார்த்த விதிகள் உள்ள {count} உதவிகள் இவை. இது அனைத்து அரசு உதவிகளும் அல்ல."
-  chat_schemes: "நான் சரிபார்த்த பதிவுகளில் உள்ளவை இவை."
-  chat_passages: "அதிகாரப்பூர்வ ஆவணங்களில் இது கிடைத்தது. இது ஆவணத்தின் சொந்த வாசகம்; பழையதாகவோ ஆங்கிலத்திலோ இருக்கலாம்."
-  chat_followup_unknown: "எந்த உதவியைக் கேட்கிறீர்கள்? உதாரணம்: விதவை ஓய்வூதியம், முதியோர் ஓய்வூதியம் அல்லது PMJJBY."
-  chat_outside: "அது என் அதிகாரப்பூர்வ ஆவணங்களில் இல்லை. விதவை, முதியோர், மாற்றுத் திறனாளி ஓய்வூதியங்கள், குடும்ப நலத் திட்டம், நல வாரிய இறப்பு உதவிகள், PMJJBY மற்றும் PMSBY காப்பீடு பற்றி உதவ முடியும்."
-  chat_unavailable: "தேடல் இப்போது கிடைக்கவில்லை. உங்களுக்கு என்ன கிடைக்கலாம் என்று இன்னும் பார்க்கலாம்."
   chat_input: "கேள்வி கேளுங்கள்"
   chat_searching: "தேடுகிறேன்…"
   chat_memory: "உங்கள் செய்திகள் சேமிக்கப்படாது."
   who_can: "யாருக்குக் கிடைக்கும்"
   show_details: "விவரங்களைக் காட்டு"
   read_more: "மேலும் படிக்க"
-
-questions:
-- id: lives_in_tn
-  type: choice
-  text: நீங்கள் தமிழ்நாட்டில் வசிக்கிறீர்களா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if: null
-  min: null
-  max: null
-- id: district
-  type: select
-  text: நீங்கள் எந்த மாவட்டத்தில் வசிக்கிறீர்கள்?
-  options:
-  - value: ariyalur
-    label: அரியலூர்
-  - value: chengalpattu
-    label: செங்கல்பட்டு
-  - value: chennai
-    label: சென்னை
-  - value: coimbatore
-    label: கோயம்புத்தூர்
-  - value: cuddalore
-    label: கடலூர்
-  - value: dharmapuri
-    label: தருமபுரி
-  - value: dindigul
-    label: திண்டுக்கல்
-  - value: erode
-    label: ஈரோடு
-  - value: kallakurichi
-    label: கள்ளக்குறிச்சி
-  - value: kancheepuram
-    label: காஞ்சிபுரம்
-  - value: kanniyakumari
-    label: கன்னியாகுமரி
-  - value: karur
-    label: கரூர்
-  - value: krishnagiri
-    label: கிருஷ்ணகிரி
-  - value: madurai
-    label: மதுரை
-  - value: mayiladuthurai
-    label: மயிலாடுதுறை
-  - value: nagapattinam
-    label: நாகப்பட்டினம்
-  - value: namakkal
-    label: நாமக்கல்
-  - value: nilgiris
-    label: நீலகிரி
-  - value: perambalur
-    label: பெரம்பலூர்
-  - value: pudukkottai
-    label: புதுக்கோட்டை
-  - value: ramanathapuram
-    label: ராமநாதபுரம்
-  - value: ranipet
-    label: ராணிப்பேட்டை
-  - value: salem
-    label: சேலம்
-  - value: sivaganga
-    label: சிவகங்கை
-  - value: tenkasi
-    label: தென்காசி
-  - value: thanjavur
-    label: தஞ்சாவூர்
-  - value: theni
-    label: தேனி
-  - value: thoothukudi
-    label: தூத்துக்குடி
-  - value: tiruchirappalli
-    label: திருச்சிராப்பள்ளி
-  - value: tirunelveli
-    label: திருநெல்வேலி
-  - value: tirupathur
-    label: திருப்பத்தூர்
-  - value: tiruppur
-    label: திருப்பூர்
-  - value: tiruvallur
-    label: திருவள்ளூர்
-  - value: tiruvannamalai
-    label: திருவண்ணாமலை
-  - value: tiruvarur
-    label: திருவாரூர்
-  - value: vellore
-    label: வேலூர்
-  - value: viluppuram
-    label: விழுப்புரம்
-  - value: virudhunagar
-    label: விருதுநகர்
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    lives_in_tn:
-    - 'yes'
-    - unknown
-  min: null
-  max: null
-- id: area
-  type: choice
-  text: நீங்கள் கிராமத்தில் வசிக்கிறீர்களா, அல்லது நகரத்தில் வசிக்கிறீர்களா?
-  options:
-  - value: village
-    label: கிராமம்
-  - value: town_city
-    label: நகரம் / மாநகரம்
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    lives_in_tn:
-    - 'yes'
-    - unknown
-  min: null
-  max: null
-- id: age
-  type: number
-  text: உங்களுக்கு எத்தனை வயது?
-  options: null
-  show_if: null
-  min: 0
-  max: 120
-- id: widowed
-  type: choice
-  text: உங்கள் கணவர் காலமானாரா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if: null
-  min: null
-  max: null
-- id: husband_death_when
-  type: choice
-  text: அவர் எப்போது காலமானார்?
-  options:
-  - value: within_1_year
-    label: கடந்த ஓராண்டுக்குள்
-  - value: 1_to_2_years
-    label: ஒன்று முதல் இரண்டு ஆண்டுகளுக்கு முன்
-  - value: over_2_years
-    label: இரண்டு ஆண்டுகளுக்கு மேல்
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    widowed:
-    - 'yes'
-  min: null
-  max: null
-- id: husband_age_at_death
-  type: number
-  text: அவர் காலமானபோது அவருக்கு எத்தனை வயது?
-  options: null
-  show_if:
-    widowed:
-    - 'yes'
-  min: 0
-  max: 120
-- id: death_cause
-  type: choice
-  text: அது இயற்கை மரணமா அல்லது விபத்தா?
-  options:
-  - value: natural
-    label: இயற்கை மரணம் / நோய்
-  - value: accident
-    label: விபத்து
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    widowed:
-    - 'yes'
-  min: null
-  max: null
-- id: death_at_work
-  type: choice
-  text: அவர் வேலை செய்யும்போது அந்த விபத்து நடந்ததா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    death_cause:
-    - accident
-  min: null
-  max: null
-- id: husband_main_earner
-  type: choice
-  text: உங்கள் குடும்பத்தில் முக்கிய வருமானம் ஈட்டியவர் அவரா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    widowed:
-    - 'yes'
-  min: null
-  max: null
-- id: husband_work
-  type: choice
-  text: அவர் என்ன வேலை செய்தார்?
-  options:
-  - value: construction
-    label: கட்டுமான வேலை
-  - value: driver
-    label: ஓட்டுநர் / வாகனத் தொழில்
-  - value: other_manual
-    label: பிற உடலுழைப்பு வேலை
-  - value: farm_labour
-    label: விவசாயக் கூலி வேலை
-  - value: farming
-    label: சொந்த விவசாயம்
-  - value: salaried
-    label: மாதச் சம்பள வேலை
-  - value: government
-    label: அரசு வேலை
-  - value: other
-    label: வேறு வேலை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    widowed:
-    - 'yes'
-  min: null
-  max: null
-- id: husband_board_registered
-  type: choice
-  text: அவர் தொழிலாளர் நலவாரியத்தில் பதிவு செய்திருந்தாரா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    husband_work:
-    - construction
-    - driver
-    - other_manual
-    - farm_labour
-    - other
-    - unknown
-  min: null
-  max: null
-- id: insurance_deduction
-  type: choice
-  text: அவரது வங்கிக் கணக்குப் புத்தகத்தில் ஆண்டுக் காப்பீட்டுத் தொகை பிடித்தம் இருந்ததா? கணக்கு எண்ணைச் சொல்ல வேண்டாம்.
-  options:
-  - value: life
-    label: ₹436, முந்தைய ஆண்டுகளில் ₹330 (ஆயுள் காப்பீடு)
-  - value: accident
-    label: ₹20, முந்தைய ஆண்டுகளில் ₹12 (விபத்துக் காப்பீடு)
-  - value: both
-    label: இரண்டும்
-  - value: none
-    label: 'பார்த்தேன்: இந்தத் தொகைகள் இல்லை'
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if:
-    widowed:
-    - 'yes'
-  min: null
-  max: null
-- id: own_income
-  type: choice
-  text: உங்களுக்கென்று வழக்கமான வருமானம் உள்ளதா?
-  options:
-  - value: none
-    label: வழக்கமான வருமானம் இல்லை
-  - value: some
-    label: ஆம், உள்ளது
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if: null
-  min: null
-  max: null
-- id: property_value
-  type: choice
-  text: உங்கள் வீடு அல்லது நிலத்தின் மதிப்பு ஏறத்தாழ எவ்வளவு?
-  options:
-  - value: under_50000
-    label: ₹50,000க்குக் கீழ், அல்லது சொத்து இல்லை
-  - value: 50000_to_100000
-    label: ₹50,000 முதல் ₹1,00,000
-  - value: over_100000
-    label: ₹1,00,000க்கு மேல்
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if: null
-  min: null
-  max: null
-- id: adult_relative_at_home
-  type: choice
-  text: 18 வயது அல்லது அதற்கு மேற்பட்ட மகன், பேரன் அல்லது வேறு உறவினர் உங்களுடன் வசிக்கிறாரா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if: null
-  min: null
-  max: null
-- id: bpl_card
-  type: choice
-  text: உங்கள் குடும்பத்திற்கு வறுமைக் கோட்டிற்குக் கீழ் அட்டை அல்லது எண் உள்ளதா?
-  options:
-  - value: 'yes'
-    label: ஆம்
-  - value: 'no'
-    label: இல்லை
-  - value: unknown
-    label: எனக்குத் தெரியாது
-  show_if: null
-  min: null
-  max: null

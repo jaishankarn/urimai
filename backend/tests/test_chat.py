@@ -8,10 +8,11 @@ import yaml
 from fastapi.testclient import TestClient
 
 from app.chat.answer import PASSAGE_AT, Matcher, load_topics
-from app.main import CONTENT_DIR, create_app
+from app.agent_pack.loader import AGENT_DIR
+from app.main import create_app
 
 QUESTIONS = yaml.safe_load((Path(__file__).parent / "search_eval" / "chat_questions.yaml").read_text(encoding="utf-8"))
-TOPICS = load_topics(CONTENT_DIR)
+TOPICS = load_topics(AGENT_DIR)
 MODEL_DIR = os.environ.get("MODEL_DIR")
 
 
@@ -129,7 +130,7 @@ def test_real_model_on_held_out_questions(capsys):
 
     embedder = Embedder.load(Path(MODEL_DIR))
     matcher = Matcher(TOPICS, embedder)
-    path = CONTENT_DIR / "search" / "passages.jsonl"
+    path = AGENT_DIR / "knowledge" / "passages.jsonl"
     texts = [json.loads(line)["text"] for line in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
     passages = embedder.encode(texts, "passage: ") if texts else np.zeros((1, 384))
     wrong = []

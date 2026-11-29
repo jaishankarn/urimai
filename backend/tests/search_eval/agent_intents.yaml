@@ -1,0 +1,34 @@
+# What a message to the benefits agent means. Written on 29 Nov before the phrases in agent.yaml, and not to be
+# used for tuning them. `means`: check (those schemes), find (matches across all), no_rules (asks to check
+# something with no checked rule), which (check, but which one?), info (a question to answer), outside.
+- { q: "Okay, ask me questions for that check my eligibility for family benefit", means: check, schemes: [national-family-benefit] }
+- { q: "check my eligibility for family-benefit", means: check, schemes: [national-family-benefit] }
+- { q: "Am I eligible for the old age pension?", means: check, schemes: [national-old-age-pension] }
+- { q: "can I get widow pension", means: check, schemes: [destitute-widow-pension, national-widow-pension] }
+- { q: "Do I qualify for PMJJBY?", means: check, schemes: [pmjjby] }
+- { q: "please check if I can apply for the construction worker death benefit", means: check, schemes: [construction-board-death] }
+- { q: "ask me some questions and tell me whether I can get PMSBY accident insurance", means: check, schemes: [pmsby] }
+- { q: "விதவை ஓய்வூதியம் எனக்கு கிடைக்குமா", means: check, schemes: [destitute-widow-pension, national-widow-pension] }
+- { q: "muthiyor pension enakku kidaikkuma", means: check, schemes: [national-old-age-pension] }
+- { q: "What can I get?", means: find }
+- { q: "what benefits can I get", means: find }
+- { q: "which schemes am I eligible for", means: find }
+- { q: "help me find what I am eligible for", means: find }
+- { q: "எனக்கு என்ன உதவி கிடைக்கும்", means: find }
+- { q: "check my eligibility for disability pension", means: no_rules }
+- { q: "can I get the unmarried women pension", means: no_rules }
+- { q: "check my eligibility", means: which }
+- { q: "am I eligible for any scheme in particular? check one", means: which }
+- { q: "Who is eligible for widow pension?", means: info }
+- { q: "How much is the old age pension?", means: info }
+- { q: "What documents are needed for family benefit?", means: info }
+- { q: "What are all the benefits available?", means: info }
+- { q: "Tell me about PMJJBY", means: info }
+- { q: "My husband passed away, what help is there?", means: info }
+- { q: "How can a widow apply for a pension?", means: info }
+- { q: "can I get a passport", means: outside }
+- { q: "how to apply for a driving licence", means: outside }
+- { q: "check my train ticket status", means: outside }
+- { q: "can I get an education loan", means: outside }
+- { q: "am I eligible for PM Kisan", means: outside }
+- { q: "what is the weather today", means: outside }

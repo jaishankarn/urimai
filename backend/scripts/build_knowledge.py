@@ -2,7 +2,7 @@
 
     python -m scripts.build_knowledge --tokenizer <tokenizer.json> [--preview <folder outside app/>]
 
-Only documents listed in content/search/sources.yaml are used. A normal build refuses any entry nobody has
+Only documents listed in knowledge/sources.yaml in the agent's folder are used. A normal build refuses any entry nobody has
 checked for personal data. --preview writes the same passages somewhere else so that a person can check them.
 """
 import argparse
@@ -18,7 +18,7 @@ import yaml
 from app.knowledge_search.text import normalise
 
 BACKEND = Path(__file__).resolve().parents[1]
-SEARCH_DIR = BACKEND / "app" / "content" / "search"
+SEARCH_DIR = BACKEND.parent / "agents" / "civic-services" / "benefits" / "knowledge"
 KNOWLEDGE = BACKEND.parent / "data" / "knowledge"
 PREFIX = "passage: "
 LIMIT, OVERLAP, SHORTEST = 450, 50, 80
@@ -142,7 +142,7 @@ def main() -> None:
     parser.add_argument("--preview", type=Path, help="write here for a person to check, without needing a checker")
     args = parser.parse_args()
     out = args.preview or SEARCH_DIR
-    if args.preview and args.preview.resolve().is_relative_to(BACKEND / "app"):
+    if args.preview and any(args.preview.resolve().is_relative_to(p) for p in (BACKEND / "app", SEARCH_DIR)):
         sys.exit("a preview must not be written inside the app")
 
     tokenizer = Tokenizer.from_file(str(args.tokenizer))

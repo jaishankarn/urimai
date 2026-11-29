@@ -1,4 +1,4 @@
-"""Shape of the screen text and questions (content/lines/<lang>.yaml)."""
+"""Shape of the screen text, the agent's lines and its questions, as one language's content."""
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict

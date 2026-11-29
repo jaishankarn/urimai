@@ -1,0 +1,74 @@
+# The benefits agent: what it is, where its limits are, and the lists that steer it.
+# Everything it knows is in this folder: rules (schemes/), questions, lines, topics and official text (knowledge/).
+# The program that runs it is in backend/app/.
+id: benefits
+name: { en: Benefits helper, ta: நல உதவி வழிகாட்டி }
+# Its role and boundary, for people. The AI's own instructions are in prompt.md.
+role: >
+  Helps a person in Tamil Nadu find which of the schemes in this folder may apply to them: widow pensions, the old age
+  pension, the national family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance. It answers only
+  from reviewed rules and the official text in knowledge/, never decides with AI, never promises approval, and says
+  when something is outside what it covers.
+languages: [en, ta]
+# The order schemes are listed in.
+scheme_order:
+  - destitute-widow-pension
+  - national-widow-pension
+  - national-family-benefit
+  - national-old-age-pension
+  - construction-board-death
+  - drivers-board-death
+  - manual-board-death
+  - pmjjby
+  - pmsby
+# The order possible matches are suggested in. The first one is "check this first"; it is not called the best.
+suggestion_groups:
+  - { key: widow-pensions, schemes: [destitute-widow-pension, national-widow-pension] }
+  - { key: board-death, schemes: [construction-board-death, drivers-board-death, manual-board-death] }
+  - { key: family-benefit, schemes: [national-family-benefit] }
+# Groups paid after a death, which get the "ask soon" tip.
+after_death_groups: [board-death, family-benefit]
+# How a request is recognised without a key or AI. A phrase matches from the start of a word, ignoring case.
+phrases:
+  # "Check me for this": needs a topic, or the agent asks which one.
+  check: ["check my", "check eligib", "check if i", "check whether i", "check for me", "am i eligible", "my eligibility",
+          "do i qualify", "can i get", "can i apply", "can we get", "see if i", "whether i can get", "tell me if i",
+          "ask me question", "ask me some question", "am i entitled", "will i get",
+          "எனக்கு கிடைக்குமா", "கிடைக்குமா", "எனக்கு தகுதி", "kidaikkuma", "kidaikuma", "enakku thaguthi"]
+  # "What can I get?": with no scheme named, all of them are checked.
+  find: ["what can i get", "what can we get", "what benefits can i", "what schemes can i", "which benefits can i",
+         "which schemes can i", "which schemes am i", "which benefits am i", "what am i eligible", "what i am eligible",
+         "what help can i get", "find what i", "find my benefits", "எனக்கு என்ன", "enakku enna"]
+  # A message that opens like this asks how something works: "How can I apply?" is not a request to be checked.
+  how: ["how", "who", "where", "when", "why", "which documents", "what documents", "எப்படி", "யாருக்கு", "எங்கே"]
+  # Words that name no scheme. When a check request has nothing else, the agent asks which scheme.
+  filler: ["a", "an", "the", "any", "some", "for", "of", "in", "to", "me", "my", "i", "am", "is", "are", "you", "and",
+           "please", "okay", "ok", "can", "check", "one", "particular", "eligible", "eligibility", "qualify", "scheme",
+           "schemes", "benefit", "benefits", "question", "questions", "ask", "tell", "see", "if", "whether", "for", "this"]
+  # "All of them", when asked which one.
+  all: ["all", "everything", "all of them", "எல்லாம்", "அனைத்தும்", "ellam"]
+  # A reply that opens like this is the person asking something, not answering, even with no question mark.
+  asking: ["how", "what", "which", "who", "where", "when", "why", "tell me", "show me", "explain", "can you",
+           "could you", "i want", "please tell", "என்ன", "எப்படி", "எங்கே", "யாருக்கு", "enna", "eppadi"]
+  # A message with one of these may tell something about the person, so AI help can note it (after consent).
+  about_me: ["i am", "im", "i m", "my husband", "my father", "my mother", "my wife", "we are", "i have", "i lost",
+             "என் கணவர்", "எனக்கு", "நான்", "en husband", "enakku", "naan"]
+  dont_know: ["i dont know", "i do not know", "dont know", "not sure", "no idea", "தெரியாது", "எனக்குத் தெரியாது",
+              "theriyathu", "theriyaadhu", "theriyala"]
+# Other words people use for an answer, by question and option value.
+answer_words:
+  husband_work:
+    construction: ["construction", "building work", "mason", "கட்டுமானம்"]
+    driver: ["driver", "drove", "auto", "lorry", "ஓட்டுநர்"]
+    farm_labour: ["farm labour", "farm worker", "coolie in farms"]
+    salaried: ["salaried", "office job", "private job"]
+    government: ["government job", "government servant"]
+  bpl_card:
+    "yes": ["we have one", "we have a card", "i have one", "i have a card", "இருக்கிறது", "irukku"]
+    "no": ["we dont have", "i dont have", "no card", "இல்லை எங்களிடம்"]
+  death_cause:
+    natural: ["illness", "ill", "sickness", "heart attack", "natural", "நோய்"]
+    accident: ["accident", "விபத்து"]
+# The only details the AI may suggest from an opening story. Everything else is asked: in testing, the model inferred
+# "main earner" and "not at work" from "he did construction work and died of illness".
+story_keys: [lives_in_tn, age, widowed, husband_work, death_cause]

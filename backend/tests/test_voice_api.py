@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.api import voice as voice_api
 from app.main import create_app
+from app.voice.limit import CALLS_PER_MINUTE
 
 
 class FakeSarvam:
@@ -63,20 +64,10 @@ def test_text_to_speech_limits(fake, client, body):
     assert client.post("/api/voice/tts", json=body).status_code == 422
 
 
-def test_understand_returns_checked_facts(fake, client):
-    response = client.post("/api/conversation/understand", json={"lang": "en", "text": "I am 58", "question_id": None})
-    assert response.json() == {"facts": {"age": 58}, "dont_know": False}
-
-
-def test_understand_rejects_an_unknown_question(fake, client):
-    assert client.post("/api/conversation/understand", json={"lang": "en", "text": "a", "question_id": "aadhaar"}).status_code == 422
-
-
 @pytest.mark.parametrize("value", ["", "your_sarvam_key_here"])
 def test_without_a_key_voice_says_so(monkeypatch, client, value):
     monkeypatch.setenv("SARVAM_API_KEY", value)
-    for response in (stt(client), client.post("/api/voice/tts", json={"lang": "en", "text": "Tap to speak"}),
-                     client.post("/api/conversation/understand", json={"lang": "en", "text": "a"})):
+    for response in (stt(client), client.post("/api/voice/tts", json={"lang": "en", "text": "Tap to speak"}),):
         assert response.status_code == 503 and response.json()["detail"] == "Sarvam key not set"
 
 
@@ -90,7 +81,7 @@ def test_a_sarvam_failure_leaks_nothing(fake, client, caplog):
 
 
 def test_paid_routes_are_rate_limited(fake, client):
-    codes = [stt(client).status_code for _ in range(voice_api.CALLS_PER_MINUTE + 1)]
+    codes = [stt(client).status_code for _ in range(CALLS_PER_MINUTE + 1)]
     assert codes[-1] == 429 and set(codes[:-1]) == {200}
 
 
@@ -109,19 +100,3 @@ def test_text_to_speech_refuses_words_the_app_did_not_write(fake, client, text):
     ("ta", "உங்களுக்கு எத்தனை வயது?"), ("ta", "பதிவு செய்தேன்: ஆம்.")])
 def test_text_to_speech_speaks_saved_lines_and_read_backs(fake, client, lang, text):
     assert tts(client, text, lang).status_code == 200
-
-
-def test_suggestion_speech_becomes_speakable_only_after_the_app_writes_it(fake, client, demo, schemes, monkeypatch):
-    from app.api.content import load_lines
-    from app.brain.suggest import suggest
-    from app.contracts.facts import Facts
-    from app.eligibility.engine import evaluate
-    from app.main import CONTENT_DIR
-
-    expected = suggest(evaluate(schemes, Facts(**demo)), load_lines(CONTENT_DIR)["en"].ui, "en")
-    part = expected.speech[1]
-    assert tts(client, part).status_code == 403
-    written = client.post("/api/conversation/suggest", json={"facts": demo, "lang": "en"}).json()
-    for text in [*written["speech"], written["suggestions"][0]["detail"]]:
-        assert tts(client, text).status_code == 200
-    assert tts(client, part, lang="ta").status_code == 403

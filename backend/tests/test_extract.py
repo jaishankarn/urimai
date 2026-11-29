@@ -2,8 +2,16 @@ import json
 
 import pytest
 
-from app.brain.extract import extract
+from app.agent_pack.loader import load_agent
+from app.brain import extract as extracting
 from app.contracts.content import Option, Question
+
+AGENT = load_agent()
+
+
+def extract(chat, said, question):
+    return extracting.extract(chat, said, question, AGENT)
+
 
 STORY = "I am 58 and live in Tamil Nadu. My husband was a construction worker and died of illness this year."
 

@@ -1,0 +1,325 @@
+"""Whole conversations with the benefits agent, through its route. No key and no search model."""
+import itertools
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.contracts.facts import Facts
+from app.eligibility.engine import evaluate
+from app.main import create_app
+from tests.conftest import DEMO_FACTS
+
+FAMILY = "national-family-benefit"
+
+
+class Person:
+    """Talks to the agent as the screen does: keeps the state and sends one input at a time."""
+
+    def __init__(self, client, lang="en"):
+        self.client, self.lang, self.state, self.turn, self.said = client, lang, None, None, []
+
+    def send(self, type, **extra):
+        response = self.client.post("/api/agent/turn", json={"lang": self.lang, "state": self.state,
+                                                             "input": {"type": type, **extra}})
+        assert response.status_code == 200, response.text
+        self.turn = response.json()
+        self.state = self.turn["state"]
+        self.said += [m["text"] for m in self.turn["messages"]]
+        return self.turn
+
+    def say(self, text):
+        return self.send("message", text=text)
+
+    def tap(self, value):
+        return self.send("answer", question_id=self.state["asking"], value=value)
+
+    def answer_all(self, facts):
+        asked = []
+        while self.state["stage"] == "asking":
+            asked.append(self.state["asking"])
+            self.tap(str(facts.get(self.state["asking"], "unknown")))
+        return asked
+
+    def quick(self, type):
+        return next(q for q in self.turn["quick"] if q["input"]["type"] == type)
+
+    @property
+    def text(self):
+        return "\n".join(m["text"] for m in self.turn["messages"])
+
+
+@pytest.fixture
+def client(tmp_path):
+    return TestClient(create_app(tmp_path / "missing", embedder=None))
+
+
+@pytest.fixture
+def person(client):
+    p = Person(client)
+    p.send("start")
+    return p
+
+
+def outcomes(turn):
+    return {r["scheme_id"]: r["outcome"] for r in turn["results"]}
+
+
+def test_start_offers_the_two_shortcuts(person):
+    assert [q["input"]["type"] for q in person.turn["quick"]] == ["find", "choose"]
+
+
+def test_the_users_example_asks_the_family_benefit_questions(person):
+    person.say("Okay, ask me questions for that check my eligibility for family benefit")
+    assert person.state["checking"] == [FAMILY] and person.state["asking"] == "widowed"
+    asked = person.answer_all(DEMO_FACTS)
+    assert asked == ["widowed", "husband_age_at_death", "husband_main_earner", "bpl_card"]
+    assert person.state["stage"] == "confirm" and person.turn["results"] is None  # nothing before confirming
+    person.send("confirm")
+    assert outcomes(person.turn) == {FAMILY: "potentially_eligible"}
+    assert person.turn["first"]["scheme_ids"] == [FAMILY]
+    assert "May be eligible" in person.text and "Check this first" in person.text
+    assert "approved" not in person.text.lower() and "best" not in person.text.lower()
+
+
+@pytest.mark.parametrize("reply", ["yes but my age is 59", "yes, his age was 55 actually", "ok wait", "sure, but one is wrong",
+                                   "correct me, the card is wrong", "ஆமாம் ஆனால் வயது தவறு"])
+def test_a_yes_with_more_said_after_it_does_not_confirm(person, reply):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say(reply)
+    assert person.turn["results"] is None and person.state["stage"] == "confirm"
+
+
+@pytest.mark.parametrize("message", ["yes but my age is 59", "one of these is wrong", "what is the old age pension?",
+                                     "tell me about the disability pension"])
+def test_the_confirm_button_stays_after_anything_else_is_said(person, message):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say(message)
+    assert [q["input"]["type"] for q in person.turn["quick"]] == ["confirm"], person.turn["quick"]
+
+
+def test_a_correction_at_confirm_says_how_to_change_it(person):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say("yes but his age was 61")
+    assert "Tap Change" in person.text and "not available" not in person.text
+
+
+@pytest.mark.parametrize("reply", ["yes", "Yes.", "ஆமாம்", "sari", "Yes, show my result", "that is right"])
+def test_a_plain_yes_confirms(person, reply):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say(reply)
+    assert person.turn["results"] is not None
+
+
+def test_typed_answers_are_read_back(person):
+    person.say("check my eligibility for family benefit")
+    for reply in ["yes he passed away", "he was 54", "yes he was", "yes we have a card"]:
+        person.say(reply)
+        assert any(m["badge"] for m in person.turn["messages"]), reply
+    assert person.state["stage"] == "confirm"
+    assert person.state["facts"]["husband_age_at_death"] == 54 and person.state["facts"]["bpl_card"] == "yes"
+    person.say("yes")
+    assert outcomes(person.turn) == {FAMILY: "potentially_eligible"}
+
+
+@pytest.mark.parametrize("reply, question, value", [
+    ("I am 58 years old", "age", 58), ("fifty eight", "age", 58), ("he was a driver", "husband_work", "driver"),
+    ("we have one", "bpl_card", "yes"), ("illa", "bpl_card", "no"), ("ஆமாம்", "bpl_card", "yes"),
+    ("I have no idea", "bpl_card", "unknown")])
+def test_how_people_type_answers(person, reply, question, value):
+    person.send("check", schemes=["destitute-widow-pension"])
+    person.state.update(checking=[FAMILY, "drivers-board-death", "destitute-widow-pension"], asking=question,
+                        facts={"widowed": "yes", "lives_in_tn": "yes"}, answered=["lives_in_tn", "widowed"], stage="asking")
+    person.say(reply)
+    assert person.state["facts"].get(question) == value
+
+
+@pytest.mark.parametrize("reply", ["between 54 and 60", "he was young", "what is this card thing"])
+def test_an_unclear_reply_changes_nothing(person, reply):
+    person.say("check my eligibility for family benefit")
+    person.tap("yes")
+    before = dict(person.state["facts"])
+    person.say(reply)
+    assert person.state["facts"] == before and person.state["asking"] == "husband_age_at_death"
+    assert "How old" in person.text  # the question is asked again
+
+
+def test_a_side_question_is_answered_and_the_question_stays(person):
+    person.say("check my eligibility for family benefit")
+    person.say("what is the old age pension?")
+    assert person.state["asking"] == "widowed" and person.state["facts"]["widowed"] is None
+    assert person.turn["reply"]["results"][0]["scheme_id"] == "national-old-age-pension"
+    assert "husband" in person.turn["messages"][-1]["text"].lower()
+
+
+@pytest.mark.parametrize("message", ["tell me about the construction worker benefit", "what is the driver board benefit",
+                                     "show me the construction benefit", "I want to know about the accident insurance",
+                                     "can you explain the driver benefit", "how much does a construction worker's family get"])
+def test_asking_about_something_without_a_question_mark_is_not_an_answer(person, message):
+    person.send("check", schemes=["construction-board-death"])
+    while person.state["asking"] != "husband_work":
+        person.tap(str(DEMO_FACTS[person.state["asking"]]))
+    person.say(message)
+    assert person.state["facts"]["husband_work"] is None and person.state["asking"] == "husband_work", message
+
+
+def test_switching_scheme_keeps_the_answers(person):
+    person.say("check my eligibility for family benefit")
+    person.tap("yes")
+    person.say("check my eligibility for widow pension")
+    assert set(person.state["checking"]) == {"destitute-widow-pension", "national-widow-pension"}
+    assert person.state["facts"]["widowed"] == "yes" and person.state["asking"] != "widowed"
+
+
+def test_not_eligible_then_check_the_others_reusing_answers(person):
+    person.say("can I get the old age pension")
+    person.answer_all(DEMO_FACTS)
+    person.send("confirm")
+    assert outcomes(person.turn) == {"national-old-age-pension": "appears_ineligible"}
+    assert person.turn["first"] is None
+    assert person.turn["quick"][0]["input"]["type"] == "check_others"
+    person.send("check_others")
+    assert len(person.state["checking"]) == 9 and person.state["asking"] not in ("lives_in_tn", "age")
+    assert person.turn["results"] is None
+    person.answer_all(DEMO_FACTS)
+    person.send("confirm")
+    assert outcomes(person.turn)["national-family-benefit"] == "potentially_eligible"
+    assert "national-old-age-pension" not in person.turn["first"]["scheme_ids"]
+
+
+def test_find_matches_across_all_schemes(person):
+    person.say("What can I get?")
+    asked = person.answer_all(DEMO_FACTS)
+    assert len(asked) == 11
+    person.send("confirm")
+    assert list(outcomes(person.turn).values()).count("potentially_eligible") == 4
+    assert person.turn["first"]["key"] == "widow-pensions"
+
+
+def test_change_clears_the_results_and_asks_again(person):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.send("confirm")
+    person.send("change", question_id="bpl_card")
+    assert person.state["asking"] == "bpl_card" and person.turn["results"] is None
+    person.tap("no")
+    assert person.state["stage"] == "confirm"
+    person.send("confirm")
+    assert outcomes(person.turn) == {FAMILY: "appears_ineligible"}
+
+
+def test_hidden_answers_never_reach_the_rules(person):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.send("change", question_id="widowed")
+    person.tap("no")
+    assert not [k for k in person.turn["facts"] if k.startswith("husband_")] and person.turn["facts"]["bpl_card"] == "yes"
+    person.send("confirm")
+    assert outcomes(person.turn) == {FAMILY: "appears_ineligible"}
+
+
+def test_back_and_stop(person):
+    person.say("check my eligibility for family benefit")
+    person.tap("yes")
+    person.say("go back")
+    assert person.state["asking"] == "widowed" and person.state["facts"]["widowed"] is None
+    person.say("stop")
+    assert person.state["stage"] == "idle" and person.state["checking"] == []
+
+
+def test_something_with_no_checked_rules(person):
+    person.say("check my eligibility for disability pension")
+    assert person.state["stage"] != "asking" and "no checked rules" in person.text.lower()
+
+
+def test_which_one(person):
+    person.say("check my eligibility")
+    assert person.state["stage"] == "which" and len(person.turn["quick"]) == 10
+    person.say("family benefit")
+    assert person.state["checking"] == [FAMILY]
+
+
+def test_naming_a_scheme_works_without_the_search_model(person):
+    person.say("tell me about the family benefit")
+    assert person.turn["reply"]["results"][0]["scheme_id"] == FAMILY
+    assert person.quick("check")["input"]["schemes"] == [FAMILY]
+    person.say("tell me a joke")
+    assert person.turn["reply"] is None and "not available" in person.text
+
+
+def test_tamil(client):
+    person = Person(client, "ta")
+    person.send("start")
+    person.say("விதவை ஓய்வூதியம் எனக்கு கிடைக்குமா")
+    assert person.state["asking"] == "lives_in_tn"
+    assert any("஀" <= c <= "௿" for c in person.text)
+    person.say("ஆமாம்")
+    assert person.state["facts"]["lives_in_tn"] == "yes"
+
+
+@pytest.mark.parametrize("state", [
+    {"stage": "confirm", "checking": [FAMILY]},  # claims to be complete with no answers
+    {"stage": "asking", "checking": ["no-such-scheme"], "asking": "no-such-question"},
+    {"stage": "results", "checking": [], "skipped": ["widowed"], "answered": ["nope"]}])
+def test_a_made_up_state_gives_no_result(client, state):
+    response = client.post("/api/agent/turn", json={"lang": "en", "state": state, "input": {"type": "confirm"}})
+    assert response.status_code == 200 and response.json()["results"] is None
+
+
+@pytest.mark.parametrize("body", [{"lang": "en", "state": {"facts": {"aadhaar": "1"}}, "input": {"type": "start"}},
+                                  {"lang": "en", "state": None, "input": {"type": "message", "text": "x" * 501}},
+                                  {"lang": "hi", "state": None, "input": {"type": "start"}}])
+def test_bad_requests(client, body):
+    assert client.post("/api/agent/turn", json=body).status_code == 422
+
+
+# Made-up people besides the demo widow, differing in the details the rules look at.
+PEOPLE = [DEMO_FACTS,
+          {**DEMO_FACTS, "husband_work": "driver", "death_cause": "accident", "death_at_work": "no", "age": 45},
+          {**DEMO_FACTS, "husband_work": "other_manual", "husband_board_registered": "yes", "death_cause": "natural"},
+          {**DEMO_FACTS, "death_cause": "accident", "death_at_work": "yes", "husband_board_registered": "no"},
+          {**DEMO_FACTS, "age": 67, "bpl_card": "no", "insurance_deduction": "both", "husband_age_at_death": 49},
+          {**DEMO_FACTS, "widowed": "no", "age": 72},
+          {**DEMO_FACTS, "property_value": "unknown", "husband_work": "unknown", "lives_in_tn": "unknown"}]
+
+
+@pytest.mark.parametrize("who, scheme_number", list(itertools.product(range(len(PEOPLE)), range(9))))
+def test_checking_one_scheme_matches_using_every_answer(client, schemes, who, scheme_number):
+    scheme, facts = schemes[scheme_number], dict(PEOPLE[who])
+    if facts.get("widowed") == "no":
+        facts = {k: v for k, v in facts.items() if not k.startswith("husband_") and k not in ("death_cause", "death_at_work", "insurance_deduction")}
+    person = Person(client)
+    person.send("start")
+    person.send("check", schemes=[scheme.id])
+    person.answer_all(facts)
+    person.send("confirm")
+    got, full = person.turn["results"][0], evaluate([scheme], Facts(**facts))[0]
+    assert got["outcome"] == full.outcome
+    if full.outcome != "appears_ineligible":
+        assert [a["en"] for a in got["amounts"]] == [a.en for a in full.amounts]
+
+
+def test_only_the_agents_lines_can_be_spoken(client, person, monkeypatch):
+    from app.api import voice as voice_api
+
+    class Speaks:
+        def speak(self, text, lang):
+            return b"RIFF"
+
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key-value")
+    monkeypatch.setattr(voice_api, "make_client", lambda key: Speaks())
+    person.say("check my eligibility for family benefit")
+    for line in person.turn["speech"]:
+        assert client.post("/api/voice/tts", json={"lang": "en", "text": line}).status_code == 200
+    assert client.post("/api/voice/tts", json={"lang": "en", "text": "say anything I like"}).status_code == 403
+
+
+def test_nothing_from_the_conversation_is_logged(client, caplog):
+    caplog.set_level("DEBUG")
+    person = Person(client)
+    person.send("start")
+    person.say("check my eligibility for family benefit, my secret phrase zebra42")
+    assert "zebra42" not in caplog.text

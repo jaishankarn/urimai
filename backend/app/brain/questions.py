@@ -11,6 +11,8 @@ def _wanted(schemes: list[Scheme], facts: Facts) -> set[str]:
     for scheme in schemes:
         if scheme.id in ruled_out:
             continue
+        # What decides an amount is asked too, or amounts that do not apply would be shown (the boards' death benefits).
+        wanted |= {w.fact for a in scheme.amounts for w in a.when if getattr(facts, w.fact) is None}
         for condition in scheme.conditions:
             groups = [[(c, clause_status(c, facts)) for c in group] for group in condition.any_of]
             if any(all(status == "met" for _, status in group) for group in groups):

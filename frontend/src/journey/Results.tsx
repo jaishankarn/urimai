@@ -176,7 +176,8 @@ export default function Results({ ui, lang, results, district, facts, onDocument
         ))
         // Benefits that appear not to apply stay closed until asked for.
         return outcome === 'appears_ineligible' ? (
-          <details key={outcome}>
+          // Open when there is nothing else to show: the person checked one scheme and this is its result.
+          <details key={outcome} open={found.length === results.length}>
             <summary className={`${title} min-h-12 content-center`}>{label}</summary>
             <div className="flex flex-col gap-3">{cards}</div>
           </details>

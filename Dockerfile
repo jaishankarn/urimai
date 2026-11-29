@@ -25,6 +25,8 @@ WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
+# The agent's content: its rules, questions, lines, topics and official text.
+COPY agents ./agents
 COPY --from=model /model ./model
 COPY --from=web /frontend/dist ./static
 COPY --from=widget /widget/dist/widget.js ./widget_dist/v1/widget.js

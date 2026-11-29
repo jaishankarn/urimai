@@ -1,0 +1,64 @@
+# What the benefits agent says (English), and short labels for its questions.
+  say_greeting: Hello. I am Urimai. How can I help you? Tell me about your situation.
+  say_story_confirm: Please check what I understood. Is it right?
+  say_confirm: I have what I need. Please check your answers.
+  say_intro: Here is what may apply to you. This is not a guarantee. Government officials decide.
+  say_intro_none: I cannot yet say that any benefit may apply. These need more information.
+  say_nothing: From your answers, none of the benefits I know about appears to apply. An office can tell you about others.
+  group_widow_pensions: Widow pension
+  group_widow_both_note: There is a state and a national widow pension. We have not confirmed whether you can receive both.
+    Do not add the amounts.
+  say_item: 'Suggestion {n}: {name}.'
+  say_amount: 'It could give: {amount}.'
+  say_why: 'It may apply because: {reasons}.'
+  say_check: 'Still to be checked: {check}'
+  say_deadline_tip: For benefits paid after a death, ask the office soon. We could not confirm the last date to claim.
+  say_more: '{count} more may also apply. They are shown on the screen.'
+  say_end: The screen shows what to check, the documents and the sources.
+  say_checks_remain: 'Officials still need to check some things. They are on the screen.'
+  label_lives_in_tn: 'Lives in Tamil Nadu'
+  label_district: 'District'
+  label_area: 'Village or town'
+  label_age: 'Your age'
+  label_widowed: 'Husband passed away'
+  label_husband_death_when: 'When he passed away'
+  label_husband_age_at_death: 'His age then'
+  label_death_cause: 'How he died'
+  label_death_at_work: 'Accident while working'
+  label_husband_main_earner: 'He was the main earner'
+  label_husband_work: 'His work'
+  label_husband_board_registered: 'Welfare board registration'
+  label_insurance_deduction: 'Insurance in his passbook'
+  label_own_income: 'Your own income'
+  label_property_value: 'House or land value'
+  label_adult_relative_at_home: 'Adult relative at home'
+  label_bpl_card: 'Below-poverty-line card'
+  chat_hello: "Ask me about widow, old age and disability pensions, family benefit, welfare board death benefits, or PMJJBY and PMSBY insurance."
+  chat_greeting: "Vanakkam. I am Urimai. Ask me about government benefits, for example: What are the benefits?"
+  chat_benefits: "Here are the {count} benefits I have checked rules for. This is not every government benefit."
+  chat_schemes: "This is what my checked records say."
+  chat_passages: "I found this in official documents. It is the document's own text, so it may be old or in English."
+  chat_followup_unknown: "Which benefit do you mean? For example: widow pension, old age pension or PMJJBY."
+  chat_outside: "I don't have that in my official documents. I can help with widow, old age and disability pensions, family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance."
+  chat_unavailable: "Search is not available right now. You can still check what you may get."
+  agent_greeting: "Vanakkam. I am Urimai. Ask me about government benefits, or let me check what you may get."
+  agent_find: "What can I get?"
+  agent_choose: "Check one scheme"
+  agent_which: "Which one shall I check?"
+  agent_all: "All of them"
+  agent_start: "I'll ask a few questions."
+  agent_confirm: "Please check your answers. Change anything that is wrong. Nothing is checked until you confirm."
+  agent_confirm_button: "Yes, show my result"
+  agent_change_hint: "Tap Change beside the answer that is wrong."
+  agent_stopped: "Stopped. You can ask a question, or start a check again."
+  agent_check_if: "Check if I may qualify"
+  agent_check_others: "Check other schemes"
+  agent_no_rules: "I have no checked rules for that, so I cannot check it for you."
+  agent_result: "{name}: {outcome}."
+  agent_summary: "{may} may be eligible. {more} need more information. {no} appear not eligible."
+  agent_check_first: "Check this first: {name}."
+  agent_needs_more: "{name} needs more information: {missing}"
+  agent_next: "You can ask me a question, or check again."
+  agent_heard: "Noted from what you said"
+  agent_kept: "I kept your earlier answer for “{label}”. Tap Change to update it."
+  agent_removed: "Removed: {label}. I will ask again if a check needs it."

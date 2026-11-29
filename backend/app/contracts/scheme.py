@@ -1,4 +1,4 @@
-"""Shape of one reviewed rule file (content/schemes/<slug>/scheme.yaml)."""
+"""Shape of one reviewed rule file (the agent folder, schemes/<slug>/scheme.yaml)."""
 import hashlib
 import json
 from typing import Literal
