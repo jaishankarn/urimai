@@ -51,3 +51,18 @@ def test_understand_refuses_other_origins(client):
     r = client.post("/api/forms/understand", json={"field": field, "expecting": "value", "utterance": "a", "lang": "en"},
                     headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+def test_form_map_questions_and_instructions_are_speakable_but_other_text_is_not(tmp_path, monkeypatch):
+    # The voice route only says the app's own words. The form-filling agent speaks the form map's fixed lines.
+    # Local mode with an unreachable speech server: an allowed line gets as far as the call (502), a refused one
+    # is stopped before it (403).
+    monkeypatch.setenv("AI_PROVIDER", "local")
+    monkeypatch.setenv("LOCAL_SPEECH_URL", "http://127.0.0.1:9/v1")
+    client = TestClient(create_app(tmp_path / "missing"))
+    form = client.post(f"/api/forms/{FORM}/plan", json={"facts": {}}).json()
+    ask = next(f for f in form["fields"] if f["key"] == "name_ta")["ask"]["en"]
+    say = next(f for f in form["fields"] if f["key"] == "aadhaar")["say"]["ta"]
+    status = lambda lang, text: client.post("/api/voice/tts", json={"lang": lang, "text": text}).status_code
+    assert status("en", ask) == 502 and status("ta", say) == 502
+    assert status("en", "Say anything at all") == 403

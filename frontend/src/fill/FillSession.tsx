@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getFillPlan, type Content, type FillPlan, type FormSummary, type Lang } from '../api'
 import Chat, { Bot, type Turn } from '../journey/Chat'
-import Mic from '../journey/Mic'
 import { chip, pill, primary } from '../journey/ui'
 import { runFill, type Answer, type Prompt } from './agent'
 import FormPanel from './FormPanel'
@@ -9,12 +8,17 @@ import { FrameDriver } from './frame'
 
 type Props = {
   ui: Content['ui']
-  otherUi: Content['ui']
   lang: Lang
   form: FormSummary
   facts: Record<string, string | number>
   /** The conversation so far, kept above the form-filling. */
   history: Turn[]
+  /** The microphone and typing box, with the person's voice choice. Anything said or typed comes back through `onSaid`. */
+  renderMic: (key: string, hint: string, onSaid: (text: string, spoken: boolean) => void) => ReactNode
+  /** Says fixed lines aloud, if the person has been talking. */
+  say: (parts: string[]) => void
+  /** Tells the conversation the person spoke, so replies are read aloud from now on. */
+  heard: () => void
   /** Where the form is shown: a place on the right side of the page. */
   host: HTMLElement | null
   /** Shows the results again in that place; the form stays loaded. */
@@ -28,7 +32,7 @@ type Phase = 'consent' | 'starting' | 'running' | 'ended'
  * Filling an application with the agent: asks first, then opens the real form in the dock and fills it while
  * talking in the same conversation. Nothing happens in the form until the person agrees.
  */
-export default function FillSession({ ui, otherUi, lang, form, facts, history, host, onResults, onClose }: Props) {
+export default function FillSession({ ui, lang, form, facts, history, renderMic, say, heard, host, onResults, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>([{ from: 'urimai', text: ui.fill_consent }])
   const [phase, setPhase] = useState<Phase>('consent')
   const [plan, setPlan] = useState<FillPlan | null>(null)
@@ -40,13 +44,19 @@ export default function FillSession({ ui, otherUi, lang, form, facts, history, h
 
   const add = useCallback((...more: Turn[]) => setTurns((earlier) => [...earlier, ...more]), [])
 
+  // The question about starting is read aloud to someone who has been talking.
+  useEffect(() => {
+    say([ui.fill_consent])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const stop = abort.current
     return () => stop.abort()
   }, [])
 
-  function reply(answer: Answer, shown: string) {
-    add({ from: 'me', text: shown })
+  function reply(answer: Answer, shown: string, spoken = false) {
+    if (spoken) heard()
+    add({ from: 'me', text: shown, spoken })
     setPrompt(null)
     resolver.current?.(answer)
     resolver.current = null
@@ -76,10 +86,16 @@ export default function FillSession({ ui, otherUi, lang, form, facts, history, h
     setPhase('running')
     const signal = abort.current.signal
     runFill(plan, lang, ui, driver, {
-      say: (text, badge) => add({ from: 'urimai', text, badge }),
+      say: (text, badge, speak) => {
+        add({ from: 'urimai', text, badge })
+        if (speak) say([text])
+      },
       ask: (next) =>
         new Promise<Answer>((resolve) => {
-          if (next.text) add({ from: 'urimai', text: next.text })
+          if (next.text) {
+            add({ from: 'urimai', text: next.text })
+            say([next.speech ?? next.text])
+          }
           setStatus('')
           resolver.current = resolve
           setPrompt(next)
@@ -164,7 +180,7 @@ export default function FillSession({ ui, otherUi, lang, form, facts, history, h
         replies={replies ? <>{replies}</> : undefined}
         mic={
           typing ? (
-            <Mic key={prompt.text} ui={ui} otherUi={otherUi} lang={lang} busy={false} voice={false} hint={ui.fill_typed_answer} onSaid={(text) => reply({ kind: 'text', text }, text)} />
+            renderMic(prompt.text, ui.fill_typed_answer, (text, spoken) => reply({ kind: 'text', text }, text, spoken))
           ) : undefined
         }
       >

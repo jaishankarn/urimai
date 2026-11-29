@@ -64,6 +64,7 @@ ui:
   fill_filled: "{label}: {value}"
   fill_differs: "The form shows “{form}” for {label}, but your confirmed details say “{told}”. I have not changed either. Please check."
   fill_attach_group: "Please attach these in the highlighted boxes yourself: {labels}. I will not see them. Press Done when all are attached."
+  fill_attach_speech: "Please attach your documents in the highlighted boxes yourself. I will not see them. Press Done when all are attached."
   fill_site_says: "The form says: {message}"
   fill_not_found: "I could not find “{label}” on the form. Please fill it in yourself."
   fill_no_option: "The form has no option “{value}” for {label}. Please choose it yourself."

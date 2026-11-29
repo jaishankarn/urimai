@@ -83,6 +83,13 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     lines = content.load_lines(content_dir, agent_dir)
     app.include_router(content.router(lines))
     speakable = Speakable(lines)
+    # The questions and instructions the form-filling agent speaks are fixed text in the form maps.
+    for form in registry.forms.values():
+        for field in form.fields:
+            for text in (field.ask, field.say, field.help):
+                if text:
+                    for lang in ("en", "ta"):
+                        speakable.add(lang, [getattr(text, lang)])
     # Chosen once, for the website and the widget alike. Local mode never calls Sarvam.
     local = LocalVoice() if local_mode() else None
     journey = LocalJourney(local) if local else None

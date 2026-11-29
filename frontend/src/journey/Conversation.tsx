@@ -117,36 +117,41 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
   for (const id of state?.skipped ?? []) answers[id] = 'unknown'
   const noted = visibleQuestions(content.questions, answers).filter((q) => answers[q.id] !== undefined)
 
-  const mic = (
-    <>
-      {voiceReady && voice === 'off' && (
-        <button type="button" className={chip} onClick={() => setVoice('asking')}>
-          {ui.chat_use_voice}
-        </button>
-      )}
-      {voice === 'asking' && (
-        <div className="flex flex-col gap-2">
-          <p className={warning}>
-            {ui.chat_voice_consent} <span lang={otherLang} className="block text-muted">{other.ui.chat_voice_consent}</span>
-          </p>
-          <button type="button" className={primary} onClick={() => setVoice('on')}>
-            {ui.chat_voice_agree}
+  /** The voice choice, the consent for it, and the microphone with its typing box. Used by the questions and the form filling. */
+  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean) => void) {
+    return (
+      <>
+        {voiceReady && voice === 'off' && (
+          <button type="button" className={chip} onClick={() => setVoice('asking')}>
+            {ui.chat_use_voice}
           </button>
-        </div>
-      )}
-      <Mic
-        // A new key for each step throws away a recording from the step before.
-        key={question?.id ?? stage}
-        ui={ui}
-        otherUi={other.ui}
-        lang={lang}
-        busy={busy}
-        voice={voiceReady && voice === 'on'}
-        hint={question ? ui.type_instead : ui.chat_input}
-        onSaid={(text, spoken) => send({ type: 'message', text, spoken }, { text, spoken })}
-      />
-    </>
-  )
+        )}
+        {voice === 'asking' && (
+          <div className="flex flex-col gap-2">
+            <p className={warning}>
+              {ui.chat_voice_consent} <span lang={otherLang} className="block text-muted">{other.ui.chat_voice_consent}</span>
+            </p>
+            <button type="button" className={primary} onClick={() => setVoice('on')}>
+              {ui.chat_voice_agree}
+            </button>
+          </div>
+        )}
+        <Mic
+          // A new key for each step throws away a recording from the step before.
+          key={key}
+          ui={ui}
+          otherUi={other.ui}
+          lang={lang}
+          busy={busy}
+          voice={voiceReady && voice === 'on'}
+          hint={hint}
+          onSaid={onSaid}
+        />
+      </>
+    )
+  }
+
+  const mic = renderMic(question?.id ?? stage, question ? ui.type_instead : ui.chat_input, (text, spoken) => send({ type: 'message', text, spoken }, { text, spoken }))
 
   const quick = turn?.quick ?? []
   const replies = (style: string) =>
@@ -165,7 +170,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
 
   function conversation() {
     if (filling) {
-      return <FillSession key={filling.form.form_id} ui={ui} otherUi={other.ui} lang={lang} form={filling.form} facts={filling.facts} history={log} host={formHost} onResults={() => setFormShown(false)} onClose={() => setFilling(null)} />
+      return <FillSession key={filling.form.form_id} ui={ui} lang={lang} form={filling.form} facts={filling.facts} history={log} renderMic={renderMic} say={(parts) => { if (spoke.current) say(parts, lang) }} heard={() => { spoke.current = true }} host={formHost} onResults={() => setFormShown(false)} onClose={() => setFilling(null)} />
     }
     if (question) {
       return (

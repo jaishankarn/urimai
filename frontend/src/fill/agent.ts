@@ -16,6 +16,8 @@ export type Prompt = {
   choices?: Choice[]
   /** Shows the Skip button. */
   skippable?: boolean
+  /** What is said aloud when the text on screen is built from names and so is not a fixed line. */
+  speech?: string
   /** A step only the person can do: no typing, only Done and Stop. */
   yours?: boolean
   /** Waiting for the person to press a button on the form itself: only Stop. */
@@ -24,7 +26,8 @@ export type Prompt = {
 export type Answer = { kind: 'text'; text: string } | { kind: 'choice'; value: string } | { kind: 'skip' } | { kind: 'stop' } | { kind: 'done' }
 
 export type Hooks = {
-  say: (text: string, badge?: string) => void
+  /** `speak` is for fixed lines only: the voice service refuses to say anything that is not the app's own words. */
+  say: (text: string, badge?: string, speak?: boolean) => void
   /** Shows a question and resolves with what the person did. */
   ask: (prompt: Prompt) => Promise<Answer>
   /** Takes the question down (used when the page moved on by itself). */
@@ -42,6 +45,8 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
   const L = (key: string, vars?: Record<string, string | number>) => fill(ui[key] ?? key, vars)
   const label = (f: FillField) => f.label?.[lang] ?? f.key
   const left: string[] = []
+  // Boxes the page itself marked as wrong after Save: asked for again, if the person was the one who gave the value.
+  const flagged = new Set<string>()
   const live = () => {
     if (signal.aborted) throw new DOMException('closed', 'AbortError')
   }
@@ -79,7 +84,7 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         continue
       }
       if (u.intent === 'repeat' || u.intent === 'help') continue
-      hooks.say(L('fill_not_understood'))
+      hooks.say(L('fill_not_understood'), undefined, true)
       text = f.ask?.[lang] ?? label(f)
     }
   }
@@ -104,9 +109,13 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
       left.push(label(f))
       return
     }
-    if (retry && !driver.isEmpty(found)) return
-    let value = f.value
+    const again = retry && flagged.has(f.key)
+    if (retry && !driver.isEmpty(found) && !again) return
+    // A value from the confirmed details is not changed behind the person's back; they fix it on the form.
+    if (again && f.value !== null) return
+    let value = again ? null : f.value
     let known = value !== null
+    let tries = 0
     for (;;) {
       if (value === null) {
         await driver.point(found)
@@ -124,6 +133,8 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
       await driver.point(found)
       live()
       const before = driver.loads
+      // A message the page left beside the box from an earlier save is not a reply to this fill.
+      const earlier = driver.messageNear(found)
       const result = await put(f, found, value)
       live()
       if (result === 'no_option') {
@@ -140,12 +151,13 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
       found = (await driver.find(f)) ?? found
       driver.markDone(found)
       const shown = driver.read(found)
-      const problem = driver.messageNear(found)
+      const now = driver.messageNear(found)
+      const problem = now !== earlier ? now : ''
       hooks.say(L('fill_filled', { label: label(f), value: shown || value }), L('fill_badge'))
       if (problem) {
         hooks.say(L('fill_site_says', { message: problem }))
-        // A value the person gave can be given again; one from their confirmed details is theirs to fix on the form.
-        if (!known) {
+        // A value the person gave can be given again (a few times); one from their confirmed details is theirs to fix on the form.
+        if (!known && ++tries < 3) {
           value = null
           continue
         }
@@ -183,7 +195,7 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     if (found.length === 0) return
     await driver.pointAll(found.map((x) => x.at))
     hooks.status(L('fill_waiting_you'))
-    const answer = await hooks.ask({ text: L('fill_attach_group', { labels: found.map((x) => label(x.f)).join('; ') }), yours: true })
+    const answer = await hooks.ask({ text: L('fill_attach_group', { labels: found.map((x) => label(x.f)).join('; ') }), speech: L('fill_attach_speech'), yours: true })
     live()
     if (answer.kind === 'stop') throw new Stopped()
     driver.clear()
@@ -241,7 +253,13 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
           if (outcome === 'moved') return
           const problems = driver.pageProblems()
           for (const message of problems) hooks.say(L('fill_site_says', { message }))
-          if (problems.length) hooks.say(L('fill_fix_then_done'))
+          // Which boxes the page marked, so the ones the person gave can be asked again.
+          for (const x of fields) {
+            if (x.mode !== 'fill') continue
+            const at = await driver.find(x)
+            if (at && driver.messageNear(at)) flagged.add(x.key)
+          }
+          if (problems.length && flagged.size === 0) hooks.say(L('fill_fix_then_done'), undefined, true)
           // Back through the page: boxes the person must fill again (the page blanks private ones) are asked for
           // again, and the page's button is waited for once more.
           retry = true
@@ -265,7 +283,7 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         return
       }
       if (!plan.fields.some((f) => f.page === path)) return
-      if (guard > 0) hooks.say(L('fill_next_page'))
+      if (guard > 0) hooks.say(L('fill_next_page'), undefined, true)
       await page(path)
       await driver.ready()
     }
@@ -273,7 +291,7 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     if (error instanceof Stopped) {
       driver.clear()
       hooks.release()
-      hooks.say(L('fill_stopped'))
+      hooks.say(L('fill_stopped'), undefined, true)
       hooks.status('')
       return
     }
