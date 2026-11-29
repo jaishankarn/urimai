@@ -1,6 +1,7 @@
 # Documents the question box may search. Paths are inside data/knowledge/ (kept on one machine).
 # A person reads each preview and puts their initials in checked_for_personal_data_by.
-# The build refuses any entry without initials.
+# The build refuses any entry without initials. `cut` removes the text from `from` up to `until`, and
+# `drop_lines` removes matching lines. Do not put a person's name in either.
 #
 # Left out on purpose: myScheme widow pension pages (they show the older Rs.1,000 amount) and the district pages
 # with older conditions such as "below 40". The rules list those disagreements; the question box should not repeat them.
@@ -10,45 +11,55 @@
   reason: State source for the three pension rules
   pages: [185, 193]
   source_date: 2024-25
-  checked_for_personal_data_by: ""
+  checked_for_personal_data_by: "JS"
 
 - path: official/page-be621774.md
   title: Commissionerate of Revenue Administration - social security schemes (Tamil)
   reason: State pension page in Tamil
-  checked_for_personal_data_by: ""
+  checked_for_personal_data_by: "JS"
 
 - path: official/pib-document-nsap-2025-7ae459f2.md
   title: National Social Assistance Programme (PIB, November 2025)
   reason: National widow pension and family benefit
   source_date: 2025-11
-  checked_for_personal_data_by: ""
+  checked_for_personal_data_by: "JS"
 
 - path: official/labour-and-skill-development-policy-note-2025-26-630e5dae.md
   title: Labour Welfare and Skill Development policy note 2025-26 (welfare board benefits)
   reason: Construction, drivers' and manual workers' board benefits
   pages: [44, 54]
   source_date: 2025-26
-  checked_for_personal_data_by: ""
+  checked_for_personal_data_by: "JS"
 
 - path: official/pib-factsheet-pmjjby-2025-634f7c3a.md
   title: PMJJBY life insurance factsheet (PIB, May 2025)
   reason: Bank-linked life insurance
   source_date: 2025-05
-  checked_for_personal_data_by: ""
+  # A published success story about a private person.
+  cut:
+    - {from: "Life is unexpected.", until: "Aimed at making life insurance accessible"}
+  # The factsheet ends with a line naming the staff who wrote it.
+  drop_lines: '^\s*[A-Z]\w+ [A-Z]\w+(\s*/\s*[A-Z]\w+ [A-Z]\w+)+\s*$'
+  checked_for_personal_data_by: "JS"
 
 - path: official/pib-factsheet-pmsby-2025-b19cf5fa.md
   title: PMSBY accident insurance factsheet (PIB, May 2025)
   reason: Bank-linked accident insurance
   source_date: 2025-05
-  checked_for_personal_data_by: ""
+  # A published success story about a private family.
+  cut:
+    - {from: "What is life if not", until: "Over the past ten years, PMSBY has quietly"}
+  # The factsheet ends with a line naming the staff who wrote it.
+  drop_lines: '^\s*[A-Z]\w+ [A-Z]\w+(\s*/\s*[A-Z]\w+ [A-Z]\w+)+\s*$'
+  checked_for_personal_data_by: "JS"
 
 - path: official/india-post-pmsby-5d6d9b00.md
   title: India Post - PMSBY accident insurance
   reason: Accident insurance joining age and cover
-  checked_for_personal_data_by: ""
+  checked_for_personal_data_by: "JS"
 
 - path: official/e-sevai-service-list-6f5ff859.md
   title: e-Sevai service list (widow, old age and welfare board services)
   reason: How to apply, service charges and documents
   only_lines: "(?i)widow certificate|destitute widow|indira gandhi national old age|(construction|manual|driver) board-(funeral|compensation|accident|family)"
-  checked_for_personal_data_by: ""
+  checked_for_personal_data_by: "JS"

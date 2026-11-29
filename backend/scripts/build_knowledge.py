@@ -102,6 +102,15 @@ def load_selection(sources: Path, knowledge: Path, require_check: bool = True) -
             first, last = entry["pages"]
             body = "\n\n".join(parts[i + 1] for i in range(1, len(parts) - 1, 2) if first <= int(parts[i]) <= last)
         body = re.sub(r"<!--.*?-->", "", body)
+        # Parts a reviewer removed, such as published stories naming private people. `until` itself is kept.
+        for part in entry.get("cut", []):
+            start = body.find(part["from"])
+            end = body.find(part["until"], start + len(part["from"])) if start >= 0 else -1
+            if end < 0:
+                raise ValueError(f"{entry['path']}: cut starting {part['from']!r} no longer matches")
+            body = body[:start] + body[end:]
+        if "drop_lines" in entry:
+            body = "\n".join(line for line in body.split("\n") if not re.search(entry["drop_lines"], line))
         if "only_lines" in entry:
             body = "\n".join(line for line in body.split("\n") if re.search(entry["only_lines"], line))
         document = {"url": meta["source_url"], "title": entry.get("title") or meta["title"], "source_type": meta["source_type"],

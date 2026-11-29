@@ -95,3 +95,21 @@ def test_a_number_is_found_whatever_follows_it(written):
 @pytest.mark.parametrize("not_a_phone", ["Rs.98,76,54,32,100", "123456789012345", "6.9876543210", "9876543210.55"])
 def test_amounts_and_long_numbers_are_not_reported(not_a_phone):
     assert not personal_details([{"id": 1, "text": not_a_phone, "documents": [{"url": "u"}]}])
+
+
+def test_named_stories_and_credit_lines_are_cut(tmp_path):
+    body = ("Facts before. " * 10 + "\nStory begins. A named person\nlost someone. Facts resume here.\n"
+            + "Facts after. " * 10 + "\nAsha Example/ Ravi Sample\n")
+    folder = document(tmp_path, body=body)
+    chosen = selection(tmp_path, cut=[{"from": "Story begins.", "until": "Facts resume here."}],
+                       drop_lines=r"^\s*[A-Z]\w+ [A-Z]\w+(\s*/\s*[A-Z]\w+ [A-Z]\w+)+\s*$")
+    text = load_selection(chosen, folder)[0]["text"]
+    assert "named person" not in text and "Asha" not in text
+    assert "Facts before." in text and "Facts resume here." in text and "Facts after." in text
+
+
+@pytest.mark.parametrize("cut", [{"from": "not there", "until": "rules."}, {"from": "Widow", "until": "not there"}])
+def test_a_cut_that_no_longer_matches_stops_the_build(tmp_path, cut):
+    """A changed source must not quietly bring a story back."""
+    with pytest.raises(ValueError, match="cut"):
+        load_selection(selection(tmp_path, cut=[cut]), document(tmp_path))

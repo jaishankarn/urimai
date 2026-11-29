@@ -20,7 +20,16 @@ Eligibility is decided by rules a person has reviewed (`backend/app/content/sche
 
 On 28 questions the tuning never saw, 26 were handled correctly, and 1 of the 12 unrelated ones got an answer ("how to apply for a driving licence" was read as a follow-up). This is a small test, mostly in English. Tamil, and Tamil typed in English letters, have been tried far less.
 
-The Docker build downloads the model (about 135 MB). If that fails, the build still succeeds and the app says search is unavailable.
+The passage text is in the repository (`backend/app/content/search/passages.jsonl`). The app embeds it when it starts, so there are no vector files to share.
+
+The Docker build downloads the model (about 135 MB), so the first build needs internet access. If the download fails, the build still succeeds and the app says search is unavailable. Docker will probably reuse that result on later builds, so retry with:
+
+```bash
+docker compose build --no-cache app
+docker compose up
+```
+
+To check that search is ready, open http://localhost:3000/api/health (`semantic_search` and `database` should be `true`), then ask the chat "disability pension amount": official passages should appear.
 
 To add passages: choose documents in `backend/app/content/search/sources.yaml`, check them for personal data, then run `python -m scripts.build_knowledge --tokenizer model/tokenizer.json` in `backend/`. To teach the chat a new way of asking, add an example to `topics.yaml`, then run the tests with the model.
 
