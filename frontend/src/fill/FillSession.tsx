@@ -23,6 +23,8 @@ type Props = {
   host: HTMLElement | null
   /** Shows the results again in that place; the form stays loaded. */
   onResults: () => void
+  /** On a phone the form is on another tab: goes to it. */
+  onShowForm: () => void
   onClose: () => void
 }
 
@@ -32,7 +34,7 @@ type Phase = 'consent' | 'starting' | 'running' | 'ended'
  * Filling an application with the agent: asks first, then opens the real form in the dock and fills it while
  * talking in the same conversation. Nothing happens in the form until the person agrees.
  */
-export default function FillSession({ ui, lang, form, facts, history, renderMic, say, heard, host, onResults, onClose }: Props) {
+export default function FillSession({ ui, lang, form, facts, history, renderMic, say, heard, host, onResults, onShowForm, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>([{ from: 'urimai', text: ui.fill_consent }])
   const [phase, setPhase] = useState<Phase>('consent')
   const [plan, setPlan] = useState<FillPlan | null>(null)
@@ -49,8 +51,11 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
     say([ui.fill_consent])
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A new one each time this is set up: in development React sets up, cleans up and sets up again, and a
+  // cancelled controller would stop the filling before it began.
   useEffect(() => {
-    const stop = abort.current
+    const stop = new AbortController()
+    abort.current = stop
     return () => stop.abort()
   }, [])
 
@@ -177,7 +182,18 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
         log={[...history, ...turns]}
         subLang={lang === 'en' ? 'ta' : 'en'}
         at={`fill-${turns.length}`}
-        replies={replies ? <>{replies}</> : undefined}
+        replies={
+          replies ? (
+            <>
+              {replies}
+              {phase === 'running' && (
+                <button type="button" lang="en" className={`${chip} min-[861px]:hidden`} onClick={onShowForm}>
+                  Show the form
+                </button>
+              )}
+            </>
+          ) : undefined
+        }
         mic={
           typing ? (
             renderMic(prompt.text, ui.fill_typed_answer, (text, spoken) => reply({ kind: 'text', text }, text, spoken))

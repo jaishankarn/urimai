@@ -41,6 +41,17 @@ function labelOf(el: Control): string {
   return norm(parts.join(' '))
 }
 
+/**
+ * Brings an element to the middle of its own page. Not `scrollIntoView`: that also scrolls every page around the
+ * frame, which moved the website under the person while the form was being filled.
+ */
+function centre(element: Element) {
+  const view = element.ownerDocument.defaultView
+  if (!view) return
+  const box = element.getBoundingClientRect()
+  view.scrollTo({ top: view.scrollY + box.top - (view.innerHeight - box.height) / 2, behavior: 'smooth' })
+}
+
 export type Found = { el: Control; group: HTMLInputElement[] }
 
 /** The text of one choice: a select's option, or the words beside a radio button. */
@@ -217,10 +228,10 @@ export class FrameDriver {
     this.clear()
     const target = this.target(found)
     target.classList.add(kind === 'now' ? 'urimai-now' : 'urimai-yours')
-    target.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    // The frame holding the box scrolls too (an address block inside the page).
-    const outer = (found.el.ownerDocument.defaultView?.frameElement as HTMLElement | null) ?? null
-    outer?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    centre(target)
+    // A box in a frame inside the form (such as an address block): the form scrolls to that frame too.
+    const outer = found.el.ownerDocument.defaultView?.frameElement
+    if (outer && outer !== this.frame) centre(outer)
     await sleep(380)
   }
 
@@ -228,7 +239,7 @@ export class FrameDriver {
   async pointAll(founds: Found[]) {
     this.clear()
     founds.forEach((f) => this.target(f).classList.add('urimai-yours'))
-    this.target(founds[0]).scrollIntoView({ block: 'center', behavior: 'smooth' })
+    centre(this.target(founds[0]))
     await sleep(380)
   }
 

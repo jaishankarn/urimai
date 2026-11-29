@@ -49,7 +49,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
 
   await page.goto(base, { waitUntil: 'networkidle' })
   if (t) await page.getByRole('button', { name: 'தமிழ்' }).click()
-  await page.getByRole('button', { name: content.ui.start ?? 'Start', exact: true }).click().catch(async () => page.getByRole('button', { name: /Start|தொடங்கு/ }).last().click())
+  // The conversation is on the page itself; there is no start screen.
   await page.waitForTimeout(800)
   await page.locator('button[data-quick]').first().click()
   const answers = { lives_in_tn: 'yes', district: 'madurai', area: 'village', age: '64', widowed: 'yes', husband_death_when: 'over_2_years', husband_age_at_death: '66', death_cause: 'natural', husband_main_earner: 'yes', husband_work: 'construction', husband_board_registered: 'yes', insurance_deduction: 'none', own_income: 'none', property_value: 'under_50000', adult_relative_at_home: 'no', bpl_card: 'yes' }
@@ -70,6 +70,8 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   if (await page.locator('iframe').count()) fail('the form opened before the person agreed')
   await page.locator('[data-fill=agree]').click()
   await page.waitForSelector('section[data-panel=form] iframe')
+  // The form is inside a page that scrolls. Filling must move the form only, never the website around it.
+  const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
 
   const typed = { husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', death_cert_no: 'DC/2023/4521', income_self: '0', income_other: '0', property_value: '40000' }
   const chips = { account_type: 'Bank', destitute: 'Yes', bpl: 'Yes', house_owned: 'No', remarried: 'No', major_son: 'No', property_type: 'House' }
@@ -94,6 +96,8 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   }
   for (let step = 0; step < 160 && !reference; step++) {
     await page.waitForTimeout(600)
+    const nowAt = await page.evaluate(() => Math.round(scrollY))
+    if (Math.abs(nowAt - pageAt) > 8) fail(`the website scrolled while the form was being filled: from ${pageAt} to ${nowAt}`)
     const text = await lastBot(); const f = frameOf()
     const ack = /DEMO\/REV202\/\d{4}\/\d+/.exec(text)
     if (ack) { reference = ack[0]; break }

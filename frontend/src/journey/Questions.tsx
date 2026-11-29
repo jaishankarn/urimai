@@ -105,7 +105,7 @@ export default function Questions({ ui, question, position, total, answer, onAns
     <Chat log={log} subLang={subLang} at={question.id} replies={replies} mic={mic}>
       {total > 0 && <p className="text-muted">{ui.question_of.replace('{n}', String(position)).replace('{total}', String(total))}</p>}
       <Bot sub={sub} subLang={subLang}>
-        <h2 id="question" className="font-semibold">
+        <h2 id="question" className="text-xl leading-snug font-bold">
           {question.text}
         </h2>
       </Bot>

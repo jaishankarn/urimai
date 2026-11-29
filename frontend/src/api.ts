@@ -114,3 +114,8 @@ export const understandReply = (
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ field, expecting, utterance, lang }),
   })
+
+/** A scheme as the screen may show it before anything is confirmed: no rules, so it cannot judge. */
+export type SchemeInfo = { id: string; name: Text; reviewed: boolean; facts: string[]; sources: Source[] }
+
+export const getSchemes = () => json<SchemeInfo[]>('/api/schemes')
