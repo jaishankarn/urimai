@@ -28,8 +28,19 @@ const player = new Audio()
 let turn = 0
 let talking = false
 const quietListeners = new Set<() => void>()
+const talkListeners = new Set<(on: boolean) => void>()
 /** True while Urimai is fetching or playing speech. */
 export const isTalking = () => talking
+function setTalking(on: boolean) {
+  if (talking === on) return
+  talking = on
+  talkListeners.forEach((l) => l(on))
+}
+/** Called whenever Urimai starts or stops speaking, for showing it on screen. */
+export function onTalking(listener: (on: boolean) => void) {
+  talkListeners.add(listener)
+  return () => void talkListeners.delete(listener)
+}
 /** Called each time Urimai finishes saying something (not when it was cut short). */
 export function onQuiet(listener: () => void) {
   quietListeners.add(listener)
@@ -39,7 +50,7 @@ export function onQuiet(listener: () => void) {
 /** Stop talking, for example before recording so the microphone does not hear Urimai. */
 export function hush() {
   turn++
-  talking = false
+  setTalking(false)
   player.pause()
 }
 
@@ -60,7 +71,7 @@ async function speech(text: string, lang: Lang): Promise<Blob | null> {
 export async function say(parts: string[], lang: Lang): Promise<void> {
   hush()
   const mine = turn
-  talking = true
+  setTalking(true)
   try {
     // Ask for every part at once, so there is no long silence between them.
     const prepared = parts.map((text) => speech(text, lang))
@@ -79,7 +90,7 @@ export async function say(parts: string[], lang: Lang): Promise<void> {
   } finally {
     // Only the latest call speaks for "finished": an earlier one was cut short by it.
     if (mine === turn) {
-      talking = false
+      setTalking(false)
       quietListeners.forEach((l) => l())
     }
   }
@@ -88,8 +99,10 @@ export async function say(parts: string[], lang: Lang): Promise<void> {
 // ---- recording ----
 const LONGEST_MS = 28_000 // speech to text accepts at most 30 seconds
 /** Hands-free: how long a pause ends what the person is saying, and how long to wait for them to start. */
-const PAUSE_MS = 1400
-const WAIT_MS = 9000
+const PAUSE_MS = 900
+const WAIT_MS = 12_000
+/** Hands-free: one answer is short; a long recording is sent rather than left running. */
+const LONGEST_FREE_MS = 15_000
 
 export type Recording = { stop: () => void; cancel: () => void }
 type Options = {
@@ -111,7 +124,7 @@ export async function record(onDone: (audio: Blob) => void, options: Options = {
     keep = false
     stop()
   }
-  const timer = window.setTimeout(stop, LONGEST_MS)
+  const timer = window.setTimeout(stop, options.auto ? LONGEST_FREE_MS : LONGEST_MS)
   recorder.ondataavailable = (event) => chunks.push(event.data)
   recorder.onstop = () => {
     window.clearTimeout(timer)
@@ -131,18 +144,24 @@ export async function record(onDone: (audio: Blob) => void, options: Options = {
 
 /**
  * Watches the loudness of the microphone: once the person has spoken and then paused, calls `done`; if they never
- * start, calls `nothing`. The level that counts as speech is set from the room's own noise in the first moment.
- * Returns a function that stops watching.
+ * start, calls `nothing`. Returns a function that stops watching.
+ *
+ * The room's noise is followed all the time as the quietest recent level (it falls at once and rises slowly), not
+ * measured once at the start: someone who answers the moment the microphone opens would otherwise be taken for
+ * the noise, and then neither their speech nor its end would be noticed. Speech is a level well above that noise;
+ * the end of speech is the level falling back near it, which is a lower bar than the start (hysteresis), so the
+ * quiet trailing sounds of a word do not hold the recording open.
  */
 function listenForPause(stream: MediaStream, done: () => void, nothing: () => void): () => void {
   const context = new AudioContext()
+  // Opened without a tap (hands-free), a browser may start it paused; it would then hear only silence.
+  context.resume().catch(() => {})
   const analyser = context.createAnalyser()
   analyser.fftSize = 1024
   context.createMediaStreamSource(stream).connect(analyser)
   const samples = new Float32Array(analyser.fftSize)
   const began = performance.now()
-  let floor = 0
-  let measured = 0
+  let floor = Number.POSITIVE_INFINITY
   let loudFrames = 0
   let lastLoud = 0
   let over = false
@@ -160,18 +179,18 @@ function listenForPause(stream: MediaStream, done: () => void, nothing: () => vo
     for (const s of samples) sum += s * s
     const level = Math.sqrt(sum / samples.length)
     const now = performance.now()
-    if (now - began < 300) {
-      floor = (floor * measured + level) / ++measured
-      return
-    }
-    const speaking = level > Math.max(0.02, floor * 3)
-    if (speaking) {
+    floor = level < floor ? level : floor + (level - floor) * 0.01
+    const loud = level > Math.max(0.015, floor * 2.5)
+    const quiet = level < Math.max(0.01, floor * 1.8)
+    if (loud) {
       loudFrames++
       lastLoud = now
+    } else if (!quiet && loudFrames > 0) {
+      lastLoud = now // between the two bars: still in a word, not yet a pause
     }
-    const spoke = loudFrames >= 4 // a few frames, so a click or a cough alone does not count
+    const spoke = loudFrames >= 3 // a few frames (about 0.2 s), so a click or a cough alone does not count
     if (spoke && now - lastLoud > PAUSE_MS) finish(done)
     else if (!spoke && now - began > WAIT_MS) finish(nothing)
-  }, 60)
+  }, 50)
   return () => finish(() => {})
 }

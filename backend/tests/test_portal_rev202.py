@@ -94,3 +94,11 @@ def test_plan_fills_from_the_conversation_only_where_the_answer_settles_it(clien
     values = {f["key"]: f["value"] for f in plan["fields"]}
     assert values["major_son"] is None and values["income_self"] is None
     assert values["destitute"] is None and values["remarried"] is None
+
+
+def test_a_scheme_without_its_own_form_is_offered_the_practice_form(client):
+    offered = client.get("/api/forms", params={"scheme_id": "national-family-benefit"}).json()
+    assert [f["form_id"] for f in offered] == ["demo-destitute-widow-pension-rev202"] and offered[0]["demo"]
+    # A scheme that has forms keeps its own.
+    own = {f["form_id"] for f in client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()}
+    assert own == {"demo-destitute-widow-pension", "demo-destitute-widow-pension-rev202"}

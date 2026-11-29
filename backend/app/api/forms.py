@@ -44,8 +44,11 @@ def router(registry: FormRegistry, store: Store) -> APIRouter:
 
     @api.get("/api/forms")
     def forms(scheme_id: str) -> list[FormSummary]:
+        # A scheme with no form of its own is offered the practice form the agent fills, so filling can be tried
+        # from any result. It is a demo form and is marked as one; real applications differ per scheme.
+        found = registry.for_scheme(scheme_id) or [f for f in registry.forms.values() if f.agent and f.demo]
         return [FormSummary(form_id=f.id, title=f.title, start_url=f.site.start_url, demo=f.demo, agent=f.agent)
-                for f in registry.for_scheme(scheme_id)]
+                for f in found]
 
     # POST so the confirmed details never appear in an address or log. Same origin only.
     @api.post("/api/handoff")

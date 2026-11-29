@@ -16,8 +16,9 @@ input.short { width: 60px; }
 .err:empty { display: none; }
 .summary { border: 1px solid #c00; background: #fdecea; color: #900; padding: 8px 12px; margin-bottom: 12px; }
 .radio { margin-right: 14px; }
-.actions { margin-top: 14px; text-align: right; }
-.btn { display: inline-block; background: #1f3b63; color: #fff; border: 0; padding: 8px 18px; font-size: 14px; cursor: pointer; text-decoration: none; }
+/* A link and a button side by side ("Back", "Save & Next") are laid out alike: same box, text centred, one row. */
+.actions { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle; line-height: 1.2; background: #1f3b63; color: #fff; border: 0; padding: 8px 18px; font-size: 14px; cursor: pointer; text-decoration: none; }
 .btn-light { background: #8a96a3; }
 .addr-frame { width: 100%; height: 150px; border: 1px dashed #9aa5b1; }
 .file-msg { display: block; color: #176b2c; font-size: 12px; }
@@ -51,7 +52,7 @@ body.themed input:focus-visible, body.themed select:focus-visible, body.themed .
 body.themed input[type=radio], body.themed input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; accent-color: var(--u-fill, #3f6f0e); }
 body.themed input[type=file] { font: inherit; color: var(--u-muted, #535e40); max-width: 100%; }
 body.themed input[type=file]::file-selector-button { min-height: 40px; margin-right: 10px; padding: 0 14px; font: inherit; font-weight: 600; color: var(--u-brand, #355e0b); background: var(--u-surface, #fff); border: 1px solid var(--u-edge, #bfd37c); border-radius: 10px; cursor: pointer; }
-body.themed .btn { min-height: 44px; padding: 10px 24px; font: inherit; font-weight: 700; color: var(--u-on-fill, #fff); background: var(--u-fill, #3f6f0e); border: 1px solid var(--u-fill-edge, #3f6f0e); border-radius: 12px; }
+body.themed .btn { min-height: 44px; padding: 10px 24px; font: inherit; line-height: 1.2; font-weight: 700; color: var(--u-on-fill, #fff); background: var(--u-fill, #3f6f0e); border: 1px solid var(--u-fill-edge, #3f6f0e); border-radius: 12px; }
 body.themed .btn-light { color: var(--u-brand, #355e0b); background: var(--u-surface, #fff); border-color: var(--u-edge, #bfd37c); }
 body.themed .hint, body.themed .note { color: var(--u-muted, #535e40); font-size: .95em; }
 body.themed td .hint { display: block; margin-top: 6px; }

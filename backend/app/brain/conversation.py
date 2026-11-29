@@ -20,6 +20,9 @@ from app.contracts.handoff import FieldInfo
 from app.contracts.scheme import Scheme
 from app.eligibility.engine import evaluate
 
+OPTIONS_READ = 6  # at most this many choices are read out after a question
+SHORT_REPLY = 7  # "say that again" and "what are the options" count only in a reply this short
+
 SUMMARY_ABOVE = 3  # more schemes than this are summed up, not listed one by one
 
 
@@ -106,6 +109,19 @@ class Conversation:
         self.state.stage, self.state.asking = "asking", question_id
         other = next(q for q in self.other.questions if q.id == question_id)
         self.say(self.questions[question_id].text, sub=other.text)
+        self.read_options(question_id, shown=False)
+
+    def read_options(self, question_id: str, shown: bool) -> None:
+        """The choices, so someone who is listening, not looking, knows what to say. Read out after the question;
+        shown as well when asked for. A long list (the districts) is not read: it is a list to pick from."""
+        options = self.questions[question_id].options or []
+        if self.questions[question_id].type != "choice" or not 1 < len(options) <= OPTIONS_READ:
+            return
+        text = self.ui["say_options"].format(options=", ".join(o.label for o in options))
+        if shown:
+            self.say(text)
+        else:
+            self.turn.speech.append(text)
 
     # ---- moving on ----
     def advance(self) -> None:
@@ -238,6 +254,16 @@ class Conversation:
         agreed = self.agreed(text)
         if state.stage == "confirm" and agreed is not None:
             return self.confirm() if agreed else self.line("agent_change_hint")
+        fill, results = self.wants(self.t.agent.phrases.apply, text), self.wants(self.t.agent.phrases.results, text)
+        if state.stage == "confirm" and (fill or results):
+            # "Show my results" or "let's fill the form" at the confirm step is a yes to the answers shown.
+            self.confirm()
+            return self.fill() if fill else None
+        if state.stage == "results" and fill:
+            return self.fill()
+        if state.stage == "results" and results:
+            self.turn.results = evaluate(self.chosen(), self.facts())  # the website shows them again
+            return self.line("agent_summary_again")
         if state.offered and agreed:
             return self.find()
         if state.stage == "which":
@@ -260,6 +286,25 @@ class Conversation:
         if noted and not found:  # a story with no request: offer to look
             self.turn.quick = [q for q in self.turn.quick if q.input.type != "find"]
             self.turn.quick.insert(0, Quick(label=self.ui["agent_find"], input=Input(type="find")))
+
+    def wants(self, phrases: list[str], text: str) -> bool:
+        """A request in the person's words. Not one that opens as a question about how ("how do I apply?")."""
+        said = tidy(text)
+        if any(said == tidy(w) or said.startswith(tidy(w) + " ") for w in self.t.agent.phrases.how):
+            return False
+        return has(phrases, said)
+
+    def fill(self) -> None:
+        """The person asked to fill an application. The schemes that look likely, the one to check first leading; the
+        website opens a form for the first one that has one, and asks before anything is typed."""
+        results = self.turn.results or evaluate(self.chosen(), self.facts())
+        likely = [r.scheme_id for r in results if r.outcome == "potentially_eligible"]
+        if not likely:
+            return self.line("agent_fill_none")
+        first = suggest(results, self.ui, self.lang, self.t.agent).suggestions
+        best = [s for top in first[:1] for s in top.scheme_ids if s in likely]
+        self.turn.fill = list(dict.fromkeys(best + likely))
+        self.line("agent_fill_start")
 
     def said_at_confirm(self, text: str, found: Meaning | None) -> None:
         """Waiting for the person to confirm. A question is answered; anything else is most likely a correction,
@@ -316,6 +361,13 @@ class Conversation:
 
     def reply_to_question(self, text: str) -> None:
         pending = self.state.asking
+        said = tidy(text)
+        if len(said.split()) <= SHORT_REPLY:
+            if has(self.t.agent.phrases.options, said):
+                self.ask(pending)
+                return self.read_options(pending, shown=True)
+            if has(self.t.agent.phrases.repeat, said):
+                return self.ask(pending)
         word = answers.command(text, self.t.understand)
         if word in ("repeat", "help"):
             return self.ask(pending)

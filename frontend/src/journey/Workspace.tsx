@@ -68,7 +68,6 @@ function ResultCard({ ui, lang, result, first, facts, onFill, onDocuments }: Car
   const actionable = result.reviewed && !ineligible
   const { agentForm, widgetForm } = useForms(result.scheme_id)
   const form = actionable ? (agentForm ?? widgetForm) : undefined
-  const flag = 'min-h-12 rounded-lg border border-warn-line bg-warn-tint px-2 font-semibold text-warn'
 
   async function tab() {
     setTabFailed(false)
@@ -83,19 +82,14 @@ function ResultCard({ ui, lang, result, first, facts, onFill, onDocuments }: Car
           {first && <span className="font-bold text-brand">{ui.agent_check_first.replace('{name}', '').replace(/[:\s]+\.?$/, '')}</span>}
           {/* One amount is shown here. Several depend on different things, so picking one would mislead. */}
           {!ineligible && result.amounts.length === 1 && <span>{result.amounts[0][lang]}</span>}
-          {!ineligible && result.amounts.length > 1 && <span lang="en">{result.amounts.length} amounts listed in the details</span>}
+          {!ineligible && result.amounts.length > 1 && <span>{ui.amounts_in_details.replace('{count}', String(result.amounts.length))}</span>}
           {!result.reviewed && <span className="font-semibold text-danger">{ui.not_reviewed}</span>}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5 *:!w-auto *:!px-2.5">
-        {result.conflicts.length > 0 && (
-          <button type="button" lang="en" className={flag} onClick={() => setOpen(true)}>⚠ Sources differ ({result.conflicts.length})</button>
-        )}
-        {!ineligible && result.checks.length > 0 && (
-          <button type="button" lang="en" className={flag} onClick={() => setOpen(true)}>To be checked ({result.checks.length})</button>
-        )}
-        <button type="button" lang="en" data-more className={`${secondary} !rounded-lg !py-1`} aria-expanded={open} onClick={() => setOpen(!open)}>
-          Why and details <Icon name="down" className={`inline size-4 ${open ? 'rotate-180' : ''}`} />
+        {/* What to check and where sources differ are inside the details, at the top, not flagged on the card. */}
+        <button type="button" data-more className={`${secondary} !rounded-lg !py-1`} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {ui.why_details} <Icon name="down" className={`inline size-4 ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
       {form && (
@@ -114,6 +108,8 @@ function ResultCard({ ui, lang, result, first, facts, onFill, onDocuments }: Car
       {tabFailed && <p role="alert" className="basis-full font-semibold text-danger">{ui.fill_error}</p>}
       {open && (
         <div className="basis-full border-t border-line pt-1">
+          <Conflicts ui={ui} lang={lang} result={result} />
+          {!ineligible && <Checks ui={ui} lang={lang} result={result} />}
           {!ineligible && result.amounts.length > 0 && (
             <>
               <h5 className="mt-3 font-bold">{ui.amounts}</h5>
@@ -132,8 +128,6 @@ function ResultCard({ ui, lang, result, first, facts, onFill, onDocuments }: Car
               </ul>
             </>
           )}
-          {!ineligible && <Checks ui={ui} lang={lang} result={result} />}
-          <Conflicts ui={ui} lang={lang} result={result} />
           {actionable && (
             <>
               <h5 className="mt-3 font-bold">{ui.apply}</h5>
