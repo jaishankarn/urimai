@@ -16,6 +16,15 @@ class SuggestionGroup(Strict):
     schemes: list[str]
 
 
+class Phrases(Strict):
+    check: list[str]
+    find: list[str]
+    how: list[str]
+    filler: list[str]
+    all: list[str]
+    dont_know: list[str]
+
+
 class Agent(Strict):
     id: str
     name: Text
@@ -25,6 +34,8 @@ class Agent(Strict):
     suggestion_groups: list[SuggestionGroup]
     after_death_groups: list[str]
     story_keys: list[str]
+    phrases: Phrases
+    answer_words: dict[str, dict[str, list[str]]] = {}
     prompt: str = ""  # read from prompt.md
 
     def check(self, scheme_ids: set[str]) -> None:
@@ -36,3 +47,5 @@ class Agent(Strict):
             raise ValueError(f"agent {self.id}: unknown suggestion groups {unknown}")
         if unknown := sorted(set(self.story_keys) - set(Facts.model_fields)):
             raise ValueError(f"agent {self.id}: unknown details {unknown}")
+        if unknown := sorted(set(self.answer_words) - set(Facts.model_fields)):
+            raise ValueError(f"agent {self.id}: answer words for unknown details {unknown}")

@@ -6,7 +6,9 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.agent_pack.loader import AGENT_DIR, load_agent
+from app.api import agent as agent_api
 from app.api import chat, content, conversation, eligibility, forms, voice, widget
+from app.brain.conversation import Tools
 from app.brain.speakable import Speakable
 from app.chat.answer import Matcher, load_topics
 from app.forms.loader import load_forms
@@ -16,6 +18,7 @@ from app.knowledge_search.monitor import DatabaseMonitor
 from app.portal.routes import router as portal_router
 from app.portal.routes import static_files as portal_static
 from app.scheme_library.loader import load_schemes
+from app.understand.rules import understand
 from app.voice.base import Voice, ai_provider, local_mode, voice_ready
 from app.voice.local import LocalJourney, LocalVoice
 from app.voice.sarvam import configured_key
@@ -82,8 +85,19 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     local = LocalVoice() if local_mode() else None
     app.include_router(voice.router(lines, speakable, agent, LocalJourney(local) if local else None))
     app.include_router(conversation.router(schemes, lines, speakable, agent))
-    matcher = Matcher(load_topics(agent_dir), embedder) if embedder else None
-    app.include_router(chat.router(schemes, lines, speakable, database, matcher))
+    topics = load_topics(agent_dir)
+    matcher = Matcher(topics, embedder) if embedder else None
+    respond = chat.responder(schemes, lines, speakable, database, matcher)
+    app.include_router(chat.router(respond))
+
+    def search(lang, message, about):
+        try:
+            return respond(lang, message, about)
+        except chat.SearchUnavailable:
+            return None
+
+    match = (lambda text: matcher.match(text, matcher.embed(text))[0]) if matcher else None
+    app.include_router(agent_api.router(Tools(agent, schemes, topics, lines, understand, search, match), speakable))
 
     # Voice form widget, its handoff, and the practice portal.
     store = store or Store()

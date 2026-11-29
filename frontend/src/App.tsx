@@ -3,6 +3,7 @@ import { askUrimai, ChatError, checkEligibility, getContent, getHealth, type Con
 import Answer from './journey/Answer'
 import { answerLabel, toFacts, visibleQuestions, type Answers } from './journey/answers'
 import Chat, { Bot, type Turn } from './journey/Chat'
+import Conversation from './journey/Conversation'
 import Documents from './journey/Documents'
 import Icon from './journey/icons'
 import Language from './journey/Language'
@@ -21,6 +22,7 @@ const UNREACHABLE = 'Cannot reach the Urimai server'
 type Step =
   | { name: 'language' }
   | { name: 'chat' }
+  | { name: 'conversation' }
   | { name: 'talk' }
   // `walkingBack`: reached with Back from the confirm screen after talking, so Back keeps going backwards.
   | { name: 'question'; id: string; editing: boolean; walkingBack?: boolean }
@@ -628,16 +630,9 @@ export default function App() {
               content={content}
               voiceReady={voiceReady}
               onLanguage={setLang}
-              onChat={() => {
-                clearResults()
-                forgetChat()
-                setLog([])
-                setStep({ name: 'chat' })
-              }}
               onStart={() => {
-                forgetChat()
-                setLog([])
-                startQuestions()
+                restart()
+                setStep({ name: 'conversation' })
               }}
               onTalk={() => {
                 setSpokenJourney(true)
@@ -652,6 +647,8 @@ export default function App() {
             />
           </div>
         </main>
+      ) : step.name === 'conversation' ? (
+        <Conversation ui={content.ui} content={content} other={other} lang={shownLang} voiceReady={voiceReady} onRestart={restart} />
       ) : (
         journey(content, other)
       )}

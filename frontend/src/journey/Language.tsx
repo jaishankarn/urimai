@@ -13,12 +13,11 @@ type Props = {
   content: Content | null
   voiceReady: boolean
   onLanguage: (lang: Lang) => void
-  onChat: () => void
   onStart: () => void
   onTalk: () => void
 }
 
-export default function Language({ lang, content, voiceReady, onLanguage, onChat, onStart, onTalk }: Props) {
+export default function Language({ lang, content, voiceReady, onLanguage, onStart, onTalk }: Props) {
   return (
     <div className="flex w-full flex-col items-center gap-4 text-center">
       <p className="font-semibold text-brand">{content?.ui.tagline ?? 'Your Voice. Your Rights. Your Benefits.'}</p>
@@ -40,11 +39,8 @@ export default function Language({ lang, content, voiceReady, onLanguage, onChat
       {content && (
         <>
           <p>{content.ui.intro}</p>
-          <button type="button" className={primary} onClick={onChat}>
-            {content.ui.chat_button}
-          </button>
-          <button type="button" className={secondary} onClick={onStart}>
-            {content.ui.check_button}
+          <button type="button" className={primary} onClick={onStart}>
+            {content.ui.start}
           </button>
           {voiceReady && (
             <button type="button" className={secondary} onClick={onTalk}>
