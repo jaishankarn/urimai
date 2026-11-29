@@ -31,6 +31,10 @@ class Speakable:
         # with several server processes this needs shared storage or signed text.
         self._written: OrderedDict[tuple[str, str], None] = OrderedDict()
 
+    def add(self, lang: str, texts: list[str]) -> None:
+        """Fixed lines that are always the app's own, such as the questions and instructions in a form map."""
+        self._saved[lang].update(texts)
+
     def remember(self, lang: str, texts: list[str]) -> None:
         for text in texts:
             self._written[(lang, text)] = None

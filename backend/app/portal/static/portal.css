@@ -26,3 +26,6 @@ table.grid { width: 100%; border-collapse: collapse; } table.grid td, table.grid
 .footer { text-align: center; color: #666; font-size: 12px; padding: 12px; }
 body.frame { background: #fff; }
 @media (max-width: 640px) { td.lbl { width: auto; display: block; border-bottom: 0; } table.form td { display: block; } .container { margin: 0; } }
+
+h3.sec { font-size: 15px; color: #1f3b63; margin: 18px 0 6px; padding: 4px 8px; background: #e6ecf4; border-left: 4px solid #1f3b63; }
+input[readonly] { background: #f3f5f7; color: #333; }

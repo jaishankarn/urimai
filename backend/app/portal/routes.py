@@ -124,7 +124,9 @@ def router(test_hooks: bool = False) -> APIRouter:
     sessions = Sessions()
 
     def page(request: Request, name: str, data: dict, **context) -> HTMLResponse:
-        response = templates.TemplateResponse(request, name, context)
+        # Inside another page (a frame) the page is driven from outside, so it adds no helper script of its own.
+        embed = request.headers.get("sec-fetch-dest") in ("iframe", "frame") or request.query_params.get("embed") == "1"
+        response = templates.TemplateResponse(request, name, {**context, "embed": embed})
         response.set_cookie(COOKIE, data["_sid"], httponly=True, samesite="lax", max_age=TTL)
         response.headers["Cache-Control"] = "no-store"
         return response

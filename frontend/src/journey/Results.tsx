@@ -1,4 +1,4 @@
-import type { Content, Lang, Outcome, Result } from '../api'
+import type { Content, FormSummary, Lang, Outcome, Result } from '../api'
 import FillButton from './FillButton'
 import Icon from './icons'
 import { card, link, secondary, title, warning } from './ui'
@@ -8,6 +8,8 @@ const GROUPS: { outcome: Outcome; style: string }[] = [
   { outcome: 'needs_more_information', style: 'border-warn-line bg-warn-tint text-warn' },
   { outcome: 'appears_ineligible', style: 'border-line bg-line text-ink' },
 ]
+
+export type FillStart = (form: FormSummary, facts: Record<string, string | number>) => void
 
 type PartProps = { ui: Content['ui']; lang: Lang; result: Result }
 const heading = 'mt-3 font-bold'
@@ -70,9 +72,10 @@ type CardProps = {
   district: string
   facts: Record<string, string | number>
   onDocuments: () => void
+  onFill: FillStart
 }
 
-function Card({ ui, lang, result, district, facts, onDocuments }: CardProps) {
+function Card({ ui, lang, result, district, facts, onDocuments, onFill }: CardProps) {
   const ineligible = result.outcome === 'appears_ineligible'
   // Amounts, how to apply and documents appear only for a reviewed rule that has not been ruled out.
   const actionable = result.reviewed && !ineligible
@@ -143,7 +146,7 @@ function Card({ ui, lang, result, district, facts, onDocuments }: CardProps) {
         </button>
       )}
 
-      {!ineligible && <FillButton ui={ui} lang={lang} schemeId={result.scheme_id} facts={facts} />}
+      {!ineligible && <FillButton ui={ui} lang={lang} schemeId={result.scheme_id} facts={facts} onFill={onFill} />}
     </article>
   )
 }
@@ -155,11 +158,12 @@ type Props = {
   district: string
   facts: Record<string, string | number>
   onDocuments: (schemeId: string) => void
+  onFill: FillStart
   /** Back to the top suggestions, when there are any. */
   onBack?: () => void
 }
 
-export default function Results({ ui, lang, results, district, facts, onDocuments, onBack }: Props) {
+export default function Results({ ui, lang, results, district, facts, onDocuments, onFill, onBack }: Props) {
   return (
     <div className="flex w-full flex-col gap-3 pt-3">
       {onBack && (
@@ -172,7 +176,7 @@ export default function Results({ ui, lang, results, district, facts, onDocument
         if (found.length === 0) return null
         const label = `${ui[`outcome_${outcome}`]} (${found.length})`
         const cards = found.map((result) => (
-          <Card key={result.scheme_id} ui={ui} lang={lang} result={result} district={district} facts={facts} onDocuments={() => onDocuments(result.scheme_id)} />
+          <Card key={result.scheme_id} ui={ui} lang={lang} result={result} district={district} facts={facts} onDocuments={() => onDocuments(result.scheme_id)} onFill={onFill} />
         ))
         // Benefits that appear not to apply stay closed until asked for.
         return outcome === 'appears_ineligible' ? (

@@ -86,3 +86,11 @@ def test_declaration_is_required(client):
 
 def test_test_hook_is_off_by_default(tmp_path):
     assert TestClient(create_app(tmp_path / "missing")).get("/portal/_test/captcha").status_code in (404, 405)
+
+
+def test_page_shown_in_a_frame_adds_no_helper_script(client):
+    # The website's own agent fills the form from outside, so the page must not also load the voice widget.
+    framed = client.get("/portal/pension/apply", headers={"Sec-Fetch-Dest": "iframe"}).text
+    assert "widget.js" not in framed and "DEMO – not a government site" in framed
+    assert "widget.js" not in client.get("/portal/pension/apply?embed=1").text
+    assert "widget.js" in client.get("/portal/pension/apply", headers={"Sec-Fetch-Dest": "document"}).text

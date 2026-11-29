@@ -51,7 +51,7 @@ export type Reply = {
   about: string | null
 }
 
-export type FormSummary = { form_id: string; title: Text; start_url: string; demo: boolean }
+export type FormSummary = { form_id: string; title: Text; start_url: string; demo: boolean; agent: boolean }
 
 export const getForms = (schemeId: string) => json<FormSummary[]>(`/api/forms?scheme_id=${encodeURIComponent(schemeId)}`)
 
@@ -62,3 +62,55 @@ export const startHandoff = (formId: string, lang: Lang, facts: Record<string, s
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ form_id: formId, lang, facts }),
   }).then((body) => body.url)
+
+export type FillField = {
+  key: string
+  find: { selector: string | null; labels: string[] }
+  mode: 'fill' | 'check' | 'attach' | 'user' | 'next' | 'submit'
+  kind: string | null
+  format: string | null
+  source: string | null
+  /** Known from the confirmed details. Never set for boxes the person fills themselves. */
+  value: string | null
+  aliases: Record<string, string[]> | null
+  page: string
+  optional: boolean
+  reloads: boolean
+  frame: string | null
+  label: Text | null
+  ask: Text | null
+  say: Text | null
+  help: Text | null
+}
+export type FillPlan = {
+  form_id: string
+  title: Text
+  demo: boolean
+  start_url: string
+  pages: string[]
+  finish_page: string
+  fields: FillField[]
+}
+
+/** The form's fields in order, with the values already known from the confirmed details. */
+export const getFillPlan = (formId: string, facts: Record<string, string | number>) =>
+  json<FillPlan>(`/api/forms/${encodeURIComponent(formId)}/plan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ facts }),
+  })
+
+export type Understood = { intent: 'yes' | 'no' | 'value' | 'done' | 'repeat' | 'skip' | 'stop' | 'back' | 'help' | 'unclear'; value: string | null; problem: string | null }
+
+/** Turns words into a value (digits, a date, an option). It never judges whether a value is acceptable. */
+export const understandReply = (
+  field: { key: string; kind: string | null; label: string; options: string[]; aliases: Record<string, string[]> | null },
+  expecting: 'value' | 'done',
+  utterance: string,
+  lang: Lang,
+) =>
+  json<Understood>('/api/forms/understand', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ field, expecting, utterance, lang }),
+  })

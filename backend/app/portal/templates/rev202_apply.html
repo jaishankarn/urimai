@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}REV-202 – Application{% endblock %}
+{% macro err(name) %}{% if errors.get(name) %}<span class="err">{{ errors[name] }}</span>{% endif %}{% endmacro %}
+{% macro yesno(name, label) %}
+  <tr>
+    <td class="lbl">{{ label }} <span class="req">*</span></td>
+    <td>{% for o in yes_no %}<label class="radio"><input type="radio" name="{{ name }}" value="{{ o }}" {% if v.get(name) == o %}checked{% endif %}> {{ o }}</label>{% endfor %}{{ err(name) }}</td>
+  </tr>
+{% endmacro %}
+{% block body %}
+<h2>Destitute Widow Pension (REV-202) – Application</h2>
+<p class="note">CAN: <strong id="CanShown">{{ can }}</strong></p>
+{% if errors %}
+<div class="summary" role="alert">
+  <strong>Please correct the following:</strong>
+  <ul>{% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<form id="formApply" method="post" action="{{ base }}/apply" autocomplete="off">
+
+<h3 class="sec">Section 1: Applicant Details <span class="hint">(auto-filled from the CAN)</span></h3>
+<table class="form">
+  <tr><td class="lbl">Applicant Name</td><td><input type="text" id="ApplicantName" value="{{ p.ApplicantName }}" readonly></td></tr>
+  <tr><td class="lbl">Applicant Name (Tamil)</td><td><input type="text" id="ApplicantNameTamil" value="{{ p.ApplicantNameTamil }}" readonly></td></tr>
+  <tr><td class="lbl">Late Husband's Name</td><td><input type="text" id="HusbandName" value="{{ p.HusbandName }}" readonly></td></tr>
+  <tr><td class="lbl">Gender</td><td><input type="text" id="Gender" value="{{ p.Gender }}" readonly class="short"></td></tr>
+  <tr><td class="lbl">Date of Birth</td><td><input type="text" id="DateOfBirth" value="{{ p.DateOfBirth }}" readonly class="short"></td></tr>
+  <tr><td class="lbl">Age</td><td><input type="text" id="Age" value="{{ p.Age }}" readonly class="short"></td></tr>
+</table>
+
+<h3 class="sec">Section 2: Current Address <span class="hint">(auto-filled)</span></h3>
+<table class="form">
+  <tr><td class="lbl">Door No / Street</td><td><input type="text" id="CurDoorStreet" value="{{ p.DoorNo }}, {{ p.Street }}" readonly></td></tr>
+  <tr><td class="lbl">Village / Ward</td><td><input type="text" id="CurVillage" value="{{ p.Village }}" readonly></td></tr>
+  <tr><td class="lbl">Taluk</td><td><input type="text" id="CurTaluk" value="{{ p.Taluk }}" readonly></td></tr>
+  <tr><td class="lbl">District</td><td><input type="text" id="District" value="{{ p.DistrictName }}" readonly></td></tr>
+  <tr><td class="lbl">Pin Code</td><td><input type="text" id="CurPincode" value="{{ p.Pincode }}" readonly class="short"></td></tr>
+</table>
+
+<h3 class="sec">Section 3: Permanent Address <span class="hint">(auto-filled)</span></h3>
+<table class="form">
+  <tr><td class="lbl">Same as current address</td><td><input type="text" id="PermSame" value="Yes" readonly class="short"></td></tr>
+</table>
+
+<h3 class="sec">Section 4: Contact Details <span class="hint">(auto-filled)</span></h3>
+<table class="form">
+  <tr><td class="lbl">Mobile Number</td><td><input type="text" id="MobileNo" value="{{ p.MobileNo }}" readonly></td></tr>
+</table>
+
+<h3 class="sec">Section 5: Bank / Post Office Details</h3>
+<table class="form">
+  <tr>
+    <td class="lbl">Account Type <span class="req">*</span></td>
+    <td><select id="AccountType" name="AccountType">
+      <option value="">-- Select --</option>
+      {% for a in account_types %}<option value="{{ a }}" {% if v.get('AccountType') == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>{{ err('AccountType') }}</td>
+  </tr>
+  <tr>
+    <td class="lbl">Account Number <span class="req">*</span></td>
+    <td><input type="text" id="AccountNo" name="AccountNo" maxlength="18" inputmode="numeric" value="">{{ err('AccountNo') }}</td>
+  </tr>
+  <tr>
+    <td class="lbl">IFSC Code <span class="req">*</span></td>
+    <td><input type="text" id="IfscCode" name="IfscCode" maxlength="11" value="{{ v.get('IfscCode', '') }}">{{ err('IfscCode') }}</td>
+  </tr>
+</table>
+
+<h3 class="sec">Section 6: Other Details</h3>
+<table class="form">
+  {{ yesno('DestituteStatus', 'Destitute Widow (with a Destitute Widow Certificate)') }}
+  {{ yesno('BplStatus', 'Belongs to a Below Poverty Line (BPL) family') }}
+  {{ yesno('HouseOwned', 'Owns a house') }}
+  {{ yesno('Remarried', 'Remarried') }}
+  {{ yesno('MajorSonAtHome', 'Has a son or grandson above 20 years of age') }}
+  <tr>
+    <td class="lbl">Husband's Date of Death <span class="req">*</span></td>
+    <td><input type="text" id="HusbandDeathDate" name="HusbandDeathDate" readonly placeholder="dd/mm/yyyy" value="{{ v.get('HusbandDeathDate', '') }}">{{ err('HusbandDeathDate') }}</td>
+  </tr>
+  <tr>
+    <td class="lbl">Husband's Death Certificate Registration No <span class="req">*</span></td>
+    <td><input type="text" id="DeathCertNo" name="DeathCertNo" maxlength="30" value="{{ v.get('DeathCertNo', '') }}">{{ err('DeathCertNo') }}</td>
+  </tr>
+</table>
+
+<h3 class="sec">Section 7: Family Income Details <span class="hint">(monthly, in rupees, for all family members)</span></h3>
+<table class="form">
+  <tr>
+    <td class="lbl">Applicant's monthly income (₹) <span class="req">*</span></td>
+    <td><input type="text" id="IncomeSelf" name="IncomeSelf" maxlength="7" inputmode="numeric" value="{{ v.get('IncomeSelf', '') }}">{{ err('IncomeSelf') }}</td>
+  </tr>
+  <tr>
+    <td class="lbl">Other family members' total monthly income (₹) <span class="req">*</span></td>
+    <td><input type="text" id="IncomeOther" name="IncomeOther" maxlength="7" inputmode="numeric" value="{{ v.get('IncomeOther', '') }}">{{ err('IncomeOther') }}</td>
+  </tr>
+</table>
+
+<h3 class="sec">Section 8: Property Details <span class="hint">(for all family members)</span></h3>
+<table class="form">
+  <tr>
+    <td class="lbl">Property Type <span class="req">*</span></td>
+    <td><select id="PropertyType" name="PropertyType">
+      <option value="">-- Select --</option>
+      {% for t in property_types %}<option value="{{ t }}" {% if v.get('PropertyType') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>{{ err('PropertyType') }}</td>
+  </tr>
+  <tr>
+    <td class="lbl">Estimated Value of All Property (₹) <span class="req">*</span></td>
+    <td><input type="text" id="PropertyValue" name="PropertyValue" maxlength="9" inputmode="numeric" value="{{ v.get('PropertyValue', '') }}">{{ err('PropertyValue') }}</td>
+  </tr>
+</table>
+
+<div class="actions"><button type="submit" id="btnSaveNext" class="btn">Save &amp; Next</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+$(function () {
+  $('#HusbandDeathDate').datepicker({ dateFormat: 'dd/mm/yy', changeMonth: true, changeYear: true, yearRange: '1990:+0', maxDate: 0 });
+  $('#IfscCode').on('input', function () { this.value = this.value.toUpperCase(); });
+  $('#AccountNo, #IncomeSelf, #IncomeOther, #PropertyValue').on('keypress', function (e) { if (e.which && (e.which < 48 || e.which > 57)) e.preventDefault(); });
+});
+</script>
+{% endblock %}

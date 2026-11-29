@@ -5,7 +5,7 @@
 //   2. The same on a phone screen.
 //   3. Practice portal, Tamil, by VOICE: Chromium's fake microphone and a stand-in for Sarvam (no key, no network).
 //   4. Practice portal, Tamil, no handoff: the page's own "Fill by voice" button; every detail is asked.
-//   5. From the Urimai website: the agent's questions → results → "Fill the application with Urimai" → new tab → portal.
+//   5. From the Urimai website: the agent's questions → results → "Open it in a new tab with the voice helper" → portal (the widget route).
 //   6. A site whose checks the widget does not know (HTML pattern, alert pop-up, late error, unmapped required box,
 //      email the browser refuses, server error shown only in a page summary).
 // Every scenario checks the "never" rules: the widget sends no form, clicks no button, and the Aadhaar number never
@@ -249,7 +249,8 @@ async function viaWebsite(context, page, B, lang) {
     }
   }
   await confirm.first().click()
-  const button = page.locator('[data-scheme="destitute-widow-pension"] button[data-form]')
+  // The primary button starts the website's own agent; the widget route is the second button, "open in a new tab".
+  const button = page.locator('[data-scheme="destitute-widow-pension"] button[data-tab]')
   await button.waitFor({ timeout: 10000 })
   const [tab] = await Promise.all([context.waitForEvent('page'), button.click()])
   await tab.waitForURL('**/portal/pension/apply', { timeout: 10000 })

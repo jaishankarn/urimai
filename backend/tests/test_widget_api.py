@@ -73,7 +73,9 @@ def token(client):
 
 
 def test_forms_are_listed_by_scheme(client):
-    assert client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()[0]["form_id"] == FORM
+    listed = client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()
+    # The widget's form, and the one the website's own agent fills (flagged, so each button finds its own).
+    assert {f["form_id"]: f["agent"] for f in listed} == {FORM: False, "demo-destitute-widow-pension-rev202": True}
     assert client.get("/api/forms", params={"scheme_id": "pmsby"}).json() == []
 
 

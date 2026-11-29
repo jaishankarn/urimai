@@ -45,8 +45,42 @@ ui:
   not_confirmed: Not confirmed. Ask the office.
   documents_button: See the documents
   fill_button: Fill the application with Urimai
-  fill_note: Urimai fills the form by voice and you confirm each detail. You type Aadhaar and captcha, upload documents and press Submit yourself.
   fill_demo_note: This opens our practice portal (demo). Nothing is sent to any government department.
+  fill_note: "Urimai opens the real application form beside this chat and fills it in with your confirmed details, one box at a time. You type your CAN, account number and IFSC, attach the documents, and press Save & Next and Make Payment yourself."
+  fill_tab_button: "Open it in a new tab with the voice helper"
+  fill_consent: "I can open the real application form here and fill it in for you, using the details you confirmed. I will ask for anything that is missing. I will not type your Aadhaar number or the captcha, upload documents, or submit anything: those are yours. Shall I start?"
+  fill_consent_yes: "Yes, fill it with me"
+  fill_consent_no: "Not now"
+  fill_opening: "Opening the application form…"
+  fill_show_results: "Show my results"
+  fill_dock_show: "Back to the application form"
+  fill_dock_title: "Application form"
+  fill_dock_live: "Live form. You can click any box to change it yourself."
+  fill_dock_close: "Close the form"
+  fill_working: "Urimai is filling: {label}"
+  fill_waiting_you: "Waiting for you"
+  fill_badge: "Filled"
+  fill_known: "From your confirmed details: {label} is {value}."
+  fill_filled: "{label}: {value}"
+  fill_differs: "The form shows “{form}” for {label}, but your confirmed details say “{told}”. I have not changed either. Please check."
+  fill_attach_group: "Please attach these in the highlighted boxes yourself: {labels}. I will not see them. Press Done when all are attached."
+  fill_attach_speech: "Please attach your documents in the highlighted boxes yourself. I will not see them. Press Done when all are attached."
+  fill_site_says: "The form says: {message}"
+  fill_not_found: "I could not find “{label}” on the form. Please fill it in yourself."
+  fill_no_option: "The form has no option “{value}” for {label}. Please choose it yourself."
+  fill_not_understood: "I did not understand that. Please try again, or skip this one."
+  fill_skip: "Skip this"
+  fill_stop: "Stop filling"
+  fill_done: "Done"
+  fill_skipped: "Skipped: {label}. It is still empty in the form."
+  fill_stopped: "I have stopped. The form is still open and you can finish it yourself."
+  fill_next_page: "That page is done. Here is the next one."
+  fill_blank_at_end: "Still empty: {labels}."
+  fill_all_done: "The form was submitted. The practice portal gave this acknowledgement number: {ref}. Urimai did not submit it for you, and this is not a government status."
+  fill_fix_then_done: "Please correct it in the form, then tell me when you are done."
+  fill_typed_answer: "Type your answer"
+  fill_error_plan: "I could not prepare the form. Please try again."
+  fill_ack_note: "Keep this number safe."
   fill_error: We could not open the application. Please try again.
   documents_title: Documents
   document_of: Document {n} of {total}
