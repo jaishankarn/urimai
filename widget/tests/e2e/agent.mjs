@@ -24,7 +24,9 @@ const fail = (msg) => { throw new Fail(msg) }
 const png = path.join(fs.mkdtempSync('/tmp/urimai-e2e-'), 'doc.png')
 fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'))
 
-async function scenario(browser, base, lang) {
+// `early`: the person presses the form's button before telling Urimai they are done.
+// `badCan` ('after' or 'before' pressing Done): the first CAN is one the form rejects.
+async function scenario(browser, base, lang, { early = false, badCan = '' } = {}) {
   const t = lang === 'ta'
   const content = await (await fetch(`${base}/api/content/${lang}`)).json()
   const plan = await (await fetch(`${base}/api/forms/${FORM}/plan`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"facts":{}}' })).json()
@@ -75,6 +77,21 @@ async function scenario(browser, base, lang) {
   let reference = ''
   let privateTyped = 0
   const mine = new Set() // private boxes the test (standing in for the person) has filled itself
+  let rejected = false
+  const allBot = async () => (await page.locator('section[aria-label] div.self-start').allInnerTexts()).join('\n')
+  // The person presses a form button without pressing Done: the chat must move on by itself.
+  const pressEarly = async (button, stale) => {
+    await frameOf().click(button)
+    await page.waitForTimeout(3000)
+    if ((await lastBot()) === stale) fail(`pressed ${button} before Done, and the chat still shows: ${stale.slice(0, 80)}`)
+  }
+  const expectRelayed = async () => {
+    for (let i = 0; i < 12; i++) {
+      if (/Enter a valid Citizen Access Number/.test(await allBot())) return
+      await page.waitForTimeout(500)
+    }
+    fail(`the form rejected the CAN, but the chat never said why; last message: ${(await lastBot()).slice(0, 80)}`)
+  }
   for (let step = 0; step < 160 && !reference; step++) {
     await page.waitForTimeout(600)
     const text = await lastBot(); const f = frameOf()
@@ -84,6 +101,25 @@ async function scenario(browser, base, lang) {
     if (await done.count() && await done.first().isVisible()) {
       // Before the person acts, the private boxes must still be empty: the agent never typed in them.
       for (const sel of PRIVATE) if (!mine.has(sel) && await f.locator(sel).count() && ((await f.locator(sel).evaluate((e) => e.value || e.files?.length || 0)))) privateTyped++
+      if (/CAN/.test(text) && badCan && !rejected) {
+        rejected = true
+        await f.fill('#CanNumber', '123'); mine.add('#CanNumber')
+        if (badCan === 'before') await f.click('#btnSearchCan')
+        else {
+          await done.first().click()
+          await f.waitForSelector('.urimai-yours#btnSearchCan')
+          await f.click('#btnSearchCan')
+        }
+        await expectRelayed()
+        continue
+      }
+      if (early && /CAN/.test(text)) { await f.fill('#CanNumber', '1234567890'); mine.add('#CanNumber'); await pressEarly('#btnSearchCan', text); continue }
+      if (early && await f.locator('#Photo').count()) {
+        for (const id of [...files, 'AadhaarCard', 'AadhaarConsent']) await f.setInputFiles('#' + id, png)
+        mine.add('#AadhaarCard').add('#AadhaarConsent')
+        await pressEarly('#btnSaveNextDocs', text)
+        continue
+      }
       if (/CAN/.test(text)) { await f.fill('#CanNumber', '1234567890'); mine.add('#CanNumber') }
       else if (/IFSC/.test(text)) { await f.fill('#IfscCode', 'SBIN0001234'); mine.add('#IfscCode') }
       else if (text === plan.fields.find((x) => x.key === 'account_no').say[lang]) { await f.fill('#AccountNo', '123456789012'); mine.add('#AccountNo') }
@@ -118,8 +154,15 @@ async function main() {
     for (let i = 0; i < 150; i++) { try { if ((await fetch(`${base}/api/health`)).ok) break } catch {} await new Promise((r) => setTimeout(r, 100)) }
     const browser = await chromium.launch()
     let failed = 0
-    for (const [n, lang, name] of [[1, 'en', 'English'], [2, 'ta', 'Tamil']]) {
-      try { console.log(`✓ ${n}. Website → agent fills the REV-202 form · ${name} · no key — ${await scenario(browser, base, lang)}`) } catch (e) { failed++; console.log(`✗ ${n}. ${name}\n    ${e.message}`) }
+    const runs = [
+      ['en', 'English', {}],
+      ['ta', 'Tamil', {}],
+      ['en', 'English, form buttons pressed before Done', { early: true }],
+      ['en', 'English, rejected CAN after Done', { badCan: 'after' }],
+      ['en', 'English, rejected CAN before Done', { badCan: 'before' }],
+    ]
+    for (const [i, [lang, name, options]] of runs.entries()) {
+      try { console.log(`✓ ${i + 1}. Website → agent fills the REV-202 form · ${name} · no key — ${await scenario(browser, base, lang, options)}`) } catch (e) { failed++; console.log(`✗ ${i + 1}. ${name}\n    ${e.message}`) }
     }
     await browser.close()
     return failed

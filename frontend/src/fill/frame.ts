@@ -190,13 +190,14 @@ export class FrameDriver {
     return message ?? ''
   }
 
-  /** The page's own list of problems after a rejected form, if it is showing one. */
+  /** What the page says is wrong after a rejected form: its list of problems, or one message on its own. */
   pageProblems(): string[] {
     const doc = this.frame.contentDocument
     if (!doc) return []
-    const summary = doc.querySelector('.summary li, [role=alert] li')
-    if (summary) return Array.from(doc.querySelectorAll('.summary li, [role=alert] li')).map((e) => (e.textContent ?? '').trim())
-    return []
+    const text = (selector: string) =>
+      Array.from(doc.querySelectorAll(selector)).map((e) => (e.textContent ?? '').trim()).filter(Boolean)
+    const listed = text('.summary li, [role=alert] li')
+    return listed.length ? listed : text('.summary, [role=alert]')
   }
 
   /** What the finished page says, when it shows an acknowledgement number. */
