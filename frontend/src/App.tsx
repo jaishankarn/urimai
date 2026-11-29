@@ -84,6 +84,7 @@ export default function App() {
             schemes={schemes}
             who={look.who}
             onUsed={() => setKept(conversationKey)}
+            onLang={setLang}
             onRestart={() => {
               setKept(null)
               setSession((n) => n + 1)

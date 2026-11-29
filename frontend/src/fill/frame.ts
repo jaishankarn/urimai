@@ -112,10 +112,15 @@ export class FrameDriver {
     await this.ready()
   }
 
-  /** Resolves with the next page load. */
-  nextLoad(signal: AbortSignal): Promise<void> {
+  /**
+   * Resolves once the frame has loaded more pages than `count`: at once if it already has. Counting, rather than
+   * waiting for the next load event, means a press that landed a moment before the wait began is not missed.
+   */
+  loadedSince(count: number, signal: AbortSignal): Promise<void> {
+    if (this.loads > count) return Promise.resolve()
     return new Promise((resolve, reject) => {
       const done = () => {
+        if (this.loads <= count) return
         this.listeners.delete(done)
         signal.removeEventListener('abort', stop)
         resolve()
@@ -232,7 +237,7 @@ export class FrameDriver {
     // A box in a frame inside the form (such as an address block): the form scrolls to that frame too.
     const outer = found.el.ownerDocument.defaultView?.frameElement
     if (outer && outer !== this.frame) centre(outer)
-    await sleep(380)
+    await sleep(700) // the smooth scroll ends and the highlight is seen before anything is typed
   }
 
   /** Marks several boxes at once as the person's own, and brings the first into view. */
@@ -240,7 +245,7 @@ export class FrameDriver {
     this.clear()
     founds.forEach((f) => this.target(f).classList.add('urimai-yours'))
     centre(this.target(founds[0]))
-    await sleep(380)
+    await sleep(700)
   }
 
   clear() {
@@ -253,7 +258,7 @@ export class FrameDriver {
     this.clear()
     const target = this.target(found)
     target.classList.add('urimai-done')
-    setTimeout(() => target.classList.remove('urimai-done'), 1800)
+    setTimeout(() => target.classList.remove('urimai-done'), 2600)
   }
 
   focus(found: Found) {
@@ -268,7 +273,8 @@ export class FrameDriver {
     const put = (value: string) => (setter ? setter.call(el, value) : (el.value = value))
     put('')
     el.dispatchEvent(new Event('input', { bubbles: true }))
-    const step = Math.max(12, Math.min(55, 1400 / Math.max(text.length, 1)))
+    // Unhurried, as a person types: a short value takes about a second, a long one no more than about three.
+    const step = Math.max(35, Math.min(110, 3000 / Math.max(text.length, 1)))
     const letters = Array.from(text)
     for (let i = 1; i <= letters.length; i++) {
       put(letters.slice(0, i).join(''))
@@ -287,12 +293,13 @@ export class FrameDriver {
     if (!hit) return false
     if (found.group.length) {
       const radio = found.group.find((r) => r.value === hit.value)
+      await sleep(450)
       radio?.click()
       return Boolean(radio)
     }
     const select = found.el as HTMLSelectElement
     select.focus({ preventScroll: true })
-    await sleep(220)
+    await sleep(550)
     select.value = hit.value
     select.dispatchEvent(new Event('input', { bubbles: true }))
     select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -307,18 +314,18 @@ export class FrameDriver {
     const jq = win?.jQuery
     if (el.classList.contains('hasDatepicker') && jq?.fn?.datepicker) {
       jq(el).datepicker('show')
-      await sleep(350)
+      await sleep(500)
       const panel = el.ownerDocument.getElementById('ui-datepicker-div')
       const year = panel?.querySelector<HTMLSelectElement>('.ui-datepicker-year')
       const month = panel?.querySelector<HTMLSelectElement>('.ui-datepicker-month')
       if (panel && year && month && Array.from(year.options).some((o) => o.value === String(y))) {
         year.value = String(y)
         year.dispatchEvent(new Event('change', { bubbles: true }))
-        await sleep(350)
+        await sleep(500)
         const monthNow = panel.querySelector<HTMLSelectElement>('.ui-datepicker-month')!
         monthNow.value = String(m - 1)
         monthNow.dispatchEvent(new Event('change', { bubbles: true }))
-        await sleep(350)
+        await sleep(500)
         const day = Array.from(panel.querySelectorAll<HTMLAnchorElement>('td[data-handler=selectDay] a')).find((a) => a.textContent?.trim() === String(d))
         if (day) {
           day.click()

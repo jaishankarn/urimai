@@ -27,7 +27,7 @@ const FormPanel = forwardRef<HTMLIFrameElement, Props>(function FormPanel({ ui, 
 
   return createPortal(
     <section ref={box} aria-label={title} data-panel="form" className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-      <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-1.5">
+      <header className="flex flex-wrap items-center gap-2 border-b border-divide px-4 py-1.5">
         <h3 className="min-w-0 flex-1 basis-40 leading-snug font-bold">{title}</h3>
         <button type="button" onClick={onResults} className="min-h-12 rounded-xl border border-edge px-3 font-semibold text-brand hover:bg-tint">
           {ui.fill_show_results}

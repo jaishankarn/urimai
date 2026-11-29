@@ -33,6 +33,12 @@ class SarvamVoice:
         reply = self._client.speech_to_text.transcribe(file=file, model=STT_MODEL, mode="codemix", language_code=LANGUAGE_CODES[lang])
         return (reply.transcript or "").strip()
 
+    def transcribe_detect(self, audio: bytes, content_type: str) -> tuple[str, str | None]:
+        """Transcribes without being told the language, and says which one Sarvam heard (such as "ta-IN")."""
+        file = (f"speech.{EXTENSIONS[content_type]}", io.BytesIO(audio), content_type)
+        reply = self._client.speech_to_text.transcribe(file=file, model=STT_MODEL, mode="codemix", language_code="unknown")
+        return (reply.transcript or "").strip(), reply.language_code
+
     def speak(self, text: str, lang: str) -> bytes:
         reply = self._client.text_to_speech.convert(text=text, language_code=LANGUAGE_CODES[lang], model=TTS_MODEL)
         return base64.b64decode("".join(reply.audios))

@@ -1,6 +1,7 @@
 """The website's routes that listen and speak: paid Sarvam services, or local ones in development.
 Nothing said is stored or logged."""
 import logging
+import re
 from collections import OrderedDict
 from typing import Literal
 
@@ -23,6 +24,32 @@ class Spoken(BaseModel):
     model_config = ConfigDict(extra="forbid")
     lang: Lang
     text: str = Field(min_length=1, max_length=1200)
+
+
+TAMIL_LETTERS = re.compile(r"[஀-௿]")
+
+
+def listen(sarvam, audio: bytes, content_type: str, lang: Lang) -> dict[str, str]:
+    """What was said, and in which of the two languages, so the reply can be in the language the person spoke.
+
+    On an English page the language is detected, because a Tamil speaker may not have found the language button. On a
+    Tamil page it is not: Tamil speech with English words in it must not flip the page to English, and naming the
+    language gives Tamil the better transcript. A service that cannot detect (local voice) is asked in the page's
+    language, and Tamil letters in what comes back still count as Tamil.
+    """
+    heard: str = lang
+    if lang == "en" and hasattr(sarvam, "transcribe_detect"):
+        try:
+            text, code = sarvam.transcribe_detect(audio, content_type)
+        except Exception:  # detection is a nicety: fall back to the page's language
+            text, code = sarvam.transcribe(audio, content_type, lang), None
+        if code and code.lower().startswith("ta"):
+            heard = "ta"
+    else:
+        text = sarvam.transcribe(audio, content_type, lang)
+    if TAMIL_LETTERS.search(text):
+        heard = "ta"
+    return {"text": text, "lang": heard}
 
 
 def router(speakable: Speakable, calls: PaidCalls, local: LocalJourney | None = None) -> APIRouter:
@@ -62,7 +89,7 @@ def router(speakable: Speakable, calls: PaidCalls, local: LocalJourney | None = 
             raise HTTPException(413, "recording too long")
         if not audio:
             raise HTTPException(422, "empty recording")
-        return {"text": await run_in_threadpool(paid, lambda: sarvam.transcribe(audio, content_type, lang))}
+        return await run_in_threadpool(paid, lambda: listen(sarvam, audio, content_type, lang))
 
     @api.post("/api/voice/tts")
     def text_to_speech(body: Spoken) -> Response:

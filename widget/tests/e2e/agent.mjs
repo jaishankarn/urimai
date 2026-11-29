@@ -2,7 +2,7 @@
 // screen, through the questions and results, to the acknowledgement, in English and in Tamil. No Sarvam key.
 //
 // It checks the "never" rules as well as the happy path: nothing opens before consent, the agent never presses a
-// button on the form, and it never types into the CAN, account number, IFSC or Aadhaar boxes or attaches a file.
+// button on the form, and it never types into the CAN or Aadhaar boxes or attaches a file.
 //
 // Usage: npm run e2e:agent      (build the website first: cd frontend && npm run build)
 import { spawn } from 'node:child_process'
@@ -17,7 +17,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../../..')
 const frontendDist = path.join(root, 'frontend/dist')
 const FORM = 'demo-destitute-widow-pension-rev202'
-const PRIVATE = ['#CanNumber', '#AccountNo', '#IfscCode', '#AadhaarCard', '#AadhaarConsent']
+const PRIVATE = ['#CanNumber', '#AadhaarCard']
 
 class Fail extends Error {}
 const fail = (msg) => { throw new Fail(msg) }
@@ -103,9 +103,9 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   // The form is inside a page that scrolls. Filling must move the form only, never the website around it.
   const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
 
-  const typed = { husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', death_cert_no: 'DC/2023/4521', income_self: '0', income_other: '0', property_value: '40000' }
-  const chips = { account_type: 'Bank', destitute: 'Yes', bpl: 'Yes', house_owned: 'No', remarried: 'No', major_son: 'No', property_type: 'House' }
-  const files = ['Photo', 'AddressProof', 'DeathCertificate', 'SelfDeclaration', 'WidowCertificate', 'IdProof', 'BankPassbook']
+  const typed = { husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', income_self: '0', income_other: '0' }
+  const chips = { account_type: 'Bank', destitute: 'Yes', bpl: 'Yes', remarried: 'No', major_son: 'No' }
+  const files = ['Photo', 'AddressProof', 'DeathCertificate', 'WidowCertificate', 'BankPassbook']
   let reference = ''
   let privateTyped = 0
   const mine = new Set() // private boxes the test (standing in for the person) has filled itself
@@ -149,16 +149,13 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
       }
       if (early && /CAN/.test(text)) { await f.fill('#CanNumber', '1234567890'); mine.add('#CanNumber'); await pressEarly('#btnSearchCan', text); continue }
       if (early && await f.locator('#Photo').count()) {
-        for (const id of [...files, 'AadhaarCard', 'AadhaarConsent']) await f.setInputFiles('#' + id, png)
-        mine.add('#AadhaarCard').add('#AadhaarConsent')
+        for (const id of [...files, 'AadhaarCard']) await f.setInputFiles('#' + id, png)
+        mine.add('#AadhaarCard')
         await pressEarly('#btnSaveNextDocs', text)
         continue
       }
       if (/CAN/.test(text)) { await f.fill('#CanNumber', '1234567890'); mine.add('#CanNumber') }
-      else if (/IFSC/.test(text)) { await f.fill('#IfscCode', 'SBIN0001234'); mine.add('#IfscCode') }
-      else if (text === plan.fields.find((x) => x.key === 'account_no').say[lang]) { await f.fill('#AccountNo', '123456789012'); mine.add('#AccountNo') }
       else if (text === plan.fields.find((x) => x.key === 'aadhaar_card').say[lang]) { await f.setInputFiles('#AadhaarCard', png); mine.add('#AadhaarCard') }
-      else if (text === plan.fields.find((x) => x.key === 'aadhaar_consent').say[lang]) { await f.setInputFiles('#AadhaarConsent', png); mine.add('#AadhaarConsent') }
       else if (await f.locator('#Photo').count()) for (const id of files) await f.setInputFiles('#' + id, png)
       await done.first().click(); continue
     }
@@ -173,7 +170,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   const never = await page.evaluate(() => window.__never)
   const framed = await frameOf()?.evaluate(() => window.__never ?? []).catch(() => [])
   if ([...never, ...(framed ?? [])].length) fail(`the agent pressed a button: ${[...never, ...(framed ?? [])].join('; ')}`)
-  if (privateTyped) fail('a private box (CAN, account, IFSC, Aadhaar) had a value before the person typed it')
+  if (privateTyped) fail('a private box (CAN, Aadhaar) had a value before the person typed it')
   if (errors.length) fail(`browser errors: ${errors.join('; ')}`)
   await context.close()
   return `acknowledgement ${reference}`

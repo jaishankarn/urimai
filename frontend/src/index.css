@@ -18,6 +18,10 @@
   --color-tint: #e8f2e3;
   --color-line: #dde8d8;
   --color-edge: #b3cda8;
+  /* Between line and edge, from each theme's own colours: section borders that show without shouting. */
+  --color-divide: color-mix(in srgb, var(--color-edge) 50%, var(--color-line));
+  /* The agent's bubble: a wash of the theme's tint, so it reads as a message and not as page text. */
+  --color-bubble: color-mix(in srgb, var(--color-tint) 70%, var(--color-surface));
   --color-ink: #16291e;
   --color-muted: #4a5d51;
   --color-warn: #7d4a08;
@@ -114,7 +118,7 @@ button:not(:disabled), summary { cursor: pointer; }
 .rail button:not(:disabled):hover .rail-icon { transform: translateY(-3px); background: var(--color-tint); }
 .rail button[aria-pressed='true'] .rail-icon { background: var(--color-fill); color: var(--color-on-fill); box-shadow: 0 8px 18px #00000026; filter: none; }
 .product-grid { display: grid; grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 22px; height: 100%; }
-.panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 20px; box-shadow: var(--shadow-soft); min-height: 0; overflow: hidden; }
+.panel { background: var(--color-surface); border: 1px solid var(--color-divide); border-radius: 20px; box-shadow: 0 1px 3px #00000012, 0 14px 34px -10px #0000001f; min-height: 0; overflow: hidden; }
 .product.expanded { position: fixed; inset: 0; z-index: 40; height: 100dvh; margin: 0; padding: 12px 88px 12px 12px; background: var(--color-page); }
 .product.expanded .rail { top: 12px; }
 @media (max-width: 1180px) { .product-grid { grid-template-columns: 290px minmax(0, 1fr); } }
@@ -198,3 +202,27 @@ button:not(:disabled), summary { cursor: pointer; }
   * { transition: none !important; }
   * { animation: none !important; }
 }
+
+/* What Urimai covers: one card per kind of help, with a tinted head. */
+.covers { background:
+  radial-gradient(60rem 24rem at 100% 0%, color-mix(in srgb, var(--color-tint) 70%, transparent), transparent 70%),
+  var(--color-page); }
+.cover-card { overflow: hidden; border: 1px solid var(--color-divide); border-radius: 24px; background: var(--color-surface);
+  box-shadow: 0 1px 3px #00000010, 0 16px 36px -18px #00000030; transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.cover-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px #00000012, 0 22px 44px -18px #00000038; }
+.cover-head { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--color-divide);
+  background: linear-gradient(135deg, var(--color-tint), color-mix(in srgb, var(--color-tint) 35%, var(--color-surface))); }
+.cover-item { padding: 16px 20px; }
+.cover-item + .cover-item { border-top: 1px dashed var(--color-divide); }
+.source-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 8px; padding: 6px 12px; border-radius: 12px;
+  border: 1px solid var(--color-divide); background: color-mix(in srgb, var(--color-tint) 45%, var(--color-surface));
+  color: var(--color-brand); font-weight: 600; line-height: 1.35; transition: background-color 0.2s ease, border-color 0.2s ease; }
+.source-chip:hover { background: var(--color-tint); border-color: var(--color-edge); }
+
+/* Trust and limits: a soft band, and a card with an icon for each point. */
+.trust { border-top: 1px solid var(--color-divide);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-tint) 55%, var(--color-page)), var(--color-page) 85%); }
+.trust-card { display: flex; gap: 14px; align-items: flex-start; padding: 20px; border: 1px solid var(--color-divide); border-radius: 20px;
+  background: var(--color-surface); box-shadow: 0 1px 2px #0000000d, 0 12px 28px -18px #0000002a; }
+
+@media (prefers-reduced-motion: reduce) { .cover-card, .cover-card:hover { transition: none; transform: none; } }
