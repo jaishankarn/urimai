@@ -19,6 +19,7 @@ cd frontend && npm run build               # type check and build
 cd widget && npm run build:local           # build widget.js into backend/widget_dist for local runs
 cd widget && npm test                      # widget unit tests (Vitest, jsdom)
 cd widget && npm run e2e                   # Playwright, 6 scenarios (needs frontend built); `-- 3 6` runs some
+cd widget && npm run e2e:agent             # Playwright, the website's own form-filling agent in English and Tamil (needs frontend built)
 ```
 
 First-time setup is in `README.md`. There is no linter. The website has no test framework; the widget has Vitest and a Playwright end-to-end script.
