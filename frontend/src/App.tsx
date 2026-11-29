@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { askUrimai, ChatError, checkEligibility, getContent, getHealth, type Content, type Lang, type Result } from './api'
+import { askUrimai, ChatError, checkEligibility, getContent, getHealth, type Content, type Lang, type Reply, type Result } from './api'
+import Answer from './journey/Answer'
 import { answerLabel, toFacts, visibleQuestions, type Answers } from './journey/answers'
 import Chat, { Bot, type Turn } from './journey/Chat'
 import Documents from './journey/Documents'
@@ -62,8 +63,11 @@ export default function App() {
   // The conversation so far, kept here so it stays on screen from one step to the next. Held in memory only.
   const [log, setLog] = useState<Turn[]>([])
   const [change, setChange] = useState<{ id: string } | null>(null)
-  // After confirming, the right side shows the schemes or the details.
-  const [side, setSide] = useState<'schemes' | 'details'>('schemes')
+  // After confirming, the right side shows the schemes or the details; at any step it can show a searched answer.
+  const [side, setSide] = useState<'schemes' | 'details' | 'answer'>('schemes')
+  // The latest searched answer that has something to show. `id` makes a new one start at the top.
+  const [found, setFound] = useState<{ id: number; reply: Reply; ui: Content['ui']; lang: Lang } | null>(null)
+  const answerId = useRef(0)
   // On a phone only one side fits, so these are tabs.
   const [tab, setTab] = useState<'talk' | 'side'>('talk')
   // What the last searched answer was about, so a follow-up has a subject.
@@ -95,6 +99,9 @@ export default function App() {
       announce.current = null
     }
   }, [step])
+
+  // Once the person answers or moves on, the right side goes back to the journey. The search answer stays a tap away.
+  useEffect(() => setSide((current) => (current === 'answer' ? 'schemes' : current)), [step, answers])
 
   // On a phone, show the details to be checked before anyone is asked to confirm them.
   useEffect(() => {
@@ -136,6 +143,7 @@ export default function App() {
     about.current = null
     setAsking(false)
     setChatVoice('off')
+    setFound(null)
   }
 
   /**
@@ -154,15 +162,23 @@ export default function App() {
       const reply = await askUrimai(shownLang, said, about.current)
       if (mine !== chatRun.current) return true
       about.current = reply.about
-      const found = reply.kind !== 'outside'
-      if (quiet && !found) return false
-      addToLog([...(quiet ? [me] : []), { from: 'urimai', text: reply.text, answer: { reply, ui, lang: shownLang } }])
+      const covered = reply.kind !== 'outside'
+      if (quiet && !covered) return false
+      addToLog([...(quiet ? [me] : []), { from: 'urimai', text: reply.text }])
+      // Cards and passages go on the right. With none, the last ones are cleared so they do not look like this answer.
+      const shows = reply.results.length > 0 || reply.passages.length > 0
+      setFound(shows ? { id: ++answerId.current, reply, ui, lang: shownLang } : null)
+      if (shows) {
+        setSide('answer')
+        setTab('side') // on a phone only one side fits
+      }
       // Spoken only to someone who spoke.
       if (aloud) say([reply.speech], shownLang)
-      return found
+      return covered
     } catch (error) {
       if (mine !== chatRun.current || quiet) return false
       const unavailable = error instanceof ChatError && error.status === 503
+      setFound(null)
       addToLog([{ from: 'urimai', text: unavailable ? ui.chat_unavailable : ui.error_check }])
       return false
     } finally {
@@ -421,25 +437,29 @@ export default function App() {
 
   function summary(content: Content) {
     const ui = content.ui
-    const showing = confirmed ? side : 'details'
+    const chatting = step.name === 'chat'
+    const showing = chatting || (side === 'answer' && found) ? 'answer' : !confirmed ? 'details' : side === 'details' ? 'details' : 'schemes'
+    // What can be switched between here. Chat has only the search answer.
+    const views = chatting ? [] : [...(confirmed ? (['schemes', 'details'] as const) : (['details'] as const)), ...(found ? (['answer'] as const) : [])]
+    const names = { schemes: ui.step_schemes, details: ui.details_title, answer: ui.answer_tab }
     const head = (
       <>
-        <h2 className={title}>{showing === 'schemes' ? ui.suggestions_title : ui.details_title}</h2>
-        {confirmed ? (
-          <div className="flex gap-1 rounded-2xl bg-page p-1">
-            {(['schemes', 'details'] as const).map((name) => (
+        <h2 className={title}>{showing === 'schemes' ? ui.suggestions_title : showing === 'details' ? ui.details_title : ui.answer_title}</h2>
+        {views.length > 1 ? (
+          <div className="flex flex-wrap gap-1 rounded-2xl bg-page p-1">
+            {views.map((name) => (
               <button
                 key={name}
                 type="button"
-                aria-pressed={side === name}
+                aria-pressed={showing === name}
                 onClick={() => setSide(name)}
                 className="min-h-12 rounded-xl px-4 font-semibold text-muted aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-soft"
               >
-                {name === 'schemes' ? ui.step_schemes : ui.details_title}
+                {names[name]}
               </button>
             ))}
           </div>
-        ) : (
+        ) : chatting ? null : (
           <span className="rounded-full bg-tint px-3 py-1 font-semibold text-brand">
             {ui.details_count.replace('{count}', String(answered.length))}
           </span>
@@ -450,6 +470,16 @@ export default function App() {
     const documents = (schemeId: string, all?: boolean) => setStep({ name: 'documents', schemeId, all })
 
     function body() {
+      if (showing === 'answer') {
+        if (!found) return <p className="py-10 text-center text-muted">{ui.chat_hello}</p>
+        return (
+          <div className="flex flex-col gap-3 pt-3">
+            {/* Said in the conversation too; repeated here because a phone shows one side at a time. */}
+            <p>{found.reply.text}</p>
+            <Answer ui={found.ui} lang={found.lang} reply={found.reply} />
+          </div>
+        )
+      }
       if (showing === 'details') {
         return (
           <>
@@ -501,7 +531,7 @@ export default function App() {
     return (
       <Sheet
         head={head}
-        view={`${showing}-${step.name}-${step.name === 'results' && step.all}`}
+        view={`${showing}-${step.name}-${step.name === 'results' && step.all}-${showing === 'answer' && found?.id}`}
         notice={
           showing === 'schemes' ? (
             <p>
@@ -511,7 +541,8 @@ export default function App() {
         }
         footer={
           // On a phone the conversation is on the other tab, so the confirm button is here too.
-          step.name === 'confirm' ? <div className="border-t border-line p-3 min-[800px]:hidden">{confirmButton}</div> : undefined
+          // Only beside the details: nobody is asked to confirm what they are not looking at.
+          step.name === 'confirm' && showing === 'details' ? <div className="border-t border-line p-3 min-[800px]:hidden">{confirmButton}</div> : undefined
         }
       >
         {body()}
@@ -529,7 +560,7 @@ export default function App() {
     const hidden = (name: 'talk' | 'side') => (tab === name ? '' : 'max-[800px]:hidden')
     return (
       <>
-        {!chatting && <nav className="mx-3 mt-2 flex gap-1 rounded-2xl border border-line bg-surface p-1 min-[800px]:hidden">
+        <nav className="mx-3 mt-2 flex gap-1 rounded-2xl border border-line bg-surface p-1 min-[800px]:hidden">
           {(['talk', 'side'] as const).map((name) => (
             <button
               key={name}
@@ -538,12 +569,14 @@ export default function App() {
               onClick={() => setTab(name)}
               className="min-h-12 flex-1 rounded-xl font-semibold text-muted aria-pressed:bg-fill aria-pressed:text-on-fill"
             >
-              {name === 'talk' ? ui.step_talk : confirmed ? ui.step_schemes : ui.details_title}
+              {name === 'talk'
+                ? chatting ? ui.tab_chat : ui.step_talk
+                : chatting ? ui.tab_benefits : side === 'answer' && found ? ui.answer_tab : confirmed ? ui.step_schemes : ui.details_title}
             </button>
           ))}
-        </nav>}
-        <main lang={shownLang} className={`grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 p-3 ${chatting ? 'mx-auto w-full max-w-3xl' : 'min-[800px]:grid-cols-[48fr_52fr]'}`}>
-          <section aria-label={ui.step_talk} className={`${chatting ? '' : hidden('talk')} flex min-h-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-soft`}>
+        </nav>
+        <main lang={shownLang} className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 p-3 min-[800px]:grid-cols-[48fr_52fr]">
+          <section aria-label={ui.step_talk} className={`${hidden('talk')} flex min-h-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-soft`}>
             <header className="flex items-center gap-3 bg-head px-4 py-2 text-white">
               <span aria-hidden="true" lang="ta" className="grid size-11 shrink-0 place-items-center rounded-full bg-gold text-lg font-bold text-on-gold">
                 உ
@@ -570,7 +603,7 @@ export default function App() {
             {conversation(content, other)}
             <p className="border-t border-line px-3 py-1 text-center text-muted max-[800px]:hidden">{ui.safety_note}</p>
           </section>
-          {!chatting && <aside className={`${hidden('side')} flex min-h-0 flex-col`}>{summary(content)}</aside>}
+          <aside className={`${hidden('side')} flex min-h-0 flex-col`}>{summary(content)}</aside>
         </main>
       </>
     )
