@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { agentTurn, type AgentInput, type AgentTurn } from '../agent'
-import type { Content, FormSummary, Lang, Reply } from '../api'
+import type { Content, FormSummary, Lang, Reply, SchemeInfo } from '../api'
 import FillSession from '../fill/FillSession'
+import type { Who } from '../look'
+import Companion from '../shell/Companion'
 import { hush, say } from '../voice'
-import Answer from './Answer'
 import { answerLabel, visibleQuestions, type Answers } from './answers'
 import Chat, { Bot, type Turn } from './Chat'
-import Documents from './Documents'
 import Icon from './icons'
 import Mic from './Mic'
 import Questions from './Questions'
-import Results from './Results'
-import Sheet, { Details } from './Sheet'
-import ThemeMenu from './ThemeMenu'
-import { chip, pill, primary, secondary, title, warning } from './ui'
+import { chip, pill, primary, warning } from './ui'
+import Workspace, { RailButtons, type PanelName } from './Workspace'
 
 type Props = {
   ui: Content['ui']
@@ -22,32 +20,39 @@ type Props = {
   content: Content
   lang: Lang
   voiceReady: boolean
+  schemes: SchemeInfo[]
+  who: Who
+  /** Called once the person has done something, so a change of language no longer starts the talk again. */
+  onUsed: () => void
   onRestart: () => void
 }
 
-type Side = 'details' | 'results' | 'answer'
 /** Replies that fit beside the microphone. A longer list stays in the conversation, so none of it is hidden. */
 const FEW = 3
 
-/** The one conversation with the agent: talk on the left; details, results or sources on the right. */
-export default function Conversation({ ui, other, content, lang, voiceReady, onRestart }: Props) {
+/** The product: the one conversation with the agent on the left; benefits, form, details or an answer on the right. */
+export default function Conversation({ ui, other, content, lang, voiceReady, schemes, who, onUsed, onRestart }: Props) {
   const otherLang = lang === 'en' ? 'ta' : 'en'
   const [log, setLog] = useState<Turn[]>([])
   const [turn, setTurn] = useState<AgentTurn | null>(null)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Pick<AgentTurn, 'results' | 'first' | 'facts'> | null>(null)
   const [found, setFound] = useState<{ id: number; reply: Reply } | null>(null)
-  const [side, setSide] = useState<Side>('details')
-  // On a phone only one side fits, so these are tabs.
-  const [tab, setTab] = useState<'talk' | 'side'>('talk')
+  const [panel, setPanel] = useState<PanelName>('benefits')
+  // On a phone the conversation and the panels take turns.
+  const [onChat, setOnChat] = useState(true)
+  const [expanded, setExpanded] = useState(false)
   const [documents, setDocuments] = useState<string | null>(null)
   // The application the agent is filling beside the conversation, once the person has asked for it.
   const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number> } | null>(null)
-  // The right side shows the form while it is being filled, or the results when the person asks to look back.
   const [formHost, setFormHost] = useState<HTMLDivElement | null>(null)
-  const [formShown, setFormShown] = useState(true)
   // Nothing recorded is sent anywhere until the person has read where it goes and agreed.
   const [voice, setVoice] = useState<'off' | 'asking' | 'on'>('off')
+  const [talking, setTalking] = useState(false)
+  // Set when the person has used the product and has since scrolled away from it.
+  const [away, setAway] = useState(false)
+  const used = useRef(false)
+  const section = useRef<HTMLElement>(null)
   // Replies are read aloud only to someone who has spoken.
   const spoke = useRef(false)
   // Goes up when the screen closes, so a late reply is dropped.
@@ -56,10 +61,21 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
   // The question on screen. It joins the conversation above once something else is said.
   const pending = useRef<Turn | null>(null)
 
+  function markUsed() {
+    used.current = true
+    onUsed()
+  }
+
+  function show(what: PanelName, bringForward: boolean) {
+    setPanel(what)
+    setOnChat(!bringForward)
+  }
+
   async function send(input: AgentInput, mine?: { text: string; spoken?: boolean }) {
     if (waiting.current) return
     waiting.current = true
     hush()
+    if (input.type !== 'start') markUsed()
     const current = run.current
     setBusy(true)
     const before = pending.current
@@ -78,10 +94,14 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
       if (next.results) setOutcome({ results: next.results, first: next.first, facts: next.facts })
       else if (next.state.stage !== 'results') setOutcome(null)
       if (next.reply) setFound((last) => ({ id: (last?.id ?? 0) + 1, reply: next.reply! }))
-      if (next.results) show('results', true)
+      if (next.results) show('benefits', true)
       else if (next.reply) show('answer', true)
       else if (next.state.stage === 'confirm') show('details', true)
-      else if (input.type !== 'start') show('details', false)
+      else if (input.type !== 'start') {
+        // Someone watching their details keeps watching; a changed answer goes back to the benefits it lights.
+        setPanel((now) => (now === 'details' && input.type !== 'change' ? now : 'benefits'))
+        setOnChat(true)
+      }
       if (mine?.spoken) spoke.current = true
       if (spoke.current) say(next.speech, lang)
     } catch {
@@ -94,11 +114,6 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
     }
   }
 
-  function show(what: Side, bringForward: boolean) {
-    setSide(what)
-    setTab(bringForward ? 'side' : 'talk')
-  }
-
   useEffect(() => {
     send({ type: 'start' })
     return () => {
@@ -108,6 +123,21 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
     }
   }, [])
 
+  useEffect(() => {
+    if (!section.current) return
+    const watch = new IntersectionObserver(([entry]) => setAway(entry.intersectionRatio < 0.2), { threshold: [0, 0.2, 0.4] })
+    watch.observe(section.current)
+    return () => watch.disconnect()
+  }, [])
+
+  // The helper's face and bars move for a moment whenever a new line arrives.
+  useEffect(() => {
+    if (log.at(-1)?.from !== 'urimai') return
+    setTalking(true)
+    const timer = setTimeout(() => setTalking(false), 1800)
+    return () => clearTimeout(timer)
+  }, [log.length])
+
   const state = turn?.state
   const stage = state?.stage ?? 'idle'
   const question = stage === 'asking' ? content.questions.find((q) => q.id === state?.asking) : undefined
@@ -115,23 +145,29 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
   // Only answers to questions that are shown, as the server counts them.
   const answers: Answers = Object.fromEntries(Object.entries(turn?.facts ?? {}).map(([id, value]) => [id, String(value)]))
   for (const id of state?.skipped ?? []) answers[id] = 'unknown'
-  const noted = visibleQuestions(content.questions, answers).filter((q) => answers[q.id] !== undefined)
+  const visible = visibleQuestions(content.questions, answers)
+  const noted = visible.filter((q) => answers[q.id] !== undefined).length
 
   /** The voice choice, the consent for it, and the microphone with its typing box. Used by the questions and the form filling. */
-  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean) => void) {
+  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean) => void, typing = true) {
     return (
       <>
         {voiceReady && voice === 'off' && (
-          <button type="button" className={chip} onClick={() => setVoice('asking')}>
-            {ui.chat_use_voice}
+          <button
+            type="button"
+            data-voice
+            onClick={() => setVoice('asking')}
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-fill-edge bg-fill px-4 py-2 text-lg font-bold text-on-fill shadow-soft hover:brightness-110"
+          >
+            <Icon name="mic" className="size-6" /> {ui.chat_use_voice}
           </button>
         )}
         {voice === 'asking' && (
-          <div className="flex flex-col gap-2">
+          <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
             <p className={warning}>
               {ui.chat_voice_consent} <span lang={otherLang} className="block text-muted">{other.ui.chat_voice_consent}</span>
             </p>
-            <button type="button" className={primary} onClick={() => setVoice('on')}>
+            <button type="button" className={`${primary} shrink-0`} onClick={() => setVoice('on')}>
               {ui.chat_voice_agree}
             </button>
           </div>
@@ -145,13 +181,18 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
           busy={busy}
           voice={voiceReady && voice === 'on'}
           hint={hint}
-          onSaid={onSaid}
+          typing={typing}
+          onSaid={(text, spoken) => {
+            markUsed()
+            onSaid(text, spoken)
+          }}
         />
       </>
     )
   }
 
-  const mic = renderMic(question?.id ?? stage, question ? ui.type_instead : ui.chat_input, (text, spoken) => send({ type: 'message', text, spoken }, { text, spoken }))
+  const message = (text: string, spoken: boolean) => send({ type: 'message', text, spoken }, { text, spoken })
+  const mic = renderMic(question?.id ?? stage, question ? ui.type_instead : ui.chat_input, message, question?.type !== 'number')
 
   const quick = turn?.quick ?? []
   const replies = (style: string) =>
@@ -168,9 +209,30 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
       </button>
     ))
 
+  function closeFilling() {
+    setFilling(null)
+    setPanel((now) => (now === 'form' ? 'benefits' : now))
+  }
+
   function conversation() {
     if (filling) {
-      return <FillSession key={filling.form.form_id} ui={ui} lang={lang} form={filling.form} facts={filling.facts} history={log} renderMic={renderMic} say={(parts) => { if (spoke.current) say(parts, lang) }} heard={() => { spoke.current = true }} host={formHost} onResults={() => setFormShown(false)} onClose={() => setFilling(null)} />
+      return (
+        <FillSession
+          key={filling.form.form_id}
+          ui={ui}
+          lang={lang}
+          form={filling.form}
+          facts={filling.facts}
+          history={log}
+          renderMic={renderMic}
+          say={(parts) => { if (spoke.current) say(parts, lang) }}
+          heard={() => { spoke.current = true }}
+          host={formHost}
+          onResults={() => show('benefits', true)}
+          onShowForm={() => show('form', true)}
+          onClose={closeFilling}
+        />
+      )
     }
     if (question) {
       return (
@@ -183,6 +245,10 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
           answer={undefined}
           onAnswer={(value) => send({ type: 'answer', question_id: question.id, value }, { text: answerLabel(question, value, ui.dont_know) })}
           onBack={() => send({ type: 'back' }, { text: ui.back })}
+          onText={(text) => {
+            markUsed()
+            message(text, false)
+          }}
           onReplay={voiceReady && voice === 'on' ? () => say([question.text], lang) : undefined}
           log={log}
           sub={other.questions.find((q) => q.id === question.id)!.text}
@@ -204,147 +270,82 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
     )
   }
 
-  const views: Side[] = ['details', ...(outcome ? (['results'] as const) : []), ...(found ? (['answer'] as const) : [])]
-  const showing: Side = views.includes(side) ? side : 'details'
-  const names = { details: ui.details_title, results: ui.step_schemes, answer: ui.answer_tab }
-
-  function panel() {
-    if (showing === 'answer' && found) {
-      return (
-        <div className="flex flex-col gap-3 pt-3">
-          {/* Said in the conversation too; repeated here because a phone shows one side at a time. */}
-          <p>{found.reply.text}</p>
-          <Answer ui={ui} lang={lang} reply={found.reply} />
-        </div>
-      )
-    }
-    if (showing === 'results' && outcome?.results) {
-      const result = documents ? outcome.results.find((r) => r.scheme_id === documents) : undefined
-      if (result) return <Documents key={result.scheme_id} ui={ui} lang={lang} result={result} onBack={() => setDocuments(null)} />
-      const first = outcome.first
-      return (
-        <>
-          {first && (
-            <section data-first={first.key} className="mt-3 rounded-2xl border border-edge bg-tint p-4">
-              <h3 className="font-bold text-brand">{ui.agent_check_first.replace('{name}', first.title)}</h3>
-              {first.note && <p>{first.note}</p>}
-              {first.reasons.length > 0 && <p className="mt-2">{ui.say_why.replace('{reasons}', first.reasons.join('; '))}</p>}
-              {first.check && <p className="mt-2">{ui.say_check.replace('{check}', first.check)}</p>}
-            </section>
-          )}
-          <Results ui={ui} lang={lang} results={outcome.results} district="" facts={outcome.facts} onDocuments={setDocuments} onFill={(form, facts) => { setFilling({ form, facts }); setFormShown(true); setTab('talk') }} />
-        </>
-      )
-    }
-    return (
-      <>
-        <Details
-          ui={ui}
-          questions={noted}
-          answers={answers}
-          onEdit={(id) => send({ type: 'change', question_id: id }, { text: `${ui.edit}: ${ui[`label_${id}`]}` })}
-        />
-        {stage !== 'results' && noted.length > 0 && (
-          <p className="mt-4 flex items-center gap-2 rounded-xl bg-page p-3 text-muted">
-            <Icon name="lock" /> {ui.details_locked}
-          </p>
-        )}
-      </>
-    )
-  }
-
+  // Panels that have nothing to show yet are never the open one.
+  const shown: PanelName = (panel === 'form' && !filling) || (panel === 'answer' && !found) ? 'benefits' : panel
   const confirm = quick.find((item) => item.input.type === 'confirm')
-  const hidden = (name: 'talk' | 'side') => (tab === name ? '' : 'max-[800px]:hidden')
+  const rail = { formStarted: filling !== null, count: noted, answered: found !== null }
 
   return (
     <>
-      <nav className="mx-3 mt-2 flex gap-1 rounded-2xl border border-line bg-surface p-1 min-[800px]:hidden">
-        {(['talk', 'side'] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={tab === name}
-            onClick={() => setTab(name)}
-            className="min-h-12 flex-1 rounded-xl font-semibold text-muted aria-pressed:bg-fill aria-pressed:text-on-fill"
-          >
-            {name === 'talk' ? ui.tab_chat : filling && formShown ? ui.fill_dock_title : names[showing]}
+      <section id="product" ref={section} aria-label="Talk to Urimai" lang={lang} className={`product ${expanded ? 'expanded' : ''}`}>
+        <nav aria-label="Product views" className="flex gap-1 rounded-2xl border border-line bg-surface p-1 min-[861px]:hidden">
+          <button type="button" data-tab-chat aria-pressed={onChat} onClick={() => setOnChat(true)} className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl font-semibold text-muted aria-pressed:bg-tint aria-pressed:text-brand">
+            <Icon name="mic" className="size-6" />
+            {ui.tab_chat}
           </button>
-        ))}
-      </nav>
-      <main lang={lang} className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 p-3 min-[800px]:grid-cols-[48fr_52fr]">
-        <section aria-label={ui.tab_chat} className={`${hidden('talk')} flex min-h-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-soft`}>
-          <header className="flex items-center gap-3 bg-head px-4 py-2 text-white">
-            <span aria-hidden="true" lang="ta" className="grid size-11 shrink-0 place-items-center rounded-full bg-gold text-lg font-bold text-on-gold">
-              உ
-            </span>
-            <div className="min-w-0 flex-1 leading-snug">
-              <h1 className="text-lg font-bold">{ui.assistant_title}</h1>
-              <p className="text-white/80 max-[800px]:hidden">
-                {ui.assistant_sub} · <span lang={otherLang}>{other.ui.assistant_sub}</span>
-              </p>
-            </div>
-            <ThemeMenu ui={ui} className="grid size-12 shrink-0 place-items-center rounded-full hover:bg-white/15" />
-            <button type="button" onClick={onRestart} aria-label={ui.start_again} title={ui.start_again} className="grid size-12 shrink-0 place-items-center rounded-full hover:bg-white/15">
-              <Icon name="again" />
-            </button>
-          </header>
-          {conversation()}
-          <p className="border-t border-line px-3 py-1 text-center text-muted max-[800px]:hidden">{ui.safety_note}</p>
-        </section>
-        <aside className={`${hidden('side')} flex min-h-0 flex-col gap-2`}>
-          {/* The form lands here, taking the whole right side. It stays loaded while the results are looked at. */}
-          <div ref={setFormHost} className={filling && formShown ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} />
-          {filling && !formShown && (
-            <button type="button" className={secondary} onClick={() => setFormShown(true)}>
-              {ui.fill_dock_show}
-            </button>
-          )}
-          <div className={filling && formShown ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
-          <Sheet
-            view={`${showing}-${found?.id}-${documents}`}
-            head={
-              <>
-                <h2 className={title}>{showing === 'results' ? ui.results_title : showing === 'details' ? ui.details_title : ui.answer_title}</h2>
-                {views.length > 1 && (
-                  <div className="flex flex-wrap gap-1 rounded-2xl bg-page p-1">
-                    {views.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        aria-pressed={showing === name}
-                        onClick={() => setSide(name)}
-                        className="min-h-12 rounded-xl px-4 font-semibold text-muted aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-soft"
-                      >
-                        {names[name]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
-            }
-            notice={
-              showing === 'results' ? (
-                <p>
-                  <strong>{ui.no_guarantee}</strong> {ui.amounts_note}
-                </p>
-              ) : undefined
-            }
-            footer={
-              // On a phone the conversation is on the other tab, so the confirm button is beside the details too.
-              confirm && showing === 'details' ? (
-                <div className="border-t border-line p-3 min-[800px]:hidden">
-                  <button type="button" className={primary} disabled={busy} onClick={() => send(confirm.input, { text: confirm.label })}>
-                    {confirm.label}
-                  </button>
-                </div>
-              ) : undefined
-            }
-          >
-            {panel()}
-          </Sheet>
+          <RailButtons shown={onChat ? '' : shown} onPick={(name) => show(name, true)} {...rail} />
+        </nav>
+        <nav aria-label="Workspace" className="rail">
+          <RailButtons shown={shown} onPick={(name) => show(name, false)} {...rail} />
+        </nav>
+        <div className="product-grid">
+          <div className={`panel flex flex-col ${talking ? 'talking' : ''}`} data-phone-hidden={!onChat} data-column="chat">
+            <header className="flex items-center gap-3 border-b border-line bg-tint px-4 py-2">
+              <Companion who={who} small={filling !== null} />
+              <div className="min-w-0 flex-1 leading-snug">
+                <h2 className="text-lg font-bold">{ui.assistant_title}</h2>
+                <p className="text-muted [@media(max-height:700px)]:hidden">{ui.assistant_sub}</p>
+                <span className="wave" aria-hidden="true"><b /><b /><b /><b /></span>
+              </div>
+              <button type="button" onClick={onRestart} aria-label={ui.start_again} title={ui.start_again} className="grid size-12 shrink-0 place-items-center rounded-full text-brand hover:bg-surface">
+                <Icon name="again" />
+              </button>
+            </header>
+            {conversation()}
+            <p className="border-t border-line px-3 py-1 text-center text-muted [@media(max-height:860px)]:hidden">{ui.safety_note}</p>
           </div>
-        </aside>
-      </main>
+          <div className="panel" data-phone-hidden={onChat} data-column="workspace">
+            <Workspace
+              ui={ui}
+              lang={lang}
+              schemes={schemes}
+              questions={content.questions}
+              visible={visible}
+              answers={answers}
+              asking={question && !filling ? question.id : null}
+              results={outcome?.results ?? null}
+              first={outcome?.first ?? null}
+              facts={outcome?.facts ?? {}}
+              found={found}
+              documents={documents}
+              onDocuments={setDocuments}
+              panel={shown}
+              onEdit={(id) => {
+                // A changed answer must be confirmed again before a form may use it.
+                setFilling(null)
+                send({ type: 'change', question_id: id }, { text: `${ui.edit}: ${ui[`label_${id}`]}` })
+              }}
+              confirm={confirm ? { label: confirm.label, busy, onClick: () => send(confirm.input, { text: confirm.label }) } : null}
+              locked={stage !== 'results'}
+              onFill={(form, facts) => {
+                markUsed()
+                setFilling({ form, facts })
+                setPanel('form')
+                setOnChat(true)
+              }}
+              formHost={setFormHost}
+              filling={filling !== null}
+              expanded={expanded}
+              onExpand={() => setExpanded(!expanded)}
+            />
+          </div>
+        </div>
+      </section>
+      {away && used.current && (
+        <button type="button" lang="en" onClick={() => section.current?.scrollIntoView()} className="fixed right-4 bottom-4 z-20 flex min-h-14 items-center gap-2 rounded-full bg-fill px-5 font-bold text-on-fill shadow-soft">
+          <Icon name="mic" /> Back to conversation
+        </button>
+      )}
     </>
   )
 }

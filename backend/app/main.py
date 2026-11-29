@@ -81,7 +81,7 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
 
     app.include_router(eligibility.router(schemes))
     lines = content.load_lines(content_dir, agent_dir)
-    app.include_router(content.router(lines))
+    app.include_router(content.router(lines, schemes, agent.scheme_order))
     speakable = Speakable(lines)
     # The questions and instructions the form-filling agent speaks are fixed text in the form maps.
     for form in registry.forms.values():

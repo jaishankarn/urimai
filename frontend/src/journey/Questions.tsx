@@ -12,6 +12,8 @@ type Props = {
   answer: string | undefined
   onAnswer: (value: string) => void
   onBack: () => void
+  /** Words typed into the number box: a question of the person's own, or an answer said in words. */
+  onText: (text: string) => void
   onReplay?: () => void
   log: Turn[]
   /** The question in the other language. */
@@ -22,7 +24,7 @@ type Props = {
 }
 
 /** One question at a time. Render with key={question.id} so typed input resets between questions. */
-export default function Questions({ ui, question, position, total, answer, onAnswer, onBack, onReplay, log, sub, subLang, mic }: Props) {
+export default function Questions({ ui, question, position, total, answer, onAnswer, onBack, onText, onReplay, log, sub, subLang, mic }: Props) {
   const [typed, setTyped] = useState(answer && answer !== 'unknown' ? answer : '')
   const [invalid, setInvalid] = useState(false)
   const range = { min: question.min ?? 0, max: question.max ?? 120 }
@@ -31,6 +33,12 @@ export default function Questions({ ui, question, position, total, answer, onAns
     event.preventDefault()
     if (question.type === 'select') {
       if (typed) onAnswer(typed)
+      return
+    }
+    // This is the only box on a number question, so words go to the conversation, as they would from the typing box.
+    if (/\p{L}/u.test(typed)) {
+      onText(typed.trim())
+      setTyped('')
       return
     }
     const number = Number(typed)
@@ -105,7 +113,7 @@ export default function Questions({ ui, question, position, total, answer, onAns
     <Chat log={log} subLang={subLang} at={question.id} replies={replies} mic={mic}>
       {total > 0 && <p className="text-muted">{ui.question_of.replace('{n}', String(position)).replace('{total}', String(total))}</p>}
       <Bot sub={sub} subLang={subLang}>
-        <h2 id="question" className="font-semibold">
+        <h2 id="question" className="text-xl leading-snug font-bold">
           {question.text}
         </h2>
       </Bot>

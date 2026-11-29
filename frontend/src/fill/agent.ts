@@ -183,8 +183,30 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     driver.clear()
   }
 
+  /**
+   * Waits while the person does something on the form: for their answer in the chat, or for the form to load a
+   * page because they pressed its button first. Start it before pointing at anything, so an early press is not
+   * missed. The returned wait is true when the form loaded a page.
+   */
+  function watchForm() {
+    const loaded = driver.nextLoad(signal).then(() => 'loaded' as const)
+    loaded.catch(() => {}) // closing the form ends the watch; there is not always a wait to hear about it
+    return async (prompt: Prompt): Promise<boolean> => {
+      const winner = await Promise.race([loaded, hooks.ask(prompt)])
+      live()
+      if (winner !== 'loaded') {
+        if (winner.kind === 'stop') throw new Stopped()
+        return false
+      }
+      hooks.release()
+      await driver.ready()
+      return true
+    }
+  }
+
   /** Several documents in a row: one prompt for all of them. The agent never attaches anything. */
-  async function attach(group: FillField[], retry: boolean) {
+  async function attach(group: FillField[], retry: boolean): Promise<boolean> {
+    const wait = watchForm()
     const found: { f: FillField; at: Found }[] = []
     for (const f of group) {
       const at = await driver.find(f)
@@ -192,46 +214,39 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
       if (!at) hooks.say(L('fill_not_found', { label: label(f) }))
       else if (!retry || driver.isEmpty(at)) found.push({ f, at })
     }
-    if (found.length === 0) return
+    if (found.length === 0) return false
     await driver.pointAll(found.map((x) => x.at))
     hooks.status(L('fill_waiting_you'))
-    const answer = await hooks.ask({ text: L('fill_attach_group', { labels: found.map((x) => label(x.f)).join('; ') }), speech: L('fill_attach_speech'), yours: true })
-    live()
-    if (answer.kind === 'stop') throw new Stopped()
+    const loaded = await wait({ text: L('fill_attach_group', { labels: found.map((x) => label(x.f)).join('; ') }), speech: L('fill_attach_speech'), yours: true })
     driver.clear()
+    return loaded
   }
 
-  async function yours(f: FillField, retry: boolean) {
+  async function yours(f: FillField, retry: boolean): Promise<boolean> {
+    const wait = watchForm()
     const found = await driver.find(f)
     live()
     if (!found) {
       hooks.say(L('fill_not_found', { label: f.say?.[lang] ?? label(f) }))
-      return
+      return false
     }
-    if (retry && !driver.isEmpty(found)) return
+    if (retry && !driver.isEmpty(found)) return false
     await driver.point(found, 'yours')
     driver.focus(found)
     hooks.status(L('fill_waiting_you'))
-    const answer = await hooks.ask({ text: f.say?.[lang] ?? label(f), yours: true })
-    live()
-    if (answer.kind === 'stop') throw new Stopped()
+    const loaded = await wait({ text: f.say?.[lang] ?? label(f), yours: true })
     driver.clear()
+    return loaded
   }
 
-  /** Points at the button and waits for the person to press it. Returns what the page did. */
-  async function advance(f: FillField, path: string): Promise<'moved' | 'problems'> {
+  /** Points at the button and waits for the person to press it, which loads a page. */
+  async function advance(f: FillField): Promise<boolean> {
+    const wait = watchForm()
     const found = await driver.find(f)
     live()
     if (found) await driver.point(found, 'yours')
     hooks.status(L('fill_waiting_you'))
-    const loaded = driver.nextLoad(signal)
-    const stopped = hooks.ask({ text: f.say?.[lang] ?? '', hold: true })
-    const winner = await Promise.race([loaded.then(() => 'loaded' as const), stopped.then(() => 'stop' as const)])
-    live()
-    if (winner === 'stop') throw new Stopped()
-    hooks.release()
-    await driver.ready()
-    return driver.path !== path ? 'moved' : 'problems'
+    return wait({ text: f.say?.[lang] ?? '', hold: true })
   }
 
   async function page(path: string) {
@@ -241,16 +256,20 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
       for (let i = 0; i < fields.length; i++) {
         const f = fields[i]
         live()
+        // The person may have moved the form on while the agent was busy.
+        if (driver.path !== path) return
+        let loaded = false
         if (f.mode === 'attach') {
           const group = [f]
           while (fields[i + 1]?.mode === 'attach') group.push(fields[++i])
-          await attach(group, retry)
+          loaded = await attach(group, retry)
         } else if (f.mode === 'fill') await fillOne(f, retry)
         else if (f.mode === 'check') await check(f)
-        else if (f.mode === 'user') await yours(f, retry)
-        else if (f.mode === 'next' || f.mode === 'submit') {
-          const outcome = await advance(f, path)
-          if (outcome === 'moved') return
+        else if (f.mode === 'user') loaded = await yours(f, retry)
+        else if (f.mode === 'next' || f.mode === 'submit') loaded = await advance(f)
+        if (loaded) {
+          if (driver.path !== path) return
+          // The same page again: it did not accept something.
           const problems = driver.pageProblems()
           for (const message of problems) hooks.say(L('fill_site_says', { message }))
           // Which boxes the page marked, so the ones the person gave can be asked again.

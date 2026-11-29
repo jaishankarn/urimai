@@ -14,12 +14,14 @@ type Props = {
   voice?: boolean
   /** The words in the empty typing box. */
   hint?: string
+  /** False when the step has its own box to type in, so that there are never two. */
+  typing?: boolean
   /** What the person said or typed. `spoken` is false for typing. */
   onSaid: (text: string, spoken: boolean) => void
 }
 
 /** Tap to speak, tap to stop. Typing always works too. Give it a new key for each step. */
-export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.type_instead, onSaid }: Props) {
+export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.type_instead, typing = true, onSaid }: Props) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'hearing'>('idle')
   const [problem, setProblem] = useState('')
   const [typed, setTyped] = useState('')
@@ -103,7 +105,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
           {ui[key]} · {otherUi[key]}
         </span>
       </button>}
-      <form onSubmit={send} className="flex w-full gap-2">
+      {typing && <form onSubmit={send} className="flex w-full gap-2">
         <input
           aria-label={hint}
           placeholder={hint}
@@ -121,7 +123,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
         >
           <Icon name="send" />
         </button>
-      </form>
+      </form>}
     </div>
   )
 }

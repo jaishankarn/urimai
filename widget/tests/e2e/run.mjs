@@ -235,7 +235,6 @@ async function viaWebsite(context, page, B, lang) {
   const ui = (await (await fetch(`${B}/api/content/${lang}`)).json()).ui
   await page.goto(`${B}/`)
   await page.click(`button:has-text("${lang === 'ta' ? 'தமிழ்' : 'English'}")`)
-  await page.click(`button:text-is("${ui.start}")`)
   await page.click('[data-quick="find"]')
   const confirm = page.locator('button:visible[data-quick="confirm"]')
   for (let i = 0; i < 40; i++) {
@@ -249,7 +248,8 @@ async function viaWebsite(context, page, B, lang) {
     }
   }
   await confirm.first().click()
-  // The primary button starts the website's own agent; the widget route is the second button, "open in a new tab".
+  // The card's button starts the website's own agent; the widget route, "open in a new tab", is in its details.
+  await page.click('article[data-scheme="destitute-widow-pension"] button[data-more]')
   const button = page.locator('[data-scheme="destitute-widow-pension"] button[data-tab]')
   await button.waitFor({ timeout: 10000 })
   const [tab] = await Promise.all([context.waitForEvent('page'), button.click()])

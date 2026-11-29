@@ -24,7 +24,9 @@ const fail = (msg) => { throw new Fail(msg) }
 const png = path.join(fs.mkdtempSync('/tmp/urimai-e2e-'), 'doc.png')
 fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'))
 
-async function scenario(browser, base, lang) {
+// `early`: the person presses the form's button before telling Urimai they are done.
+// `badCan` ('after' or 'before' pressing Done): the first CAN is one the form rejects.
+async function scenario(browser, base, lang, { early = false, badCan = '' } = {}) {
   const t = lang === 'ta'
   const content = await (await fetch(`${base}/api/content/${lang}`)).json()
   const plan = await (await fetch(`${base}/api/forms/${FORM}/plan`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"facts":{}}' })).json()
@@ -47,15 +49,28 @@ async function scenario(browser, base, lang) {
 
   await page.goto(base, { waitUntil: 'networkidle' })
   if (t) await page.getByRole('button', { name: 'தமிழ்' }).click()
-  await page.getByRole('button', { name: content.ui.start ?? 'Start', exact: true }).click().catch(async () => page.getByRole('button', { name: /Start|தொடங்கு/ }).last().click())
+  // The conversation is on the page itself; there is no start screen.
   await page.waitForTimeout(800)
   await page.locator('button[data-quick]').first().click()
   const answers = { lives_in_tn: 'yes', district: 'madurai', area: 'village', age: '64', widowed: 'yes', husband_death_when: 'over_2_years', husband_age_at_death: '66', death_cause: 'natural', husband_main_earner: 'yes', husband_work: 'construction', husband_board_registered: 'yes', insurance_deduction: 'none', own_income: 'none', property_value: 'under_50000', adult_relative_at_home: 'no', bpl_card: 'yes' }
+  let askedOwn = false
   for (let i = 0; i < 25 && !(await page.locator('button[data-form]').count()); i++) {
     await page.waitForTimeout(600)
     const text = await lastBot(); const q = content.questions.find((x) => text.includes(x.text))
     if (!q) { const c = page.locator('button[data-quick=confirm]'); if (await c.count()) await c.first().click(); continue }
     const a = answers[q.id]
+    if (q.type === 'number') {
+      const boxes = await page.locator('[data-column=chat] input:visible').count()
+      if (boxes !== 1) fail(`a number question should have one typing box, not ${boxes}`)
+      if (!askedOwn && !t) {
+        askedOwn = true
+        await page.locator('[data-column=chat] input:visible').fill('What documents do I need for widow pension?')
+        await page.locator('[data-column=chat] input:visible').press('Enter')
+        await page.waitForTimeout(2000)
+        if (!(await page.locator('nav[aria-label="Workspace"] [data-rail=answer]').count())) fail('a question typed during a number question was not answered')
+        continue
+      }
+    }
     if (q.type === 'choice') await page.getByRole('button', { name: q.options.find((o) => o.value === a).label, exact: true }).first().click()
     else if (q.type === 'select') { await page.locator('select:visible').first().selectOption(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
     else { await page.locator('input:visible').first().fill(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
@@ -68,6 +83,25 @@ async function scenario(browser, base, lang) {
   if (await page.locator('iframe').count()) fail('the form opened before the person agreed')
   await page.locator('[data-fill=agree]').click()
   await page.waitForSelector('section[data-panel=form] iframe')
+  // The embedded form uses the website's colours, follows a change of colour, and is still marked as a demo.
+  await page.frameLocator('section[data-panel=form] iframe').locator('#btnSearchCan').waitFor()
+  const colours = () => page.evaluate(() => {
+    const doc = document.querySelector('section[data-panel=form] iframe').contentDocument
+    const probe = document.createElement('i'); probe.style.color = 'var(--color-fill)'; document.body.append(probe)
+    const site = getComputedStyle(probe).color; probe.remove()
+    return { site, button: getComputedStyle(doc.getElementById('btnSearchCan')).backgroundColor, banner: doc.querySelector('.demo-banner')?.innerText ?? '' }
+  })
+  await page.waitForTimeout(600)
+  const first = await colours()
+  if (first.button !== first.site) fail(`the form is not in the website's colours: button ${first.button}, website ${first.site}`)
+  if (!/DEMO/.test(first.banner)) fail('the form lost its demo banner')
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'plum' })
+  await page.waitForTimeout(400)
+  const changed = await colours()
+  if (changed.button !== changed.site || changed.site === first.site) fail(`the form did not follow a change of colour: button ${changed.button}, website ${changed.site}`)
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'leaf' })
+  // The form is inside a page that scrolls. Filling must move the form only, never the website around it.
+  const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
 
   const typed = { husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', death_cert_no: 'DC/2023/4521', income_self: '0', income_other: '0', property_value: '40000' }
   const chips = { account_type: 'Bank', destitute: 'Yes', bpl: 'Yes', house_owned: 'No', remarried: 'No', major_son: 'No', property_type: 'House' }
@@ -75,8 +109,25 @@ async function scenario(browser, base, lang) {
   let reference = ''
   let privateTyped = 0
   const mine = new Set() // private boxes the test (standing in for the person) has filled itself
+  let rejected = false
+  const allBot = async () => (await page.locator('section[aria-label] div.self-start').allInnerTexts()).join('\n')
+  // The person presses a form button without pressing Done: the chat must move on by itself.
+  const pressEarly = async (button, stale) => {
+    await frameOf().click(button)
+    await page.waitForTimeout(3000)
+    if ((await lastBot()) === stale) fail(`pressed ${button} before Done, and the chat still shows: ${stale.slice(0, 80)}`)
+  }
+  const expectRelayed = async () => {
+    for (let i = 0; i < 12; i++) {
+      if (/Enter a valid Citizen Access Number/.test(await allBot())) return
+      await page.waitForTimeout(500)
+    }
+    fail(`the form rejected the CAN, but the chat never said why; last message: ${(await lastBot()).slice(0, 80)}`)
+  }
   for (let step = 0; step < 160 && !reference; step++) {
     await page.waitForTimeout(600)
+    const nowAt = await page.evaluate(() => Math.round(scrollY))
+    if (Math.abs(nowAt - pageAt) > 8) fail(`the website scrolled while the form was being filled: from ${pageAt} to ${nowAt}`)
     const text = await lastBot(); const f = frameOf()
     const ack = /DEMO\/REV202\/\d{4}\/\d+/.exec(text)
     if (ack) { reference = ack[0]; break }
@@ -84,6 +135,25 @@ async function scenario(browser, base, lang) {
     if (await done.count() && await done.first().isVisible()) {
       // Before the person acts, the private boxes must still be empty: the agent never typed in them.
       for (const sel of PRIVATE) if (!mine.has(sel) && await f.locator(sel).count() && ((await f.locator(sel).evaluate((e) => e.value || e.files?.length || 0)))) privateTyped++
+      if (/CAN/.test(text) && badCan && !rejected) {
+        rejected = true
+        await f.fill('#CanNumber', '123'); mine.add('#CanNumber')
+        if (badCan === 'before') await f.click('#btnSearchCan')
+        else {
+          await done.first().click()
+          await f.waitForSelector('.urimai-yours#btnSearchCan')
+          await f.click('#btnSearchCan')
+        }
+        await expectRelayed()
+        continue
+      }
+      if (early && /CAN/.test(text)) { await f.fill('#CanNumber', '1234567890'); mine.add('#CanNumber'); await pressEarly('#btnSearchCan', text); continue }
+      if (early && await f.locator('#Photo').count()) {
+        for (const id of [...files, 'AadhaarCard', 'AadhaarConsent']) await f.setInputFiles('#' + id, png)
+        mine.add('#AadhaarCard').add('#AadhaarConsent')
+        await pressEarly('#btnSaveNextDocs', text)
+        continue
+      }
       if (/CAN/.test(text)) { await f.fill('#CanNumber', '1234567890'); mine.add('#CanNumber') }
       else if (/IFSC/.test(text)) { await f.fill('#IfscCode', 'SBIN0001234'); mine.add('#IfscCode') }
       else if (text === plan.fields.find((x) => x.key === 'account_no').say[lang]) { await f.fill('#AccountNo', '123456789012'); mine.add('#AccountNo') }
@@ -118,8 +188,15 @@ async function main() {
     for (let i = 0; i < 150; i++) { try { if ((await fetch(`${base}/api/health`)).ok) break } catch {} await new Promise((r) => setTimeout(r, 100)) }
     const browser = await chromium.launch()
     let failed = 0
-    for (const [n, lang, name] of [[1, 'en', 'English'], [2, 'ta', 'Tamil']]) {
-      try { console.log(`✓ ${n}. Website → agent fills the REV-202 form · ${name} · no key — ${await scenario(browser, base, lang)}`) } catch (e) { failed++; console.log(`✗ ${n}. ${name}\n    ${e.message}`) }
+    const runs = [
+      ['en', 'English', {}],
+      ['ta', 'Tamil', {}],
+      ['en', 'English, form buttons pressed before Done', { early: true }],
+      ['en', 'English, rejected CAN after Done', { badCan: 'after' }],
+      ['en', 'English, rejected CAN before Done', { badCan: 'before' }],
+    ]
+    for (const [i, [lang, name, options]] of runs.entries()) {
+      try { console.log(`✓ ${i + 1}. Website → agent fills the REV-202 form · ${name} · no key — ${await scenario(browser, base, lang, options)}`) } catch (e) { failed++; console.log(`✗ ${i + 1}. ${name}\n    ${e.message}`) }
     }
     await browser.close()
     return failed

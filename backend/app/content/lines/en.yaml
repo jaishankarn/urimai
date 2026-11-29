@@ -46,9 +46,9 @@ ui:
   documents_button: See the documents
   fill_button: Fill the application with Urimai
   fill_demo_note: This opens our practice portal (demo). Nothing is sent to any government department.
-  fill_note: "Urimai opens the real application form beside this chat and fills it in with your confirmed details, one box at a time. You type your CAN, account number and IFSC, attach the documents, and press Save & Next and Make Payment yourself."
+  fill_note: "Urimai opens our practice application form beside this chat and fills it in with your confirmed details, one box at a time. You type your CAN, account number and IFSC, attach the documents, and press Save & Next and Make Payment yourself."
   fill_tab_button: "Open it in a new tab with the voice helper"
-  fill_consent: "I can open the real application form here and fill it in for you, using the details you confirmed. I will ask for anything that is missing. I will not type your Aadhaar number or the captcha, upload documents, or submit anything: those are yours. Shall I start?"
+  fill_consent: "I can open our practice application form here and fill it in for you, using the details you confirmed. I will ask for anything that is missing. I will not type your Aadhaar number or the captcha, upload documents, or submit anything: those are yours. Shall I start?"
   fill_consent_yes: "Yes, fill it with me"
   fill_consent_no: "Not now"
   fill_opening: "Opening the application form…"
