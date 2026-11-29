@@ -140,6 +140,23 @@ ui:
   mode_auto: 'Auto'
   mode_light: 'Light'
   mode_dark: 'Dark'
+  chat_button: "Ask Urimai"
+  check_button: "Check what I can get"
+  chat_hello: "Ask me about widow, old age and disability pensions, family benefit, welfare board death benefits, or PMJJBY and PMSBY insurance."
+  chat_greeting: "Vanakkam. I am Urimai. Ask me about government benefits, for example: What are the benefits?"
+  chat_benefits: "Here are the {count} benefits I have checked rules for. This is not every government benefit."
+  chat_schemes: "This is what my checked records say."
+  chat_passages: "I found this in official documents. It is the document's own text, so it may be old or in English."
+  chat_followup_unknown: "Which benefit do you mean? For example: widow pension, old age pension or PMJJBY."
+  chat_outside: "I don't have that in my official documents. I can help with widow, old age and disability pensions, family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance."
+  chat_unavailable: "Search is not available right now. You can still check what you may get."
+  chat_input: "Ask a question"
+  chat_searching: "Searching…"
+  chat_memory: "Your messages are not saved."
+  who_can: "Who can get it"
+  show_details: "Show details"
+  read_more: "Read more"
+
 questions:
 - id: lives_in_tn
   type: choice

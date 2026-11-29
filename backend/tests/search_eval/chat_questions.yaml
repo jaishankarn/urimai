@@ -1,0 +1,35 @@
+# Held-out questions for the chat, written before the example questions in content/chat/topics.yaml.
+# Never copy one of these into topics.yaml (a test checks). `expect` lists the acceptable topics, or "outside".
+- {q: "what are the benefits", expect: [list]}
+- {q: "tell me all benefits", expect: [list]}
+- {q: "which schemes do you have", expect: [list]}
+- {q: "what can I get", expect: [list]}
+- {q: "list the government schemes", expect: [list]}
+- {q: "எனக்கு என்ன உதவி கிடைக்கும்?", expect: [list]}
+
+- {q: "my husband died, can I get a pension?", expect: [widow-pension, after-death]}
+- {q: "how much is the widow pension", expect: [widow-pension]}
+- {q: "what documents do I need for destitute widow pension", expect: [widow-pension]}
+- {q: "விதவை ஓய்வூதியம் எவ்வளவு?", expect: [widow-pension]}
+- {q: "en kanavar irandhutaaru, pension kidaikuma?", expect: [widow-pension, after-death]}
+- {q: "construction worker died naturally how much money", expect: [construction-board]}
+- {q: "old age pension age limit", expect: [old-age]}
+- {q: "what is PMJJBY", expect: [life-insurance]}
+- {q: "accident insurance for 20 rupees", expect: [accident-insurance]}
+- {q: "what is national family benefit", expect: [family-benefit]}
+- {q: "disability pension amount", expect: [disability-pension]}
+- {q: "how do I apply at e-Sevai", expect: [e-sevai]}
+
+- {q: "what is the weather today", expect: [outside]}
+- {q: "who won the cricket match", expect: [outside]}
+- {q: "how to cook biryani", expect: [outside]}
+- {q: "tell me a joke", expect: [outside]}
+- {q: "what is the price of gold", expect: [outside]}
+- {q: "book a train ticket to Chennai", expect: [outside]}
+- {q: "how do I get a passport", expect: [outside]}
+- {q: "education loan for my son", expect: [outside]}
+- {q: "PM Kisan farmer money", expect: [outside]}
+- {q: "ration card correction", expect: [outside]}
+- {q: "asdkjh qwe", expect: [outside]}
+- {q: "இன்று வானிலை எப்படி?", expect: [outside]}
+- {q: "who is the chief minister", expect: [outside]}

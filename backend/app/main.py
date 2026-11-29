@@ -5,10 +5,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api import content, conversation, eligibility, forms, voice, widget
+from app.api import chat, content, conversation, eligibility, forms, voice, widget
 from app.brain.speakable import Speakable
+from app.chat.answer import Matcher, load_topics
 from app.forms.loader import load_forms
 from app.handoff.store import Store
+from app.knowledge_search.embedder import Embedder
 from app.knowledge_search.monitor import DatabaseMonitor
 from app.portal.routes import router as portal_router
 from app.portal.routes import static_files as portal_static
@@ -21,6 +23,9 @@ from app.voice.widget_sarvam import SarvamVoice
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 WIDGET_DIR = Path(__file__).resolve().parent.parent / "widget_dist"
 CONTENT_DIR = Path(__file__).resolve().parent / "content"
+# The Docker build puts the model here. For local development: python scripts/fetch_model.py model
+MODEL_DIR = Path(os.environ.get("MODEL_DIR") or Path(__file__).resolve().parent.parent / "model")
+LOAD_MODEL = object()  # "load it from MODEL_DIR"; tests pass their own embedder, or None for no search
 
 
 class WidgetFiles(StaticFiles):
@@ -34,11 +39,14 @@ class WidgetFiles(StaticFiles):
 
 def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, widget_dir: Path = WIDGET_DIR,
                widget_voice: Voice | None = None, store: Store | None = None,
-               portal_test_hooks: bool = False) -> FastAPI:
+               portal_test_hooks: bool = False, embedder=LOAD_MODEL) -> FastAPI:
     schemes = load_schemes(content_dir)
+    if embedder is LOAD_MODEL:
+        embedder = Embedder.load(MODEL_DIR)
     registry = load_forms(content_dir, {s.id for s in schemes})
     database = DatabaseMonitor(os.environ.get("DATABASE_URL"), content_dir / "search",
-                               [s.model_dump(mode="json") for s in schemes])
+                               [s.model_dump(mode="json") for s in schemes],
+                               (lambda texts: embedder.encode(texts, "passage: ")) if embedder else None)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -60,7 +68,7 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     def health():
         # Always 200: the app works without the database or a key, and says what is ready.
         return {"status": "ok", "sarvam_configured": configured_key() is not None, "database": database.ready,
-                "semantic_search": False, "data_version": database.data_version if database.ready else None,
+                "semantic_search": embedder is not None, "data_version": database.data_version if database.ready else None,
                 "ai": ai_provider()}
 
     app.include_router(eligibility.router(schemes))
@@ -69,6 +77,8 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     speakable = Speakable(lines)
     app.include_router(voice.router(lines, speakable))
     app.include_router(conversation.router(schemes, lines, speakable))
+    matcher = Matcher(load_topics(content_dir), embedder) if embedder else None
+    app.include_router(chat.router(schemes, lines, speakable, database, matcher))
 
     # Voice form widget, its handoff, and the practice portal.
     store = store or Store()
