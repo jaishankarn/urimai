@@ -24,6 +24,7 @@ class Phrases(Strict):
     all: list[str]
     dont_know: list[str]
     about_me: list[str]
+    asking: list[str]
 
 
 class Agent(Strict):

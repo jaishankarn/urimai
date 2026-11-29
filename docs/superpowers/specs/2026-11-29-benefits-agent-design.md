@@ -173,4 +173,3 @@ Request and response shapes, file layout in the backend and frontend, which line
 - The progress bar went: the number of questions changes with what is being checked.
 - `/api/chat` and `/api/eligibility` stay. The screen no longer calls them, but their tests cover the shared search and rules. `/api/conversation/*`, including a paid route, is removed.
 - Stages 3 and 4 were built together, as the opening story needs the AI path.
-

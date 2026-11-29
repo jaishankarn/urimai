@@ -248,6 +248,8 @@ class Conversation:
         if answers.command(text, self.t.understand) == "stop":
             return self.stop()
         found = self.meaning(text)
+        if state.stage == "confirm":
+            return self.said_at_confirm(text, found)
         noted = False
         if self.ai and self.worth_asking_ai(text, found):
             helped = interpret.interpret(self.ai, text, self.t.agent, [x.id for x in self.t.schemes])
@@ -258,6 +260,17 @@ class Conversation:
         if noted and not found:  # a story with no request: offer to look
             self.turn.quick = [q for q in self.turn.quick if q.input.type != "find"]
             self.turn.quick.insert(0, Quick(label=self.ui["agent_find"], input=Input(type="find")))
+
+    def said_at_confirm(self, text: str, found: Meaning | None) -> None:
+        """Waiting for the person to confirm. A question is answered; anything else is most likely a correction,
+        which is made with Change. The confirm button stays either way."""
+        if found or self.is_asking(text):
+            self.request(text, found, pending=True)
+        else:
+            self.line("agent_change_hint")
+        if self.state.stage == "confirm" and not any(q.input.type == "confirm" for q in self.turn.quick):
+            self.turn.quick = []
+            self.offer("agent_confirm_button", "confirm")
 
     def worth_asking_ai(self, text: str, found: Meaning | None) -> bool:
         """Only when the rules cannot tell what was meant, or the message tells something about the person."""
@@ -289,11 +302,17 @@ class Conversation:
         return noted
 
     def agreed(self, text: str) -> bool | None:
-        """A bare yes or no."""
-        found = self.t.understand(FieldInfo(key="agree"), "confirm", text)
-        if found.intent == "yes":
+        """A bare yes or no, as the whole reply. "Yes, but my age is wrong" is not a yes."""
+        if tidy(text) == tidy(self.ui["agent_confirm_button"]):
             return True
-        return False if found.intent == "no" and not found.value else None
+        found = self.t.understand(FieldInfo(key="agree"), "done", text)  # reads only a whole-reply command
+        return True if found.intent == "done" else False if found.intent == "no" else None
+
+    def is_asking(self, text: str) -> bool:
+        """The person is asking something, with or without a question mark."""
+        said = tidy(text)
+        return text.rstrip().endswith(("?", "？")) or any(
+            said == tidy(w) or said.startswith(tidy(w) + " ") for w in self.t.agent.phrases.asking)
 
     def reply_to_question(self, text: str) -> None:
         pending = self.state.asking
@@ -304,7 +323,7 @@ class Conversation:
             return self.stop()
         if word == "back":
             return self.back()
-        asks = text.rstrip().endswith(("?", "？"))
+        asks = self.is_asking(text)
         found = self.meaning(text)
         if not asks and found is None:
             other = next(q for q in self.other.questions if q.id == pending)

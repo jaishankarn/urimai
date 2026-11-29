@@ -81,6 +81,39 @@ def test_the_users_example_asks_the_family_benefit_questions(person):
     assert "approved" not in person.text.lower() and "best" not in person.text.lower()
 
 
+@pytest.mark.parametrize("reply", ["yes but my age is 59", "yes, his age was 55 actually", "ok wait", "sure, but one is wrong",
+                                   "correct me, the card is wrong", "ஆமாம் ஆனால் வயது தவறு"])
+def test_a_yes_with_more_said_after_it_does_not_confirm(person, reply):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say(reply)
+    assert person.turn["results"] is None and person.state["stage"] == "confirm"
+
+
+@pytest.mark.parametrize("message", ["yes but my age is 59", "one of these is wrong", "what is the old age pension?",
+                                     "tell me about the disability pension"])
+def test_the_confirm_button_stays_after_anything_else_is_said(person, message):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say(message)
+    assert [q["input"]["type"] for q in person.turn["quick"]] == ["confirm"], person.turn["quick"]
+
+
+def test_a_correction_at_confirm_says_how_to_change_it(person):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say("yes but his age was 61")
+    assert "Tap Change" in person.text and "not available" not in person.text
+
+
+@pytest.mark.parametrize("reply", ["yes", "Yes.", "ஆமாம்", "sari", "Yes, show my result", "that is right"])
+def test_a_plain_yes_confirms(person, reply):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say(reply)
+    assert person.turn["results"] is not None
+
+
 def test_typed_answers_are_read_back(person):
     person.say("check my eligibility for family benefit")
     for reply in ["yes he passed away", "he was 54", "yes he was", "yes we have a card"]:
@@ -120,6 +153,17 @@ def test_a_side_question_is_answered_and_the_question_stays(person):
     assert person.state["asking"] == "widowed" and person.state["facts"]["widowed"] is None
     assert person.turn["reply"]["results"][0]["scheme_id"] == "national-old-age-pension"
     assert "husband" in person.turn["messages"][-1]["text"].lower()
+
+
+@pytest.mark.parametrize("message", ["tell me about the construction worker benefit", "what is the driver board benefit",
+                                     "show me the construction benefit", "I want to know about the accident insurance",
+                                     "can you explain the driver benefit", "how much does a construction worker's family get"])
+def test_asking_about_something_without_a_question_mark_is_not_an_answer(person, message):
+    person.send("check", schemes=["construction-board-death"])
+    while person.state["asking"] != "husband_work":
+        person.tap(str(DEMO_FACTS[person.state["asking"]]))
+    person.say(message)
+    assert person.state["facts"]["husband_work"] is None and person.state["asking"] == "husband_work", message
 
 
 def test_switching_scheme_keeps_the_answers(person):
