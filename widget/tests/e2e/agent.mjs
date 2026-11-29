@@ -53,11 +53,24 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   await page.waitForTimeout(800)
   await page.locator('button[data-quick]').first().click()
   const answers = { lives_in_tn: 'yes', district: 'madurai', area: 'village', age: '64', widowed: 'yes', husband_death_when: 'over_2_years', husband_age_at_death: '66', death_cause: 'natural', husband_main_earner: 'yes', husband_work: 'construction', husband_board_registered: 'yes', insurance_deduction: 'none', own_income: 'none', property_value: 'under_50000', adult_relative_at_home: 'no', bpl_card: 'yes' }
+  let askedOwn = false
   for (let i = 0; i < 25 && !(await page.locator('button[data-form]').count()); i++) {
     await page.waitForTimeout(600)
     const text = await lastBot(); const q = content.questions.find((x) => text.includes(x.text))
     if (!q) { const c = page.locator('button[data-quick=confirm]'); if (await c.count()) await c.first().click(); continue }
     const a = answers[q.id]
+    if (q.type === 'number') {
+      const boxes = await page.locator('[data-column=chat] input:visible').count()
+      if (boxes !== 1) fail(`a number question should have one typing box, not ${boxes}`)
+      if (!askedOwn && !t) {
+        askedOwn = true
+        await page.locator('[data-column=chat] input:visible').fill('What documents do I need for widow pension?')
+        await page.locator('[data-column=chat] input:visible').press('Enter')
+        await page.waitForTimeout(2000)
+        if (!(await page.locator('nav[aria-label="Workspace"] [data-rail=answer]').count())) fail('a question typed during a number question was not answered')
+        continue
+      }
+    }
     if (q.type === 'choice') await page.getByRole('button', { name: q.options.find((o) => o.value === a).label, exact: true }).first().click()
     else if (q.type === 'select') { await page.locator('select:visible').first().selectOption(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
     else { await page.locator('input:visible').first().fill(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
@@ -70,6 +83,23 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   if (await page.locator('iframe').count()) fail('the form opened before the person agreed')
   await page.locator('[data-fill=agree]').click()
   await page.waitForSelector('section[data-panel=form] iframe')
+  // The embedded form uses the website's colours, follows a change of colour, and is still marked as a demo.
+  await page.frameLocator('section[data-panel=form] iframe').locator('#btnSearchCan').waitFor()
+  const colours = () => page.evaluate(() => {
+    const doc = document.querySelector('section[data-panel=form] iframe').contentDocument
+    const probe = document.createElement('i'); probe.style.color = 'var(--color-fill)'; document.body.append(probe)
+    const site = getComputedStyle(probe).color; probe.remove()
+    return { site, button: getComputedStyle(doc.getElementById('btnSearchCan')).backgroundColor, banner: doc.querySelector('.demo-banner')?.innerText ?? '' }
+  })
+  await page.waitForTimeout(600)
+  const first = await colours()
+  if (first.button !== first.site) fail(`the form is not in the website's colours: button ${first.button}, website ${first.site}`)
+  if (!/DEMO/.test(first.banner)) fail('the form lost its demo banner')
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'plum' })
+  await page.waitForTimeout(400)
+  const changed = await colours()
+  if (changed.button !== changed.site || changed.site === first.site) fail(`the form did not follow a change of colour: button ${changed.button}, website ${changed.site}`)
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'leaf' })
   // The form is inside a page that scrolls. Filling must move the form only, never the website around it.
   const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
 

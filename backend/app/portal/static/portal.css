@@ -29,3 +29,36 @@ body.frame { background: #fff; }
 
 h3.sec { font-size: 15px; color: #1f3b63; margin: 18px 0 6px; padding: 4px 8px; background: #e6ecf4; border-left: 4px solid #1f3b63; }
 input[readonly] { background: #f3f5f7; color: #333; }
+
+/* ---- Shown inside the Urimai website (the REV-202 practice form only) ----
+   The website passes its colours, text size and font as --u-* values; the fallbacks are its default look, so nothing
+   flashes before they arrive. Opened on its own, the portal keeps the plain look above, like any other site.
+   The demo banner stays red in every colour: it must never blend in. */
+body.themed { font-family: var(--u-font, system-ui, sans-serif); font-size: var(--u-text, 13.5px); line-height: 1.5; background: var(--u-page, #f7f9f3); color: var(--u-ink, #1c2610); }
+body.themed .demo-banner { background: #8f1d24; font-size: 1em; padding: 7px 12px; }
+body.themed .header { background: var(--u-tint, #eff6d2); color: var(--u-ink, #1c2610); border-bottom: 1px solid var(--u-line, #e4ecc4); padding: 10px 18px; }
+body.themed .header-title { font-size: 1.25em; }
+body.themed .header-sub { color: var(--u-muted, #535e40); opacity: 1; font-size: .95em; }
+body.themed .container { max-width: 880px; margin: 12px auto; background: var(--u-surface, #fff); border: 1px solid var(--u-line, #e4ecc4); border-radius: 16px; padding: 16px 20px; }
+body.themed h2 { font-size: 1.25em; color: var(--u-ink, #1c2610); border-bottom: 1px solid var(--u-line, #e4ecc4); padding-bottom: 10px; }
+body.themed h3.sec { font-size: 1.1em; color: var(--u-brand, #355e0b); background: var(--u-tint, #eff6d2); border-left: 0; border-radius: 10px; padding: 8px 12px; margin: 20px 0 4px; }
+body.themed table.form td, body.themed table.grid td, body.themed table.grid th { border: 0; border-bottom: 1px solid var(--u-line, #e4ecc4); padding: 10px 8px; vertical-align: middle; }
+body.themed td.lbl { background: transparent; font-weight: 600; }
+body.themed input[type=text], body.themed select { box-sizing: border-box; width: 100%; max-width: 360px; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--u-ink, #1c2610); background: var(--u-surface, #fff); border: 1.5px solid var(--u-edge, #bfd37c); border-radius: 12px; }
+body.themed input.short { max-width: 140px; }  /* wide enough for a whole date */
+body.themed input[readonly] { background: var(--u-page, #f7f9f3); color: var(--u-muted, #535e40); border-color: var(--u-line, #e4ecc4); }
+body.themed input:focus-visible, body.themed select:focus-visible, body.themed .btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+body.themed input[type=radio], body.themed input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; accent-color: var(--u-fill, #3f6f0e); }
+body.themed input[type=file] { font: inherit; color: var(--u-muted, #535e40); max-width: 100%; }
+body.themed input[type=file]::file-selector-button { min-height: 40px; margin-right: 10px; padding: 0 14px; font: inherit; font-weight: 600; color: var(--u-brand, #355e0b); background: var(--u-surface, #fff); border: 1px solid var(--u-edge, #bfd37c); border-radius: 10px; cursor: pointer; }
+body.themed .btn { min-height: 44px; padding: 10px 24px; font: inherit; font-weight: 700; color: var(--u-on-fill, #fff); background: var(--u-fill, #3f6f0e); border: 1px solid var(--u-fill-edge, #3f6f0e); border-radius: 12px; }
+body.themed .btn-light { color: var(--u-brand, #355e0b); background: var(--u-surface, #fff); border-color: var(--u-edge, #bfd37c); }
+body.themed .hint, body.themed .note { color: var(--u-muted, #535e40); font-size: .95em; }
+body.themed td .hint { display: block; margin-top: 6px; }
+body.themed .summary, body.themed .ack { border-radius: 12px; }
+/* Errors keep their own red, on their own pale ground, so they read in the dark colour too. */
+body.themed .summary { color: #7f0f1d; }
+body.themed .err { color: #b3261e; background: #fdecea; border-radius: 6px; padding: 2px 8px; }
+body.themed .ack { background: var(--u-tint, #eff6d2); border-color: var(--u-fill-edge, #3f6f0e); }
+body.themed .file-msg { color: var(--u-brand, #355e0b); }
+body.themed .footer { color: var(--u-muted, #535e40); }

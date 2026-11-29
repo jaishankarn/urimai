@@ -149,7 +149,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   const noted = visible.filter((q) => answers[q.id] !== undefined).length
 
   /** The voice choice, the consent for it, and the microphone with its typing box. Used by the questions and the form filling. */
-  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean) => void) {
+  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean) => void, typing = true) {
     return (
       <>
         {voiceReady && voice === 'off' && (
@@ -181,6 +181,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           busy={busy}
           voice={voiceReady && voice === 'on'}
           hint={hint}
+          typing={typing}
           onSaid={(text, spoken) => {
             markUsed()
             onSaid(text, spoken)
@@ -190,7 +191,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     )
   }
 
-  const mic = renderMic(question?.id ?? stage, question ? ui.type_instead : ui.chat_input, (text, spoken) => send({ type: 'message', text, spoken }, { text, spoken }))
+  const message = (text: string, spoken: boolean) => send({ type: 'message', text, spoken }, { text, spoken })
+  const mic = renderMic(question?.id ?? stage, question ? ui.type_instead : ui.chat_input, message, question?.type !== 'number')
 
   const quick = turn?.quick ?? []
   const replies = (style: string) =>
@@ -243,6 +245,10 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           answer={undefined}
           onAnswer={(value) => send({ type: 'answer', question_id: question.id, value }, { text: answerLabel(question, value, ui.dont_know) })}
           onBack={() => send({ type: 'back' }, { text: ui.back })}
+          onText={(text) => {
+            markUsed()
+            message(text, false)
+          }}
           onReplay={voiceReady && voice === 'on' ? () => say([question.text], lang) : undefined}
           log={log}
           sub={other.questions.find((q) => q.id === question.id)!.text}
