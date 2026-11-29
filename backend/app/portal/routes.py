@@ -31,6 +31,7 @@ PAGE1 = ["ApplicantName", "ApplicantNameTamil", "HusbandName", "Gender", "DateOf
          "Community", "MobileNo", "AadhaarNo", "District", "Taluk", "Village", "DoorNo", "Street", "Pincode"]
 PHOTO_TYPES = {"image/jpeg", "image/png"}
 DOC_TYPES = {"image/jpeg", "image/png", "application/pdf"}
+MAX_FILE = 5 * 1024 * 1024  # a phone photo of a document is often 2 to 4 MB
 
 
 class Sessions:
@@ -198,8 +199,8 @@ def router(test_hooks: bool = False) -> APIRouter:
             return redirect("/portal/pension/apply", data)
         form = await request.form()
         errors = {}
-        for name, types, limit, label in (("Photo", PHOTO_TYPES, 500_000, "a JPG or PNG photo up to 500 KB"),
-                                          ("DeathCertificate", DOC_TYPES, 1_000_000, "a PDF, JPG or PNG up to 1 MB")):
+        for name, types, limit, label in (("Photo", PHOTO_TYPES, MAX_FILE, "a JPG or PNG photo up to 5 MB"),
+                                          ("DeathCertificate", DOC_TYPES, MAX_FILE, "a PDF, JPG or PNG up to 5 MB")):
             upload = form.get(name)
             content = await upload.read() if hasattr(upload, "read") else b""
             if not content:

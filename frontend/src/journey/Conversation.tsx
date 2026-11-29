@@ -25,13 +25,15 @@ type Props = {
   /** Called once the person has done something, so a change of language no longer starts the talk again. */
   onUsed: () => void
   onRestart: () => void
+  /** Changes the page's language: used when the person speaks the other one, so the reply comes in theirs. */
+  onLang: (lang: Lang) => void
 }
 
 /** Replies that fit beside the microphone. A longer list stays in the conversation, so none of it is hidden. */
 const FEW = 3
 
 /** The product: the one conversation with the agent on the left; benefits, form, details or an answer on the right. */
-export default function Conversation({ ui, other, content, lang, voiceReady, schemes, who, onUsed, onRestart }: Props) {
+export default function Conversation({ ui, other, content, lang, voiceReady, schemes, who, onUsed, onRestart, onLang }: Props) {
   const otherLang = lang === 'en' ? 'ta' : 'en'
   const [log, setLog] = useState<Turn[]>([])
   const [turn, setTurn] = useState<AgentTurn | null>(null)
@@ -71,7 +73,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     setOnChat(!bringForward)
   }
 
-  async function send(input: AgentInput, mine?: { text: string; spoken?: boolean }) {
+  /** `speak` is the language to answer in: the page's, or the one the person just spoke while the page catches up. */
+  async function send(input: AgentInput, mine?: { text: string; spoken?: boolean }, speak: Lang = lang) {
     if (waiting.current) return
     waiting.current = true
     hush()
@@ -82,10 +85,11 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     const me: Turn[] = mine ? [{ from: 'me', ...mine }] : []
     try {
       // Agreeing to voice is also what lets typed words go to the speech and AI service.
-      const next = await agentTurn(lang, turn?.state ?? null, input, voice === 'on')
+      const next = await agentTurn(speak, turn?.state ?? null, input, voice === 'on')
       if (current !== run.current) return
       const lines: Turn[] = next.messages.map((m) => ({ from: 'urimai', text: m.text, sub: m.sub ?? undefined, badge: m.badge ?? undefined }))
-      const asking = next.state.stage === 'asking' ? content.questions.find((q) => q.id === next.state.asking) : undefined
+      const questions = speak === lang ? content.questions : other.questions
+      const asking = next.state.stage === 'asking' ? questions.find((q) => q.id === next.state.asking) : undefined
       pending.current = asking && lines.at(-1)?.text === asking.text ? lines.pop()! : asking ? before : null
       const keptWaiting = pending.current === before
       setLog((earlier) => [...earlier, ...(before && !keptWaiting ? [before] : []), ...me, ...lines])
@@ -103,7 +107,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
         setOnChat(true)
       }
       if (mine?.spoken) spoke.current = true
-      if (spoke.current) say(next.speech, lang)
+      if (spoke.current) say(next.speech, speak)
     } catch {
       if (current === run.current) setLog((earlier) => [...earlier, ...me, { from: 'urimai', text: ui.error_check }])
     } finally {
@@ -149,7 +153,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   const noted = visible.filter((q) => answers[q.id] !== undefined).length
 
   /** The voice choice, the consent for it, and the microphone with its typing box. Used by the questions and the form filling. */
-  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean) => void, typing = true) {
+  function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean, heard?: Lang) => void, typing = true) {
     return (
       <>
         {voiceReady && voice === 'off' && (
@@ -182,16 +186,20 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           voice={voiceReady && voice === 'on'}
           hint={hint}
           typing={typing}
-          onSaid={(text, spoken) => {
+          onSaid={(text, spoken, heard) => {
             markUsed()
-            onSaid(text, spoken)
+            // Spoken in the other language: the page follows the person. Not while a form is being filled, which
+            // goes on in the language it was started in.
+            const switched = Boolean(spoken && heard && heard !== lang && !filling)
+            if (switched && heard) onLang(heard)
+            onSaid(text, spoken, switched ? heard : lang)
           }}
         />
       </>
     )
   }
 
-  const message = (text: string, spoken: boolean) => send({ type: 'message', text, spoken }, { text, spoken })
+  const message = (text: string, spoken: boolean, heard?: Lang) => send({ type: 'message', text, spoken }, { text, spoken }, heard ?? lang)
   const mic = renderMic(question?.id ?? stage, question ? ui.type_instead : ui.chat_input, message, question?.type !== 'number')
 
   const quick = turn?.quick ?? []
@@ -290,7 +298,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
         </nav>
         <div className="product-grid">
           <div className={`panel flex flex-col ${talking ? 'talking' : ''}`} data-phone-hidden={!onChat} data-column="chat">
-            <header className="flex items-center gap-3 border-b border-line bg-tint px-4 py-2">
+            <header className="flex items-center gap-3 border-b border-divide bg-tint px-4 py-2">
               <Companion who={who} small={filling !== null} />
               <div className="min-w-0 flex-1 leading-snug">
                 <h2 className="text-lg font-bold">{ui.assistant_title}</h2>
@@ -302,7 +310,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
               </button>
             </header>
             {conversation()}
-            <p className="border-t border-line px-3 py-1 text-center text-muted [@media(max-height:860px)]:hidden">{ui.safety_note}</p>
+            <p className="border-t border-divide px-3 py-1 text-center text-muted [@media(max-height:860px)]:hidden">{ui.safety_note}</p>
           </div>
           <div className="panel" data-phone-hidden={onChat} data-column="workspace">
             <Workspace

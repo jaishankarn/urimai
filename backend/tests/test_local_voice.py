@@ -70,7 +70,7 @@ def bearer(plan):
 
 def test_the_journey_uses_only_local_servers(client, servers):
     heard = client.post("/api/voice/stt?lang=ta", content=AUDIO, headers={"Content-Type": "audio/webm;codecs=opus"})
-    assert heard.json() == {"text": "I am 58"}
+    assert heard.json() == {"text": "I am 58", "lang": "ta"}
     assert b'name="language"' in servers.requests[-1][2] and b"\r\nta\r\n" in servers.requests[-1][2]
     spoken = client.post("/api/voice/tts", json={"lang": "en", "text": "Tap to speak"})
     assert spoken.content == b"RIFFlocal" and spoken.headers["content-type"] == "audio/wav"
@@ -117,7 +117,7 @@ def test_silence_is_unclear_not_a_made_up_reply(client, servers):
     response = client.post("/api/widget/listen", headers=headers, files={"audio": ("a.webm", AUDIO, "audio/webm")})
     assert response.status_code == 422 and response.json() == {"error": "unclear"}
     journey = client.post("/api/voice/stt?lang=en", content=AUDIO, headers={"Content-Type": "audio/webm"})
-    assert journey.json() == {"text": ""}  # the website already says "I didn't catch that"
+    assert journey.json() == {"text": "", "lang": "en"}  # the website already says "I didn't catch that"
 
 
 def test_listening_asks_the_speech_server_to_skip_silence(client, servers):

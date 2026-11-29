@@ -15,12 +15,14 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.portal.data import DISTRICTS
-from app.portal.routes import HERE, TTL, Sessions, age_on, parse_dob
+from app.portal.routes import DOC_TYPES, HERE, MAX_FILE, PHOTO_TYPES, TTL, Sessions, age_on, parse_dob
 
 COOKIE = "demo_portal_rev202"
 BASE = "/portal/rev202"
 ACCOUNT_TYPES = ["Bank", "Post Office"]
-PROPERTY_TYPES = ["None", "House", "Agricultural land", "Other"]
+# Bands, not an exact figure: an elderly applicant rarely knows a valuation, and the band is what the rule looks at.
+PROPERTY_VALUES = {"below_50000": "Below ₹50,000 or none", "50000_to_100000": "₹50,000 to ₹1,00,000",
+                   "above_100000": "Above ₹1,00,000"}
 YES_NO = ["Yes", "No"]
 # What the CAN would hold. Made up for the demo: a real CAN fills sections 1 to 4 from the government's own records.
 DEMO_PROFILE = {
@@ -28,23 +30,31 @@ DEMO_PROFILE = {
     "DateOfBirth": "14/03/1962", "MaritalStatus": "Widow", "MobileNo": "9876543210", "District": "madurai",
     "Taluk": "Melur", "Village": "Melur Ward 2", "DoorNo": "12", "Street": "Gandhi Street", "Pincode": "625106",
 }
-PHOTO_TYPES = {"image/jpeg", "image/png"}
-DOC_TYPES = {"image/jpeg", "image/png", "application/pdf"}
-# id, label, limit in bytes. Limits as stated in the guides: photos 50 KB, documents 200 KB.
+# id, label. The practice portal keeps the list short and does not insist on any of them, so a demo can move on
+# without files at hand; the real service asks for more and allows far smaller files (see the form map). A file that
+# is attached must still be a PDF, JPG or PNG (a photo: JPG or PNG) of up to 5 MB.
 DOCUMENTS = [
-    ("Photo", "Applicant Photo (recent passport-sized)", 50_000),
-    ("AadhaarCard", "Aadhaar Card", 200_000),
-    ("AadhaarConsent", "Aadhaar Consent Form (downloadable from portal)", 200_000),
-    ("AddressProof", "Smart Card / Ration Card / Any Address Proof", 200_000),
-    ("DeathCertificate", "Husband Death Certificate (with registration number and date)", 200_000),
-    ("SelfDeclaration", "Self-Declaration of Applicant (downloadable from portal)", 200_000),
-    ("WidowCertificate", "Widow Certificate", 200_000),
-    ("IdProof", "Any Identity Proof (Voter ID, Passport, PAN, Driving License)", 200_000),
-    ("BankPassbook", "Bank Passbook", 200_000),
+    ("Photo", "Applicant Photo (recent passport-sized)"),
+    ("AadhaarCard", "Aadhaar Card"),
+    ("AddressProof", "Smart Card / Ration Card / Any Address Proof"),
+    ("DeathCertificate", "Husband Death Certificate"),
+    ("WidowCertificate", "Widow Certificate"),
+    ("BankPassbook", "Bank Passbook"),
 ]
-FIELDS = ["AccountType", "AccountNo", "IfscCode", "DestituteStatus", "BplStatus", "HouseOwned", "Remarried",
-          "MajorSonAtHome", "HusbandDeathDate", "DeathCertNo", "IncomeSelf", "IncomeOther", "PropertyType",
-          "PropertyValue"]
+FIELDS = ["AccountType", "DestituteStatus", "BplStatus", "Remarried", "MajorSonAtHome",
+          "HusbandDeathDate", "IncomeSelf", "IncomeOther", "PropertyValue"]
+# Only "was something given": the practice portal does not check formats, so a demo is not held up by them.
+REQUIRED = {
+    "AccountType": "Select where the pension is paid.",
+    "DestituteStatus": "Select destitute status.",
+    "BplStatus": "Select BPL status.",
+    "Remarried": "Select remarriage status.",
+    "MajorSonAtHome": "Select whether a son or grandson above 20 years lives with you.",
+    "HusbandDeathDate": "Select the date of the husband's death.",
+    "IncomeSelf": "Enter the applicant's monthly income in rupees (0 if none).",
+    "IncomeOther": "Enter the other family members' monthly income in rupees (0 if none).",
+    "PropertyValue": "Select the value of the family's property.",
+}
 
 
 def profile() -> dict[str, str]:
@@ -54,33 +64,8 @@ def profile() -> dict[str, str]:
     return p
 
 
-def check_application(v: dict[str, str], today: dt.date) -> dict[str, str]:
-    errors = {}
-    if v.get("AccountType") not in ACCOUNT_TYPES:
-        errors["AccountType"] = "Select the account type."
-    if not re.fullmatch(r"\d{9,18}", v.get("AccountNo", "")):
-        errors["AccountNo"] = "Enter a valid account number (9 to 18 digits)."
-    if not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", v.get("IfscCode", "").upper()):
-        errors["IfscCode"] = "Enter a valid IFSC code (for example SBIN0001234)."
-    for name, text in (("DestituteStatus", "destitute status"), ("BplStatus", "BPL status"),
-                       ("HouseOwned", "house ownership"), ("Remarried", "remarriage status"),
-                       ("MajorSonAtHome", "whether a son or grandson above 20 years lives with you")):
-        if v.get(name) not in YES_NO:
-            errors[name] = f"Select {text}."
-    dod = parse_dob(v.get("HusbandDeathDate", ""))
-    if dod is None or dod > today:
-        errors["HusbandDeathDate"] = "Select a valid date of the husband's death."
-    if not re.fullmatch(r"[A-Za-z0-9/\-]{3,30}", v.get("DeathCertNo", "")):
-        errors["DeathCertNo"] = "Enter the death certificate registration number."
-    if not re.fullmatch(r"\d{1,7}", v.get("IncomeSelf", "")):
-        errors["IncomeSelf"] = "Enter the applicant's monthly income in rupees (0 if none)."
-    if not re.fullmatch(r"\d{1,7}", v.get("IncomeOther", "")):
-        errors["IncomeOther"] = "Enter the other family members' monthly income in rupees (0 if none)."
-    if v.get("PropertyType") not in PROPERTY_TYPES:
-        errors["PropertyType"] = "Select the property type."
-    if not re.fullmatch(r"\d{1,9}", v.get("PropertyValue", "")):
-        errors["PropertyValue"] = "Enter the estimated property value in rupees (0 if none)."
-    return errors
+def check_application(v: dict[str, str]) -> dict[str, str]:
+    return {name: message for name, message in REQUIRED.items() if not v.get(name)}
 
 
 def router() -> APIRouter:
@@ -127,7 +112,7 @@ def router() -> APIRouter:
         if not data["can"]:
             return redirect(BASE + "/can", data)
         return page(request, "rev202_apply.html", data, p=profile(), v=data["app"], errors={}, can=data["can"],
-                    account_types=ACCOUNT_TYPES, property_types=PROPERTY_TYPES, yes_no=YES_NO)
+                    account_types=ACCOUNT_TYPES, property_values=PROPERTY_VALUES, yes_no=YES_NO)
 
     @api.post(BASE + "/apply", include_in_schema=False)
     async def apply_post(request: Request):
@@ -136,13 +121,12 @@ def router() -> APIRouter:
             return redirect(BASE + "/can", data)
         form = await request.form()
         values = {k: str(form.get(k, "")).strip() for k in FIELDS}
-        errors = check_application(values, dt.date.today())
+        errors = check_application(values)
         if errors:
-            values["AccountNo"] = ""  # never sent back to the browser
             data["app"] = values
             return page(request, "rev202_apply.html", data, p=profile(), v=values, errors=errors, can=data["can"],
-                        account_types=ACCOUNT_TYPES, property_types=PROPERTY_TYPES, yes_no=YES_NO)
-        data["app"] = {**values, "AccountNo": "", "IfscCode": ""}
+                        account_types=ACCOUNT_TYPES, property_values=PROPERTY_VALUES, yes_no=YES_NO)
+        data["app"] = values
         data["applied"] = True
         return redirect(BASE + "/documents", data)
 
@@ -160,15 +144,14 @@ def router() -> APIRouter:
             return redirect(BASE + "/apply", data)
         form = await request.form()
         errors = {}
-        for name, label, limit in DOCUMENTS:
+        for name, label in DOCUMENTS:  # attachments are read, checked and dropped: the practice portal keeps no files
             upload = form.get(name)
             content = await upload.read() if hasattr(upload, "read") else b""
-            types = PHOTO_TYPES if name == "Photo" else DOC_TYPES
-            kb = limit // 1000
             if not content:
-                errors[name] = f"Attach {label}."
-            elif upload.content_type not in types or len(content) > limit:
-                errors[name] = f"Wrong file for {label}. Use {'JPG or PNG' if name == 'Photo' else 'PDF, JPG or PNG'} up to {kb} KB."
+                continue
+            kinds = "JPG or PNG" if name == "Photo" else "PDF, JPG or PNG"
+            if upload.content_type not in (PHOTO_TYPES if name == "Photo" else DOC_TYPES) or len(content) > MAX_FILE:
+                errors[name] = f"Wrong file for {label}. Use {kinds} up to 5 MB."
         if errors:
             return page(request, "rev202_documents.html", data, documents=DOCUMENTS, errors=errors)
         data["docs"] = True

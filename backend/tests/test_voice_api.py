@@ -42,8 +42,29 @@ def stt(client, body=b"x" * 100, kind="audio/webm;codecs=opus", lang="ta"):
 
 
 def test_speech_to_text_accepts_browser_audio(fake, client):
-    assert stt(client).json() == {"text": "I am 58"}
+    assert stt(client).json() == {"text": "I am 58", "lang": "ta"}
     assert fake.calls == [("stt", "audio/webm", "ta", 100)]
+
+
+def test_tamil_spoken_on_an_english_page_is_reported_as_tamil(fake, client):
+    # The reply then comes, and is read aloud, in Tamil.
+    fake.transcribe_detect = lambda audio, kind: ("எனக்கு 58 வயது", "ta-IN")
+    assert stt(client, lang="en").json() == {"text": "எனக்கு 58 வயது", "lang": "ta"}
+    fake.transcribe_detect = lambda audio, kind: ("I am 58", "en-IN")
+    assert stt(client, lang="en").json() == {"text": "I am 58", "lang": "en"}
+
+
+def test_a_tamil_page_is_never_switched_by_detection(fake, client):
+    # Tamil with English words in it stays Tamil; the language is named, not detected.
+    fake.transcribe_detect = lambda audio, kind: pytest.fail("detection must not run on a Tamil page")
+    assert stt(client, lang="ta").json()["lang"] == "ta"
+
+
+def test_when_detection_fails_the_page_language_is_used(fake, client):
+    def broken(audio, kind):
+        raise RuntimeError("no detection")
+    fake.transcribe_detect = broken
+    assert stt(client, lang="en").json() == {"text": "I am 58", "lang": "en"}
 
 
 @pytest.mark.parametrize("kwargs, status", [
