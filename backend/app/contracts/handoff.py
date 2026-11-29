@@ -15,6 +15,7 @@ class FormSummary(Strict):
     title: Text
     start_url: str
     demo: bool
+    agent: bool = False  # the website's agent fills this form beside the conversation
 
 
 class HandoffRequest(Strict):

@@ -51,7 +51,7 @@ export type Reply = {
   about: string | null
 }
 
-export type FormSummary = { form_id: string; title: Text; start_url: string; demo: boolean }
+export type FormSummary = { form_id: string; title: Text; start_url: string; demo: boolean; agent: boolean }
 
 export const getForms = (schemeId: string) => json<FormSummary[]>(`/api/forms?scheme_id=${encodeURIComponent(schemeId)}`)
 

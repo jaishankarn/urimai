@@ -11,7 +11,7 @@
 <script src="/portal/static/vendor/jquery-ui.min.js"></script>
 <script src="/portal/static/vendor/select2.min.js"></script>
 {# The one line a department adds to its form pages (left out when the page is shown inside Urimai's own agent): #}
-{% if not embed %}<script src="/widget/v1/widget.js" data-site-key="urimai-practice" defer></script>{% endif %}
+{% if not embed and widget is not false %}<script src="/widget/v1/widget.js" data-site-key="urimai-practice" defer></script>{% endif %}
 </head>
 <body>
 <div class="demo-banner" role="note">DEMO – not a government site. Practice portal for the Urimai prototype. Do not enter real Aadhaar numbers.</div>

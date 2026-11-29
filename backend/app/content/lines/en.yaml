@@ -46,7 +46,7 @@ ui:
   documents_button: See the documents
   fill_button: Fill the application with Urimai
   fill_demo_note: This opens our practice portal (demo). Nothing is sent to any government department.
-  fill_note: "Urimai opens the real application form beside this chat and fills it in with your confirmed details, one box at a time. You type Aadhaar and the captcha, upload documents and press Save & Next and Submit yourself."
+  fill_note: "Urimai opens the real application form beside this chat and fills it in with your confirmed details, one box at a time. You type your CAN, account number and IFSC, attach the documents, and press Save & Next and Make Payment yourself."
   fill_tab_button: "Open it in a new tab with the voice helper"
   fill_consent: "I can open the real application form here and fill it in for you, using the details you confirmed. I will ask for anything that is missing. I will not type your Aadhaar number or the captcha, upload documents, or submit anything: those are yours. Shall I start?"
   fill_consent_yes: "Yes, fill it with me"
@@ -62,7 +62,8 @@ ui:
   fill_badge: "Filled"
   fill_known: "From your confirmed details: {label} is {value}."
   fill_filled: "{label}: {value}"
-  fill_age_differs: "The form shows age {form}, but you told me {told}. I have not changed either. Please check the date of birth."
+  fill_differs: "The form shows “{form}” for {label}, but your confirmed details say “{told}”. I have not changed either. Please check."
+  fill_attach_group: "Please attach these in the highlighted boxes yourself: {labels}. I will not see them. Press Done when all are attached."
   fill_site_says: "The form says: {message}"
   fill_not_found: "I could not find “{label}” on the form. Please fill it in yourself."
   fill_no_option: "The form has no option “{value}” for {label}. Please choose it yourself."
@@ -72,7 +73,7 @@ ui:
   fill_done: "Done"
   fill_skipped: "Skipped: {label}. It is still empty in the form."
   fill_stopped: "I have stopped. The form is still open and you can finish it yourself."
-  fill_page_two: "That page is saved. Now the documents page."
+  fill_next_page: "That page is done. Here is the next one."
   fill_blank_at_end: "Still empty: {labels}."
   fill_all_done: "The form was submitted. The practice portal gave this acknowledgement number: {ref}. Urimai did not submit it for you, and this is not a government status."
   fill_fix_then_done: "Please correct it in the form, then tell me when you are done."

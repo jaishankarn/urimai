@@ -44,7 +44,7 @@ def router(registry: FormRegistry, store: Store) -> APIRouter:
 
     @api.get("/api/forms")
     def forms(scheme_id: str) -> list[FormSummary]:
-        return [FormSummary(form_id=f.id, title=f.title, start_url=f.site.start_url, demo=f.demo)
+        return [FormSummary(form_id=f.id, title=f.title, start_url=f.site.start_url, demo=f.demo, agent=f.agent)
                 for f in registry.for_scheme(scheme_id)]
 
     # POST so the confirmed details never appear in an address or log. Same origin only.

@@ -15,6 +15,7 @@ from app.forms.loader import load_forms
 from app.handoff.store import Store
 from app.knowledge_search.embedder import Embedder
 from app.knowledge_search.monitor import DatabaseMonitor
+from app.portal.rev202 import router as rev202_router
 from app.portal.routes import router as portal_router
 from app.portal.routes import static_files as portal_static
 from app.scheme_library.loader import load_schemes
@@ -124,6 +125,7 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     app.include_router(widget.router(registry, store, widget_voice or local or SarvamVoice()))
     app.add_middleware(widget.WidgetCors, origins={o for f in registry.forms.values() for o in f.site.origins if o != "self"})
     app.include_router(portal_router(test_hooks=portal_test_hooks))
+    app.include_router(rev202_router())
     app.mount("/portal/static", portal_static(), name="portal-static")
     if widget_dir.is_dir():
         app.mount("/widget", WidgetFiles(directory=widget_dir), name="widget")

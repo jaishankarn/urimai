@@ -223,6 +223,14 @@ export class FrameDriver {
     await sleep(380)
   }
 
+  /** Marks several boxes at once as the person's own, and brings the first into view. */
+  async pointAll(founds: Found[]) {
+    this.clear()
+    founds.forEach((f) => this.target(f).classList.add('urimai-yours'))
+    this.target(founds[0]).scrollIntoView({ block: 'center', behavior: 'smooth' })
+    await sleep(380)
+  }
+
   clear() {
     const docs = [this.frame.contentDocument, this.frame.contentDocument?.querySelector<HTMLIFrameElement>('iframe')?.contentDocument]
     for (const doc of docs) doc?.querySelectorAll('.urimai-now,.urimai-yours').forEach((e) => e.classList.remove('urimai-now', 'urimai-yours'))

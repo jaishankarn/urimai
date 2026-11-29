@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}REV-202 – Payment{% endblock %}
+{% block body %}
+<h2>Destitute Widow Pension (REV-202) – Payment</h2>
+<table class="form">
+  <tr><td class="lbl">Service</td><td>REV-202 Destitute Widow Pension Scheme (Revenue Department)</td></tr>
+  <tr><td class="lbl">Service Charge</td><td><strong id="Charge">₹{{ charge }}</strong></td></tr>
+</table>
+<p class="note">Demo: no money is taken. On the real portal this step charges the applicant.</p>
+<form id="formPay" method="post" action="{{ base }}/payment">
+<div class="actions"><a class="btn btn-light" href="{{ base }}/documents">Back</a> <button type="submit" id="btnPay" class="btn">Make Payment</button></div>
+</form>
+{% endblock %}

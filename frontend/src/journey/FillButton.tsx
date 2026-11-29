@@ -13,27 +13,30 @@ type Props = {
 
 /** "Fill the application with Urimai": the agent fills the live form beside the conversation. The older route, the voice helper on the form's own page in a new tab, stays as a second choice. */
 export default function FillButton({ ui, lang, schemeId, facts, onFill }: Props) {
-  const [form, setForm] = useState<FormSummary | null>(null)
+  const [forms, setForms] = useState<FormSummary[]>([])
   const [error, setError] = useState(false)
 
   useEffect(() => {
     let live = true
     getForms(schemeId)
-      .then((forms) => live && setForm(forms[0] ?? null))
-      .catch(() => live && setForm(null))
+      .then((found) => live && setForms(found))
+      .catch(() => live && setForms([]))
     return () => {
       live = false
     }
   }, [schemeId])
 
-  if (!form) return null
+  // The agent fills the form made for it; the voice helper runs on a form that carries the helper's script.
+  const agentForm = forms.find((f) => f.agent)
+  const widgetForm = forms.find((f) => !f.agent)
+  if (!agentForm && !widgetForm) return null
 
   async function open() {
     setError(false)
     // Opened inside the click so pop-up blockers allow it; pointed at the form once the handoff is ready.
     const tab = window.open('about:blank', '_blank')
     try {
-      const url = await startHandoff(form!.form_id, lang, facts)
+      const url = await startHandoff(widgetForm!.form_id, lang, facts)
       if (tab) tab.location.href = url
       else window.location.href = url
     } catch {
@@ -44,14 +47,18 @@ export default function FillButton({ ui, lang, schemeId, facts, onFill }: Props)
 
   return (
     <div className="mt-3 flex flex-col gap-2">
-      <button type="button" className={primary} onClick={() => onFill(form, facts)} data-form={form.form_id}>
-        {ui.fill_button}
-      </button>
+      {agentForm && (
+        <button type="button" className={primary} onClick={() => onFill(agentForm, facts)} data-form={agentForm.form_id}>
+          {ui.fill_button}
+        </button>
+      )}
       <p className="text-base">{ui.fill_note}</p>
-      {form.demo && <p className="text-base font-semibold text-danger">{ui.fill_demo_note}</p>}
-      <button type="button" className={secondary} onClick={open} data-tab={form.form_id}>
-        {ui.fill_tab_button}
-      </button>
+      {(agentForm ?? widgetForm)!.demo && <p className="text-base font-semibold text-danger">{ui.fill_demo_note}</p>}
+      {widgetForm && (
+        <button type="button" className={agentForm ? secondary : primary} onClick={open} data-tab={widgetForm.form_id}>
+          {agentForm ? ui.fill_tab_button : ui.fill_button}
+        </button>
+      )}
       {error && <p className="text-base font-semibold text-danger" role="alert">{ui.fill_error}</p>}
     </div>
   )

@@ -155,6 +155,9 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     }
   }
 
+  const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
+  /** A box the form filled from its own records: shows it, and says so if it differs from the confirmed details. */
   async function check(f: FillField) {
     const found = await driver.find(f)
     live()
@@ -162,9 +165,27 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     await driver.point(found)
     const shown = driver.read(found)
     hooks.say(L('fill_filled', { label: label(f), value: shown }))
-    if (f.value !== null && shown !== '' && shown !== f.value) {
-      hooks.say(L('fill_age_differs', { form: shown, told: f.value }))
+    if (f.value !== null && shown !== '' && !same(shown, f.value)) {
+      hooks.say(L('fill_differs', { label: label(f), form: shown, told: f.value }))
     }
+    driver.clear()
+  }
+
+  /** Several documents in a row: one prompt for all of them. The agent never attaches anything. */
+  async function attach(group: FillField[], retry: boolean) {
+    const found: { f: FillField; at: Found }[] = []
+    for (const f of group) {
+      const at = await driver.find(f)
+      live()
+      if (!at) hooks.say(L('fill_not_found', { label: label(f) }))
+      else if (!retry || driver.isEmpty(at)) found.push({ f, at })
+    }
+    if (found.length === 0) return
+    await driver.pointAll(found.map((x) => x.at))
+    hooks.status(L('fill_waiting_you'))
+    const answer = await hooks.ask({ text: L('fill_attach_group', { labels: found.map((x) => label(x.f)).join('; ') }), yours: true })
+    live()
+    if (answer.kind === 'stop') throw new Stopped()
     driver.clear()
   }
 
@@ -205,11 +226,16 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     const fields = plan.fields.filter((f) => f.page === path)
     let retry = false
     for (;;) {
-      for (const f of fields) {
+      for (let i = 0; i < fields.length; i++) {
+        const f = fields[i]
         live()
-        if (f.mode === 'fill') await fillOne(f, retry)
+        if (f.mode === 'attach') {
+          const group = [f]
+          while (fields[i + 1]?.mode === 'attach') group.push(fields[++i])
+          await attach(group, retry)
+        } else if (f.mode === 'fill') await fillOne(f, retry)
         else if (f.mode === 'check') await check(f)
-        else if (f.mode === 'user' || f.mode === 'attach') await yours(f, retry)
+        else if (f.mode === 'user') await yours(f, retry)
         else if (f.mode === 'next' || f.mode === 'submit') {
           const outcome = await advance(f, path)
           if (outcome === 'moved') return
@@ -239,7 +265,7 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         return
       }
       if (!plan.fields.some((f) => f.page === path)) return
-      if (guard > 0) hooks.say(L('fill_page_two'))
+      if (guard > 0) hooks.say(L('fill_next_page'))
       await page(path)
       await driver.ready()
     }

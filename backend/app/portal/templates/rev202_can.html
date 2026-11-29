@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Citizen Access Number{% endblock %}
+{% block body %}
+<h2>Revenue Department – REV-202 Destitute Widow Pension Scheme</h2>
+<p class="note">Service charge ₹10. A valid Citizen Access Number (CAN) is needed. Demo: any 8 to 12 digit number is accepted and shows a made-up applicant.</p>
+{% if error %}<div class="summary" role="alert"><strong>{{ error }}</strong></div>{% endif %}
+<form id="formCan" method="post" action="{{ base }}/can" autocomplete="off">
+<table class="form">
+  <tr>
+    <td class="lbl">Citizen Access Number (CAN) <span class="req">*</span></td>
+    <td><input type="text" id="CanNumber" name="CanNumber" maxlength="12" inputmode="numeric" value="">
+      <span class="hint">No CAN? Use "Register CAN" on the real portal (it needs an OTP). Not available in this practice portal.</span></td>
+  </tr>
+</table>
+<div class="actions"><button type="submit" id="btnSearchCan" class="btn">Search CAN</button></div>
+</form>
+{% endblock %}

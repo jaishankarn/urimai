@@ -118,6 +118,7 @@ class FormMap(Strict):
     service_code: str | None = None
     title: Text
     demo: bool = False
+    agent: bool = False  # filled by the website's own agent in a frame, not by the widget on the page
     site: Site
     fingerprint: Fingerprint
     finish_page: str
