@@ -57,13 +57,25 @@ set -a; . ../.env; set +a
 .venv/bin/python -m scripts.sarvam_hello
 ```
 
-**Saving Sarvam credits while testing.** Set `AI_PROVIDER=local` to send the AI step (replies the built-in rules cannot parse, and names in English letters) to a small local model (Qwen2.5 1.5B) instead of Sarvam. Its quality is much lower, so use it to exercise the flow, not to judge understanding. Listening and speaking still use Sarvam. With Docker:
+### Development without Sarvam credits
 
 ```bash
-AI_PROVIDER=local docker compose --profile local-ai up --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-The first start downloads the model (about 1.1 GB). For local development, run any OpenAI-compatible server on port 8080 (for example `python -m llama_cpp.server --model <file>.gguf --port 8080`) and set `AI_PROVIDER=local` in your shell.
+This adds two containers and makes **no Sarvam calls**, even if `.env` holds a key (the dev file does not pass it in):
+
+| Container | Does | Model |
+|---|---|---|
+| `speech` ([Speaches](https://github.com/speaches-ai/speaches)) | Listening, and speaking in English | faster-whisper `small`, Kokoro |
+| `local-ai` (llama.cpp) | Replies the rules cannot parse, and names in English letters | Qwen2.5 1.5B |
+
+- The first start downloads about 2 GB of models into Docker volumes. The app starts when they are ready.
+- **Tamil replies are not spoken** (Kokoro has no Tamil voice). They show as text and the microphone stays on. Tamil listening works through Whisper but its accuracy has not been judged.
+- **Passing here does not mean Sarvam will pass.** These models are much weaker, and Sarvam's modes for mixed speech and for names have no local match. Test the real demo with Sarvam before recording it.
+- The screens look as they do with a key. The voice consent text still names Sarvam, so do not record the demo in this mode.
+
+To run the backend outside Docker, start only the two servers with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up speech local-ai`, then set `AI_PROVIDER=local` in your shell. Setting `AI_PROVIDER=local` blocks Sarvam calls however the app is run.
 
 Without a key the widget works by tapping and typing and says voice is not set up. With a key it listens (Sarvam Saaras), speaks (Bulbul), and understands replies it cannot parse with its own rules (Sarvam-105B).
 

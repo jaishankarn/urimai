@@ -38,7 +38,7 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const getContent = (lang: Lang) => json<Content>(`/api/content/${lang}`)
 
-export const getHealth = () => json<{ sarvam_configured: boolean }>('/api/health')
+export const getHealth = () => json<{ voice_ready: boolean }>('/api/health')
 
 /** Details go in the request body so they never appear in an address or a log. */
 export const checkEligibility = (facts: Record<string, string | number>) =>

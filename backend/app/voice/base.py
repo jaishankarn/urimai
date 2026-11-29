@@ -13,7 +13,7 @@ def sarvam_key() -> str | None:
 
 
 class VoiceError(Exception):
-    """kind: key_not_set | quota | unclear | provider. The message never contains user data or the key."""
+    """kind: key_not_set | quota | unclear | no_speech | provider. The message never contains user data or the key."""
 
     def __init__(self, kind: str, detail: str = ""):
         super().__init__(f"{kind}: {detail}" if detail else kind)
@@ -33,9 +33,17 @@ class Voice(Protocol):
 
 
 def ai_provider() -> str:
-    """Which model understands replies the rules cannot parse: "sarvam" (default) or "local" (for testing)."""
+    """Who listens, speaks and understands: "sarvam" (default) or "local" (development: nothing goes to Sarvam)."""
     return "local" if os.environ.get("AI_PROVIDER", "").strip().lower() == "local" else "sarvam"
 
 
+def local_mode() -> bool:
+    return ai_provider() == "local"
+
+
+def voice_ready() -> bool:
+    return local_mode() or sarvam_key() is not None
+
+
 def ai_available() -> bool:
-    return ai_provider() == "local" or sarvam_key() is not None
+    return voice_ready()

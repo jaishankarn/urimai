@@ -37,8 +37,8 @@ function useServerNotice() {
   useEffect(() => {
     getHealth()
       .then((health) => {
-        setVoiceReady(health.sarvam_configured)
-        setNotice(health.sarvam_configured ? '' : 'Sarvam key not set')
+        setVoiceReady(health.voice_ready)
+        setNotice(health.voice_ready ? '' : 'Sarvam key not set')
       })
       .catch(() => setNotice(UNREACHABLE))
   }, [])
