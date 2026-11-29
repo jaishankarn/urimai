@@ -73,3 +73,6 @@ class Turn(BaseModel):
     first: First | None = None
     facts: dict[str, str | int] = {}  # the answers that count: those to questions still shown
     speech: list[str] = []  # what to read aloud to someone who spoke: the lines above
+    # The person asked to fill an application: the schemes it could be for, best first. The website opens the first
+    # one that has a form, and still asks before anything is typed.
+    fill: list[str] = []

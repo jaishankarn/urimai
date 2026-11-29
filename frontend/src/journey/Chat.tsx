@@ -74,7 +74,8 @@ export default function Chat({ log, subLang, at, replies, mic, children }: Props
       </div>
       {(replies || mic) && (
         <div className="flex flex-col gap-2 border-t border-divide bg-surface p-3">
-          {replies && <div className="flex flex-wrap gap-2 *:grow">{replies}</div>}
+          {/* Buttons share a row evenly and wrap whole: a main button's full width would push the rest below it. */}
+          {replies && <div className="flex flex-wrap items-stretch gap-2 *:!w-auto *:grow *:basis-[9rem]">{replies}</div>}
           {mic}
         </div>
       )}

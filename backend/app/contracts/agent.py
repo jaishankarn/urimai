@@ -25,6 +25,12 @@ class Phrases(Strict):
     dont_know: list[str]
     about_me: list[str]
     asking: list[str]
+    # After the questions: "show my results" (confirms, or shows them again) and "let's fill the form".
+    results: list[str] = []
+    apply: list[str] = []
+    # While a question is waiting: "say that again" asks it again; "what are the options" reads them out.
+    repeat: list[str] = []
+    options: list[str] = []
 
 
 class Agent(Strict):

@@ -53,6 +53,26 @@ phrases:
   # A message with one of these may tell something about the person, so AI help can note it (after consent).
   about_me: ["i am", "im", "i m", "my husband", "my father", "my mother", "my wife", "we are", "i have", "i lost",
              "என் கணவர்", "எனக்கு", "நான்", "en husband", "enakku", "naan"]
+  # "Show my results": at the confirm step this confirms; afterwards it shows them again.
+  results: ["show my result", "show the result", "show result", "see my result", "see the result", "see result",
+            "my result", "the result", "results", "show my benefit", "show me my benefit", "show benefits",
+            "what did i get", "what do i get", "check my benefits", "check my answers and show",
+            "முடிவு", "முடிவுகள்", "முடிவைக் காட்டு", "முடிவுகளைக் காட்டு", "mudivu", "mudivugal"]
+  # "Let's fill the form". Not a question about applying ("how do I apply?"), which is answered instead.
+  apply: ["fill the form", "fill my form", "fill form", "fill the application", "fill my application",
+          "fill application", "fill it", "fill in the form", "fill in my form", "fill out", "lets fill", "let us fill",
+          "start the application", "start my application", "start applying", "apply now", "lets apply", "let us apply",
+          "i want to apply", "i would like to apply", "go to the form", "open the form", "open the application",
+          "application form", "படிவத்தை நிரப்ப", "படிவம் நிரப்ப", "விண்ணப்பத்தை நிரப்ப", "விண்ணப்பம் நிரப்ப",
+          "விண்ணப்பிக்க வேண்டும்", "விண்ணப்பிக்கலாம்", "padivam", "vinnappam"]
+  # Only in a short reply (a few words), so an answer that happens to use one of these is not taken for it.
+  repeat: ["repeat", "again", "one more time", "once more", "pardon", "come again", "didnt hear", "did not hear",
+           "didnt catch", "did not catch", "couldnt hear", "could not hear", "what was the question",
+           "what did you ask", "what did you say", "ask me again", "say it again",
+           "மீண்டும்", "திரும்ப", "மறுபடி", "மறுபடியும்", "கேட்கவில்லை", "thirumba", "marubadi", "meendum"]
+  options: ["what are the options", "what are the choices", "what options", "what choices", "tell me the options",
+            "read the options", "read out the options", "say the options", "the options", "options", "choices",
+            "what can i say", "what can i choose", "என்ன தேர்வுகள்", "தேர்வுகள்", "என்ன சொல்லலாம்", "options enna"]
   dont_know: ["i dont know", "i do not know", "dont know", "not sure", "no idea", "தெரியாது", "எனக்குத் தெரியாது",
               "theriyathu", "theriyaadhu", "theriyala"]
 # Other words people use for an answer, by question and option value.
@@ -69,6 +89,22 @@ answer_words:
   death_cause:
     natural: ["illness", "ill", "sickness", "heart attack", "natural", "நோய்"]
     accident: ["accident", "விபத்து"]
+  # Everyday ways of saying a band. Only words that cannot mean the band next to it: "less than one lakh" is
+  # left out, since it fits both of the lower two.
+  property_value:
+    under_50000: ["under 50000", "below 50000", "less than 50000", "under fifty thousand", "below fifty thousand",
+                  "less than fifty thousand", "none", "nothing", "no property", "no house", "no land", "very little",
+                  "50000க்கும் குறைவு", "ஐம்பதாயிரத்திற்கும் குறைவு", "சொத்து இல்லை", "ஒன்றும் இல்லை", "ethuvum illai"]
+    50000_to_100000: ["50000 to 100000", "50000 to 1 lakh", "50000 to one lakh", "fifty thousand to one lakh",
+                      "between 50000 and 100000", "between 50000 and 1 lakh", "between fifty thousand and one lakh",
+                      "about 75000", "around 75000", "ஐம்பதாயிரம் முதல் ஒரு லட்சம்"]
+    over_100000: ["more than one lakh", "more than 1 lakh", "above one lakh", "above 1 lakh", "over one lakh",
+                  "over 1 lakh", "more than 100000", "above 100000", "over 100000", "lakhs", "several lakhs",
+                  "ஒரு லட்சத்திற்கு மேல்", "லட்சத்திற்கு மேல்", "lakh mela"]
+  own_income:
+    none: ["no income", "nothing", "none", "i dont earn", "i do not earn", "no regular income", "no job",
+           "வருமானம் இல்லை", "வேலை இல்லை", "varumanam illai"]
+    some: ["a little", "some", "i earn", "i work", "small income", "yes some", "கொஞ்சம்", "கொஞ்சம் வருமானம்"]
 # The only details the AI may suggest from an opening story. Everything else is asked: in testing, the model inferred
 # "main earner" and "not at work" from "he did construction work and died of illness".
 story_keys: [lives_in_tn, age, widowed, husband_work, death_cause]

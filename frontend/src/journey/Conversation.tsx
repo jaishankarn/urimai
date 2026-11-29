@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { agentTurn, type AgentInput, type AgentTurn } from '../agent'
-import type { Content, FormSummary, Lang, Reply, SchemeInfo } from '../api'
+import { getForms, type Content, type FormSummary, type Lang, type Reply, type SchemeInfo } from '../api'
 import FillSession from '../fill/FillSession'
 import type { Who } from '../look'
 import Companion from '../shell/Companion'
-import { hush, say } from '../voice'
+import { hush, isTalking, onQuiet, say } from '../voice'
 import { answerLabel, visibleQuestions, type Answers } from './answers'
 import Chat, { Bot, type Turn } from './Chat'
 import Icon from './icons'
@@ -63,6 +63,44 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   // The question on screen. It joins the conversation above once something else is said.
   const pending = useRef<Turn | null>(null)
 
+  /** Opens the application beside the conversation. The form still asks first before anything is typed. */
+  function openForm(form: FormSummary, facts: Record<string, string | number>) {
+    markUsed()
+    setFilling({ form, facts })
+    setPanel('form')
+    setOnChat(true)
+  }
+
+  /**
+   * The person asked, in words, to fill the application: opens the form for the first scheme that has one, once
+   * Urimai has finished saying so (the form then asks for consent, and would cut that short).
+   */
+  async function fillAsked(schemeIds: string[], facts: Record<string, string | number>, current: number) {
+    let form: FormSummary | undefined
+    for (const id of schemeIds) {
+      form = (await getForms(id).catch(() => [] as FormSummary[])).find((f) => f.agent)
+      if (form) break
+    }
+    if (current !== run.current) return
+    if (!form) {
+      setLog((earlier) => [...earlier, { from: 'urimai', text: ui.fill_no_form }])
+      return
+    }
+    if (isTalking()) {
+      await new Promise<void>((done) => {
+        const off = onQuiet(() => {
+          off()
+          done()
+        })
+        window.setTimeout(() => {
+          off()
+          done()
+        }, 8000)
+      })
+    }
+    if (current === run.current) openForm(form, facts)
+  }
+
   function markUsed() {
     used.current = true
     onUsed()
@@ -108,6 +146,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
       }
       if (mine?.spoken) spoke.current = true
       if (spoke.current) say(next.speech, speak)
+      if (next.fill?.length) void fillAsked(next.fill, next.facts, current)
     } catch {
       if (current === run.current) setLog((earlier) => [...earlier, ...me, { from: 'urimai', text: ui.error_check }])
     } finally {
@@ -335,12 +374,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
               }}
               confirm={confirm ? { label: confirm.label, busy, onClick: () => send(confirm.input, { text: confirm.label }) } : null}
               locked={stage !== 'results'}
-              onFill={(form, facts) => {
-                markUsed()
-                setFilling({ form, facts })
-                setPanel('form')
-                setOnChat(true)
-              }}
+              onFill={openForm}
               formHost={setFormHost}
               filling={filling !== null}
               expanded={expanded}

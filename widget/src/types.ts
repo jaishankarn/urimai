@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'ta'
 export type Text = { en: string; ta: string }
 export type Mode = 'fill' | 'check' | 'attach' | 'user' | 'next' | 'submit'
-export type Kind = 'text' | 'name_native' | 'name_latin' | 'digits' | 'mobile' | 'pincode' | 'email' | 'date' | 'choice' | 'address'
+export type Kind = 'text' | 'name_native' | 'name_latin' | 'digits' | 'mobile' | 'pincode' | 'email' | 'date' | 'choice' | 'address' | 'amount'
 
 export type PlanField = {
   key: string

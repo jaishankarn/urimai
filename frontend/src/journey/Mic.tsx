@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Content, Lang } from '../api'
-import { hush, isHandsFree, isTalking, onHandsFree, onQuiet, record, setHandsFree, transcribe, type Recording } from '../voice'
+import { hush, isHandsFree, isTalking, onHandsFree, onQuiet, onTalking, record, setHandsFree, transcribe, type Recording } from '../voice'
 import Icon from './icons'
 import { field } from './ui'
 
@@ -33,6 +33,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   // Hands-free waits after hearing nothing (or after a problem), so it does not open the microphone again and
   // again. A tap, or switching hands-free on again, starts it.
   const [resting, setResting] = useState(false)
+  const [urimaiTalking, setUrimaiTalking] = useState(isTalking())
   const alive = useRef(true)
   // Set before waiting for the microphone, so a second tap cannot start a second, hidden recording.
   const starting = useRef(false)
@@ -44,6 +45,8 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
       recording.current?.cancel()
     }
   }, [])
+
+  useEffect(() => onTalking(setUrimaiTalking), [])
 
   useEffect(() => onHandsFree((on) => {
     setFree(on)
@@ -58,7 +61,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         if (alive.current && !isTalking()) listen()
-      }, 600)
+      }, 350)
     }
     if (!isTalking()) go()
     const off = onQuiet(go)
@@ -128,7 +131,11 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   }
 
   const working = busy || state === 'hearing' || state === 'starting'
-  const key = state === 'recording' ? 'mic_stop' : working ? 'thinking' : 'mic_start'
+  // Hands-free never asks for a tap while it is about to listen by itself: it says what it is doing instead.
+  const waitingToListen = free && !resting && !working && state === 'idle'
+  const key = state === 'recording'
+    ? (free ? 'mic_stop_free' : 'mic_stop')
+    : working ? 'thinking' : waitingToListen ? (urimaiTalking ? 'hands_free_speaking' : 'hands_free_ready') : 'mic_start'
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -146,7 +153,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
       {voice && <button
         type="button"
         onClick={tap}
-        disabled={working}
+        disabled={working || (waitingToListen && urimaiTalking)}
         aria-label={ui[key]}
         aria-pressed={state === 'recording'}
         className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-fill-edge bg-fill px-4 py-2 font-semibold text-on-fill shadow-soft hover:brightness-110 disabled:border-line disabled:bg-line disabled:text-muted aria-pressed:animate-pulse aria-pressed:border-red-700 aria-pressed:bg-red-700 aria-pressed:text-white"

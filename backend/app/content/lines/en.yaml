@@ -61,6 +61,10 @@ ui:
   fill_waiting_you: "Waiting for you"
   fill_badge: "Filled"
   fill_known: "You already told me this: {label} is {value}. Filling it in."
+  why_details: "Why and details"
+  amounts_in_details: "{count} amounts listed in the details"
+  fill_consent_again: "Please say yes to start filling the form, or no to go back."
+  fill_no_form: "There is no practice form for these benefits yet. Your results show what to check and which documents to keep ready."
   fill_known_status: "Already answered: {label}. Filling it in."
   fill_badge_known: "From your answers"
   fill_checking: "Checking: {label}"
@@ -107,6 +111,9 @@ ui:
   hands_free: "Hands-free"
   hands_free_hint: "I listen by myself after I speak. Pause, and I send what you said."
   hands_free_waiting: "I did not hear anything, so I stopped listening. Tap to speak when you are ready."
+  mic_stop_free: "Listening… tap to send now"
+  hands_free_speaking: "Urimai is speaking… I will listen next"
+  hands_free_ready: "Getting ready to listen…"
   thinking: Understanding…
   type_instead: Or type here
   send: Send

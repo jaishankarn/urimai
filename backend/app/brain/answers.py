@@ -29,6 +29,36 @@ BESIDE_A_NUMBER = {"i", "im", "am", "he", "she", "was", "is", "my", "his", "her"
                    "வயது", "வயசு", "எனக்கு", "அவருக்கு", "என்", "vayasu", "vayathu", "enakku", "avarukku"}
 
 
+# Choosing by where an option is on screen: "the first one", "option 2", "the last one", "இரண்டாவது".
+ORDINALS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "fifth": 5,
+            "5th": 5, "last": -1, "முதல்": 1, "முதலாவது": 1, "இரண்டாவது": 2, "மூன்றாவது": 3, "நான்காவது": 4,
+            "ஐந்தாவது": 5, "கடைசி": -1, "கடைசியது": -1}
+COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5,
+          "ஒன்று": 1, "இரண்டு": 2, "மூன்று": 3, "நான்கு": 4}
+# The only other words allowed: anything more ("the first one was wrong") is not a plain choice.
+AROUND_A_POSITION = {"the", "option", "choice", "number", "answer", "please", "one", "its", "it", "is", "that", "take",
+                     "choose", "select", "pick", "ok", "okay", "எண்", "தேர்வு", "விருப்பம்", "ஆப்ஷன்", "option-u"}
+
+
+def by_position(words: list[str], values: list[str]) -> str | None:
+    """The option at the place the person named, or None when the reply is not just a place in the list."""
+    if not words or len(words) > 4 or any(w not in ORDINALS and w not in COUNTS and w not in AROUND_A_POSITION for w in words):
+        return None
+    places = [ORDINALS[w] for w in words if w in ORDINALS]
+    if not places:
+        counted = [COUNTS[w] for w in words if w in COUNTS]
+        # "one" is also the word in "the first one"; on its own, or as "option 2", it is the place.
+        if len(counted) != 1 or not (len(words) == 1 or {"option", "number", "choice", "எண்", "தேர்வு"} & set(words)):
+            return None
+        places = counted
+    if len(places) != 1:
+        return None
+    place = places[0]
+    if place == -1:
+        return values[-1] if values else None
+    return values[place - 1] if 0 < place <= len(values) else None
+
+
 def command(reply: str, understand: Understand) -> str | None:
     """repeat, stop, back or help, when the whole reply is one."""
     found = understand(FieldInfo(key="command"), "value", reply)
@@ -59,6 +89,8 @@ def parse(reply: str, question: Question, other: Question, agent: Agent, underst
     for value, label in options.items():
         if tidy(reply) in [tidy(w) for w in (label, elsewhere.get(value, label), *known.get(value, []))]:
             return value
+    if (picked := by_position(words, list(options))) is not None:
+        return picked
     if {"yes", "no"} <= set(options):
         return _yes_or_no(words, known, reply, understand)
     if NEGATIONS & set(words):

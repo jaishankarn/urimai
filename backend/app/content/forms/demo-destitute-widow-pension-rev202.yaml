@@ -142,7 +142,7 @@ fields:
   page: /portal/rev202/apply
   find: { selector: "#IncomeSelf", labels: [applicant's monthly income] }
   mode: fill
-  kind: digits
+  kind: amount
   source: facts.own_income
   map: { none: "0" }
   label: { en: Your monthly income (rupees), ta: உங்கள் மாத வருமானம் (ரூபாய்) }
@@ -151,7 +151,7 @@ fields:
   page: /portal/rev202/apply
   find: { selector: "#IncomeOther", labels: [other family members] }
   mode: fill
-  kind: digits
+  kind: amount
   source: ask
   label: { en: Other family members' monthly income (rupees), ta: குடும்பத்தின் மற்றவர்களின் மாத வருமானம் (ரூபாய்) }
   ask: { en: "What is the total monthly income of the other people in your family, in rupees? Say 0 if none.", ta: "குடும்பத்தில் மற்றவர்களின் மொத்த மாத வருமானம் எத்தனை ரூபாய்? இல்லையென்றால் 0." }
