@@ -1,0 +1,74 @@
+# Development only: voice and AI run locally, so testing spends no Sarvam credits. Used only when named:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# The first start downloads about 2 GB of models, and the app waits until they are ready.
+# Both models are far weaker than Sarvam: use them to test the flow, not understanding. Tamil replies are not spoken.
+services:
+  app:
+    environment:
+      AI_PROVIDER: local
+      SARVAM_API_KEY: "" # the key never enters this container, whatever .env holds
+      LOCAL_AI_URL: http://local-ai:8080/v1
+      LOCAL_SPEECH_URL: http://speech:8000/v1
+    depends_on:
+      speech:
+        condition: service_healthy
+      local-ai:
+        condition: service_healthy
+
+  # Listening (faster-whisper) and English speech (Kokoro).
+  speech:
+    image: ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8 # v0.8.2, CPU
+    environment:
+      WHISPER__INFERENCE_DEVICE: cpu
+      WHISPER__COMPUTE_TYPE: int8 # about half the memory of the default
+      ENABLE_UI: "false"
+      LOG_LEVEL: info # the default, debug, may log what was said
+    # Speaches does not download a model on first use, so fetch both here. Downloaded models are not fetched again.
+    # The model names match backend/app/voice/local.py.
+    command:
+      - sh
+      - -c
+      - |
+        uvicorn --factory speaches.main:create_app &
+        server=$$!
+        trap 'kill $$server' TERM INT
+        until curl -sf -o /dev/null http://localhost:8000/health; do sleep 2; done
+        for model in Systran/faster-whisper-small speaches-ai/Kokoro-82M-v1.0-ONNX; do
+          until curl -sf -o /dev/null http://localhost:8000/v1/models/$$model; do
+            echo "Downloading $$model"
+            curl -sf -X POST http://localhost:8000/v1/models/$$model || sleep 10
+          done
+        done
+        echo "Speech models are ready"
+        wait $$server
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -sf -o /dev/null http://localhost:8000/v1/models/Systran/faster-whisper-small && curl -sf -o /dev/null http://localhost:8000/v1/models/speaches-ai/Kokoro-82M-v1.0-ONNX
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 20m
+    ports:
+      - "127.0.0.1:8008:8000" # for running the backend outside Docker (8000 is often taken)
+    volumes:
+      - speech-models:/home/ubuntu/.cache/huggingface/hub
+
+  # A small chat model for the AI step.
+  local-ai:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-hf", "Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M", "--host", "0.0.0.0", "--port", "8080", "-c", "4096"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 20m
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - local-ai-models:/root/.cache
+
+volumes:
+  speech-models:
+  local-ai-models:

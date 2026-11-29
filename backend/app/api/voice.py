@@ -1,4 +1,5 @@
-"""The routes that use the paid Sarvam services. Nothing said is stored or logged."""
+"""The routes that listen, speak and understand: paid Sarvam services, or local ones in development.
+Nothing said is stored or logged."""
 import logging
 import time
 from collections import OrderedDict, deque
@@ -11,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from app.brain.extract import Understood, extract
 from app.brain.speakable import Speakable
 from app.contracts.content import Content
+from app.voice.local import LocalJourney
 from app.voice.sarvam import EXTENSIONS, configured_key, make_client
 
 log = logging.getLogger("uvicorn.error")
@@ -34,12 +36,14 @@ class Heard(BaseModel):
     question_id: str | None = None
 
 
-def router(lines: dict[str, Content], speakable: Speakable) -> APIRouter:
+def router(lines: dict[str, Content], speakable: Speakable, local: LocalJourney | None = None) -> APIRouter:
     api = APIRouter()
     calls: deque[float] = deque()
     audio_cache: OrderedDict[tuple[str, str], bytes] = OrderedDict()
 
     def client():
+        if local is not None:
+            return local  # development: Sarvam is never set up, even with a key
         key = configured_key()
         if key is None:
             raise HTTPException(503, "Sarvam key not set")
@@ -58,7 +62,7 @@ def router(lines: dict[str, Content], speakable: Speakable) -> APIRouter:
             raise
         except Exception as error:
             # The type only: a message could repeat the key or what the person said.
-            log.warning("Sarvam call failed (%s)", type(error).__name__)
+            log.warning("voice service call failed (%s)", type(error).__name__)
             raise HTTPException(502, "voice service did not answer") from None
 
     @api.post("/api/voice/stt")

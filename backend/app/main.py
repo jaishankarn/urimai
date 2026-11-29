@@ -15,8 +15,8 @@ from app.knowledge_search.monitor import DatabaseMonitor
 from app.portal.routes import router as portal_router
 from app.portal.routes import static_files as portal_static
 from app.scheme_library.loader import load_schemes
-from app.voice.base import Voice, ai_provider
-from app.voice.local_ai import LocalAI
+from app.voice.base import Voice, ai_provider, local_mode, voice_ready
+from app.voice.local import LocalJourney, LocalVoice
 from app.voice.sarvam import configured_key
 from app.voice.widget_sarvam import SarvamVoice
 
@@ -69,13 +69,15 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
         # Always 200: the app works without the database or a key, and says what is ready.
         return {"status": "ok", "sarvam_configured": configured_key() is not None, "database": database.ready,
                 "semantic_search": embedder is not None, "data_version": database.data_version if database.ready else None,
-                "ai": ai_provider()}
+                "ai": ai_provider(), "voice_ready": voice_ready()}
 
     app.include_router(eligibility.router(schemes))
     lines = content.load_lines(content_dir)
     app.include_router(content.router(lines))
     speakable = Speakable(lines)
-    app.include_router(voice.router(lines, speakable))
+    # Chosen once, for the website and the widget alike. Local mode never calls Sarvam.
+    local = LocalVoice() if local_mode() else None
+    app.include_router(voice.router(lines, speakable, LocalJourney(local) if local else None))
     app.include_router(conversation.router(schemes, lines, speakable))
     matcher = Matcher(load_topics(content_dir), embedder) if embedder else None
     app.include_router(chat.router(schemes, lines, speakable, database, matcher))
@@ -83,7 +85,7 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
     # Voice form widget, its handoff, and the practice portal.
     store = store or Store()
     app.include_router(forms.router(registry, store))
-    app.include_router(widget.router(registry, store, widget_voice or SarvamVoice(ai=LocalAI() if ai_provider() == "local" else None)))
+    app.include_router(widget.router(registry, store, widget_voice or local or SarvamVoice()))
     app.add_middleware(widget.WidgetCors, origins={o for f in registry.forms.values() for o in f.site.origins if o != "self"})
     app.include_router(portal_router(test_hooks=portal_test_hooks))
     app.mount("/portal/static", portal_static(), name="portal-static")

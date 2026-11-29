@@ -10,6 +10,7 @@ URIMAI ("Your Voice. Your Rights. Your Benefits.") is a multilingual, voice-firs
 
 ```bash
 docker compose up --build                  # whole app at http://localhost:3000
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build   # same, with local voice and AI: no Sarvam calls
 cd backend && .venv/bin/pytest             # backend tests
 cd backend && .venv/bin/pytest tests/test_main.py::test_serves_built_frontend_beside_api   # one test
 cd backend && .venv/bin/uvicorn app.main:app --reload --port 8001   # backend dev server
@@ -28,7 +29,7 @@ One container. The `Dockerfile` builds the React app (`frontend/`) and the voice
 
 - Chat (`POST /api/chat`) is the main screen and needs no key. `knowledge_search/embedder.py` runs multilingual-e5-small in the app (Docker puts it in `/app/model`; locally `python scripts/fetch_model.py model`). `chat/answer.py` matches a message to a topic in `content/chat/topics.yaml` by embedding similarity to example questions, narrowed by topic `words`; passage similarity alone cannot reject unrelated questions. After changing topics, thresholds or the model, run `MODEL_DIR=model .venv/bin/pytest tests/test_chat.py`. Replies are reviewed rules and verbatim passages, never generated text. Keep `ORT_DISABLE_TELEMETRY=1`: onnxruntime reports to Microsoft without it.
 - Register API routes before the static mount at `/`, or the mount swallows them. The mount is skipped when `static/` is missing, as in local development and tests.
-- `AI_PROVIDER=local` (testing only) sends the AI step to an OpenAI-compatible local model at `LOCAL_AI_URL` (Compose profile `local-ai`); speech still uses Sarvam. The live Sarvam chat API takes `reasoning_effort` low, medium or high only, and reasoning counts against `max_tokens`.
+- `AI_PROVIDER=local` (development only) must never call Sarvam, even with a key set (`tests/test_local_voice.py`). Listening and speaking go to Speaches at `LOCAL_SPEECH_URL`, the AI step to an OpenAI-compatible server at `LOCAL_AI_URL` (`backend/app/voice/local.py`, `docker-compose.dev.yml`). Tamil is not spoken locally: the widget gets `no_speech`, which it ignores; any code it knows would also turn off its microphone. `/api/health` `voice_ready` shows the microphone. The live Sarvam chat API takes `reasoning_effort` low, medium or high only, and reasoning counts against `max_tokens`.
 - `SARVAM_API_KEY` is read at runtime on the server only. Empty or the `.env.example` placeholder counts as not set. A new environment variable needs entries in both `docker-compose.yml` (with an empty default, no `env_file`) and `.env.example`.
 - Voice form widget: form maps in `backend/app/content/forms/` (data only), widget lines in `content/lines/widget.{en,ta}.yaml` (same keys and placeholders, tested), routes in `backend/app/api/widget.py`, rule-based reply understanding in `backend/app/understand/` (AI fallback only when rules fail, and its values go back through the rules), the widget's Sarvam adapter in `backend/app/voice/widget_sarvam.py` (the journey uses `voice/sarvam.py`; folding them together is a follow-up). The sensitive-field detector exists twice (`contracts/forms.py`, `widget/src/dom/sensitive.ts`); keep them in step.
 - The practice portal (`backend/app/portal/`) is treated like a third-party site: it knows Urimai only through the one script line.

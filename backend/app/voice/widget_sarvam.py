@@ -32,9 +32,8 @@ log = logging.getLogger(__name__)
 
 
 class SarvamVoice:
-    def __init__(self, key: Callable[[], str | None] = sarvam_key, client: httpx2.Client | None = None, ai=None):
+    def __init__(self, key: Callable[[], str | None] = sarvam_key, client: httpx2.Client | None = None):
         self._key = key
-        self._ai = ai  # a local model for the AI step (testing), instead of Sarvam's
         self._client = client or httpx2.Client(base_url=BASE, timeout=httpx2.Timeout(25.0, connect=5.0))
 
     def _headers(self) -> dict[str, str]:
@@ -85,15 +84,11 @@ class SarvamVoice:
         return b"".join(base64.b64decode(a) for a in audios), "audio/mpeg"
 
     def transliterate(self, text: str, lang: str) -> str:
-        if self._ai:
-            return self._ai.transliterate(text, lang)
         body = self._post("/transliterate", json={
             "input": text, "source_language_code": LANG_CODES.get(lang, "auto"), "target_language_code": "en-IN"})
         return (body.get("transliterated_text") or "").strip()
 
     def chat_json(self, system: str, user: str, schema: dict) -> dict:
-        if self._ai:
-            return self._ai.chat_json(system, user, schema)
         key = self._key()
         body = self._post("/v1/chat/completions", headers={"Authorization": f"Bearer {key}"}, json={
             "model": CHAT_MODEL,

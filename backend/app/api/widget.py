@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, File, Form, Header, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.contracts.facts import Facts
@@ -16,7 +17,7 @@ from app.forms.loader import FormRegistry
 from app.handoff.store import RateLimit, Session, Store
 from app.understand.ai import understand_with_ai
 from app.understand.rules import understand
-from app.voice.base import Voice, VoiceError, ai_available, sarvam_key
+from app.voice.base import Voice, VoiceError, ai_available, voice_ready
 
 MAX_AUDIO = 2 * 1024 * 1024  # about 30 s of browser Opus audio is well under this
 PREFIX = "/api/widget/"
@@ -80,7 +81,7 @@ def router(registry: FormRegistry, store: Store, voice: Voice, session_limit: Ra
     speech_cache: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
 
     def availability() -> VoiceAvailability:
-        on, ai = sarvam_key() is not None, ai_available()
+        on, ai = voice_ready(), ai_available()
         return VoiceAvailability(listen=on, speak=on, understand=ai, transliterate=ai)
 
     def session_for(authorization: str | None, action: str | None = None) -> Session | JSONResponse:
@@ -94,7 +95,9 @@ def router(registry: FormRegistry, store: Store, voice: Voice, session_limit: Ra
 
     def voice_error(e: VoiceError) -> JSONResponse:
         return {"key_not_set": error(503, "key_not_set"), "quota": error(503, "voice_paused"),
-                "unclear": error(422, "unclear")}.get(e.kind, error(502, "voice_failed"))
+                "unclear": error(422, "unclear"),
+                # The widget ignores this code, so it stays quiet and keeps the microphone.
+                "no_speech": error(422, "no_speech")}.get(e.kind, error(502, "voice_failed"))
 
     @api.post(PREFIX + "session")
     def session(body: SessionRequest, request: Request):
@@ -133,8 +136,10 @@ def router(registry: FormRegistry, store: Store, voice: Voice, session_limit: Ra
         if len(data) < 500:
             return error(422, "unclear")
         try:
-            text = voice.listen(data, audio.content_type or "audio/webm", lang if lang in ("en", "ta") else "ta",
-                                mode if mode in ("transcribe", "codemix", "translit") else "codemix")
+            # Off the main loop: transcribing takes seconds, and other requests must not wait for it.
+            text = await run_in_threadpool(voice.listen, data, audio.content_type or "audio/webm",
+                                           lang if lang in ("en", "ta") else "ta",
+                                           mode if mode in ("transcribe", "codemix", "translit") else "codemix")
         except VoiceError as e:
             return voice_error(e)
         return {"text": text}

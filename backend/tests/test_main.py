@@ -17,7 +17,7 @@ def test_health_reports_key_without_leaking_it(monkeypatch, tmp_path, value, con
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "sarvam_configured": configured, "database": False,
                                "semantic_search": False, "data_version": None,
-                               "ai": "sarvam"}
+                               "ai": "sarvam", "voice_ready": configured}
     assert "test-secret-123" not in response.text
 
 

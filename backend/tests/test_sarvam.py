@@ -71,32 +71,3 @@ def test_no_key_means_no_call():
     with pytest.raises(VoiceError) as error:
         adapter(lambda r: calls.append(r), key=None).speak("hi", "en")
     assert error.value.kind == "key_not_set" and calls == []
-
-
-def test_local_model_answers_the_ai_step_without_calling_sarvam():
-    from app.voice.local_ai import LocalAI
-
-    def local(request):
-        body = json.loads(request.read())
-        assert request.url.path == "/v1/chat/completions" and body["response_format"]["type"] == "json_object"
-        return httpx2.Response(200, json={"choices": [{"message": {"content": '{"intent": "value", "value": "58", "text": "Selvi"}'}}]})
-
-    def sarvam(request):
-        raise AssertionError("Sarvam must not be called for the AI step")
-
-    ai = LocalAI("http://local:8080/v1", httpx2.Client(transport=httpx2.MockTransport(local)))
-    voice = adapter(sarvam, key=None)
-    voice._ai = ai
-    assert voice.chat_json("s", "u", {})["value"] == "58"
-    assert voice.transliterate("செல்வி", "ta") == "Selvi"
-
-
-def test_local_model_down_is_a_plain_error():
-    from app.voice.local_ai import LocalAI
-
-    def down(request):
-        raise httpx2.ConnectError("refused")
-
-    with pytest.raises(VoiceError) as error:
-        LocalAI("http://local:8080/v1", httpx2.Client(transport=httpx2.MockTransport(down))).chat_json("s", "u", {})
-    assert error.value.kind == "provider"

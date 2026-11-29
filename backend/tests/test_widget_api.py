@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 import pytest
@@ -168,6 +169,18 @@ def test_key_not_set_from_the_real_adapter(tmp_path, monkeypatch):
     assert response.status_code == 503 and response.json() == {"error": "key_not_set"}
 
 
+def test_listening_does_not_block_other_requests(client, voice):
+    def listen(*args):
+        with pytest.raises(RuntimeError):  # there is an event loop only on the thread that serves every request
+            asyncio.get_running_loop()
+        return "ஆமாம்"
+
+    voice.listen = listen
+    response = client.post("/api/widget/listen", files={"audio": ("a.webm", b"x" * 1000, "audio/webm")},
+                           headers=token(client))
+    assert response.json() == {"text": "ஆமாம்"}
+
+
 def test_quota(client):
     headers = token(client)
     for n in range(QUOTAS["transliterate"]):
@@ -245,11 +258,11 @@ def test_voice_errors_map_to_plain_codes(client, voice):
     assert response.json() == {"error": "voice_paused"}
 
 
-def test_local_ai_makes_understanding_available_without_a_key(tmp_path, voice, monkeypatch):
+def test_local_mode_offers_voice_and_ai_without_a_key(tmp_path, voice, monkeypatch):
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     monkeypatch.setenv("AI_PROVIDER", "local")
     client = TestClient(create_app(tmp_path / "missing", widget_voice=voice))
     plan = session(client).json()
-    assert plan["voice"] == {"listen": False, "speak": False, "understand": True, "transliterate": True}
+    assert plan["voice"] == {"listen": True, "speak": True, "understand": True, "transliterate": True}
     headers = {"Authorization": "Bearer " + plan["token"]}
     assert understand(client, headers, "ஐம்பத்தெட்டு")["by"] == "ai"
