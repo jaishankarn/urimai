@@ -4,7 +4,7 @@ import Chat, { Bot, type Turn } from '../journey/Chat'
 import Mic from '../journey/Mic'
 import { chip, pill, primary } from '../journey/ui'
 import { runFill, type Answer, type Prompt } from './agent'
-import Dock from './Dock'
+import FormPanel from './FormPanel'
 import { FrameDriver } from './frame'
 
 type Props = {
@@ -15,6 +15,10 @@ type Props = {
   facts: Record<string, string | number>
   /** The conversation so far, kept above the form-filling. */
   history: Turn[]
+  /** Where the form is shown: a place on the right side of the page. */
+  host: HTMLElement | null
+  /** Shows the results again in that place; the form stays loaded. */
+  onResults: () => void
   onClose: () => void
 }
 
@@ -24,13 +28,12 @@ type Phase = 'consent' | 'starting' | 'running' | 'ended'
  * Filling an application with the agent: asks first, then opens the real form in the dock and fills it while
  * talking in the same conversation. Nothing happens in the form until the person agrees.
  */
-export default function FillSession({ ui, otherUi, lang, form, facts, history, onClose }: Props) {
+export default function FillSession({ ui, otherUi, lang, form, facts, history, host, onResults, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>([{ from: 'urimai', text: ui.fill_consent }])
   const [phase, setPhase] = useState<Phase>('consent')
   const [plan, setPlan] = useState<FillPlan | null>(null)
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [status, setStatus] = useState('')
-  const [open, setOpen] = useState(true)
   const frame = useRef<HTMLIFrameElement | null>(null)
   const resolver = useRef<((answer: Answer) => void) | null>(null)
   const abort = useRef(new AbortController())
@@ -66,9 +69,9 @@ export default function FillSession({ ui, otherUi, lang, form, facts, history, o
   }
 
   // Once the form is on screen, hand it to the agent.
-  const ready = Boolean(plan)
+  const ready = Boolean(plan && host)
   useEffect(() => {
-    if (!plan || !frame.current) return
+    if (!plan || !host || !frame.current) return
     const driver = new FrameDriver(frame.current)
     setPhase('running')
     const signal = abort.current.signal
@@ -171,15 +174,15 @@ export default function FillSession({ ui, otherUi, lang, form, facts, history, o
           </Bot>
         )}
       </Chat>
-      {plan && (
-        <Dock
+      {plan && host && (
+        <FormPanel
           ref={frame}
           ui={ui}
           title={plan.title[lang]}
           src={`${plan.start_url}?embed=1`}
           status={status}
-          open={open}
-          onToggle={() => setOpen((v) => !v)}
+          host={host}
+          onResults={onResults}
           onClose={() => {
             abort.current.abort()
             onClose()

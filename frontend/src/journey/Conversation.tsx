@@ -13,7 +13,7 @@ import Questions from './Questions'
 import Results from './Results'
 import Sheet, { Details } from './Sheet'
 import ThemeMenu from './ThemeMenu'
-import { chip, pill, primary, title, warning } from './ui'
+import { chip, pill, primary, secondary, title, warning } from './ui'
 
 type Props = {
   ui: Content['ui']
@@ -43,6 +43,9 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
   const [documents, setDocuments] = useState<string | null>(null)
   // The application the agent is filling beside the conversation, once the person has asked for it.
   const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number> } | null>(null)
+  // The right side shows the form while it is being filled, or the results when the person asks to look back.
+  const [formHost, setFormHost] = useState<HTMLDivElement | null>(null)
+  const [formShown, setFormShown] = useState(true)
   // Nothing recorded is sent anywhere until the person has read where it goes and agreed.
   const [voice, setVoice] = useState<'off' | 'asking' | 'on'>('off')
   // Replies are read aloud only to someone who has spoken.
@@ -162,7 +165,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
 
   function conversation() {
     if (filling) {
-      return <FillSession key={filling.form.form_id} ui={ui} otherUi={other.ui} lang={lang} form={filling.form} facts={filling.facts} history={log} onClose={() => setFilling(null)} />
+      return <FillSession key={filling.form.form_id} ui={ui} otherUi={other.ui} lang={lang} form={filling.form} facts={filling.facts} history={log} host={formHost} onResults={() => setFormShown(false)} onClose={() => setFilling(null)} />
     }
     if (question) {
       return (
@@ -224,7 +227,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
               {first.check && <p className="mt-2">{ui.say_check.replace('{check}', first.check)}</p>}
             </section>
           )}
-          <Results ui={ui} lang={lang} results={outcome.results} district="" facts={outcome.facts} onDocuments={setDocuments} onFill={(form, facts) => { setFilling({ form, facts }); setTab('talk') }} />
+          <Results ui={ui} lang={lang} results={outcome.results} district="" facts={outcome.facts} onDocuments={setDocuments} onFill={(form, facts) => { setFilling({ form, facts }); setFormShown(true); setTab('talk') }} />
         </>
       )
     }
@@ -259,7 +262,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
             onClick={() => setTab(name)}
             className="min-h-12 flex-1 rounded-xl font-semibold text-muted aria-pressed:bg-fill aria-pressed:text-on-fill"
           >
-            {name === 'talk' ? ui.tab_chat : names[showing]}
+            {name === 'talk' ? ui.tab_chat : filling && formShown ? ui.fill_dock_title : names[showing]}
           </button>
         ))}
       </nav>
@@ -283,7 +286,15 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
           {conversation()}
           <p className="border-t border-line px-3 py-1 text-center text-muted max-[800px]:hidden">{ui.safety_note}</p>
         </section>
-        <aside className={`${hidden('side')} flex min-h-0 flex-col`}>
+        <aside className={`${hidden('side')} flex min-h-0 flex-col gap-2`}>
+          {/* The form lands here, taking the whole right side. It stays loaded while the results are looked at. */}
+          <div ref={setFormHost} className={filling && formShown ? 'flex min-h-0 flex-1 flex-col' : 'hidden'} />
+          {filling && !formShown && (
+            <button type="button" className={secondary} onClick={() => setFormShown(true)}>
+              {ui.fill_dock_show}
+            </button>
+          )}
+          <div className={filling && formShown ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
           <Sheet
             view={`${showing}-${found?.id}-${documents}`}
             head={
@@ -326,6 +337,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, onR
           >
             {panel()}
           </Sheet>
+          </div>
         </aside>
       </main>
     </>
