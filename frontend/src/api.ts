@@ -9,6 +9,8 @@ export type Question = {
   show_if: Record<string, string[]> | null
   min: number | null
   max: number | null
+  /** Other wording by an earlier answer: {fact: {value: text}}, as the server words it (contracts/content.py). */
+  text_by?: Record<string, Record<string, string>> | null
 }
 export type Content = { ui: Record<string, string>; questions: Question[] }
 

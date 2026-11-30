@@ -20,6 +20,9 @@ class Facts(BaseModel):
     district: District | None = None
     area: Literal["village", "town_city", "unknown"] | None = None
     age: int | None = Field(None, ge=0, le=120)
+    gender: Literal["female", "male", "transgender", "unknown"] | None = None
+    # widowed and the husband_* fields are about the person's late husband or wife, whatever their gender. The names
+    # are older than the gender question; the questions and results word them by gender.
     widowed: YesNo | None = None
     husband_death_when: Literal["within_1_year", "1_to_2_years", "over_2_years", "unknown"] | None = None
     husband_age_at_death: int | None = Field(None, ge=0, le=120)

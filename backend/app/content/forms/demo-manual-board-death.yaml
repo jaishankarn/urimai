@@ -181,7 +181,10 @@ fields:
     labels: [7(d) relationship of the nominee with the worker]
   mode: fill
   kind: choice
-  source: ask
+  source: facts.gender
+  # The conversation was about the person's late husband or wife.
+  only_if: {widowed: ['yes']}
+  map: {female: Wife, male: Husband}
   aliases:
     Wife: [wife, மனைவி, manaivi]
     Husband: [husband, கணவர், kanavar]

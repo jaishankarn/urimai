@@ -7,7 +7,9 @@ from app.main import CONTENT_DIR, create_app
 from app.forms.loader import load_forms
 
 B = "/portal/rev202"
-GOOD = dict(AccountType="Bank", DestituteStatus="Yes", BplStatus="Yes", Remarried="No",
+GOOD = dict(ApplicantName="Selvi Murugan", HusbandName="Murugan", Gender="Female", Age="64", Address="12 Gandhi Street",
+            Village="Melur Ward 2", Taluk="Melur", District="madurai", Pincode="625106", MobileNo="9876543210",
+            AccountType="Bank", DestituteStatus="Yes", BplStatus="Yes", Remarried="No",
             MajorSonAtHome="No", HusbandDeathDate="05/06/2023", IncomeSelf="0", IncomeOther="0",
             PropertyValue="below_50000")
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 600
@@ -44,6 +46,19 @@ def test_application_checks_only_that_boxes_are_given(client):
     assert odd.url.path == B + "/documents"
 
 
+def test_the_applicant_is_asked_for_not_made_up(client):
+    client.post(B + "/can", data={"CanNumber": "1234567890"})
+    page = client.get(B + "/apply").text
+    assert "SELVI" not in page.upper()
+    assert page.split("Section 5")[0].count("readonly") == 1  # only "same as current address"
+    missing = client.post(B + "/apply", data={**GOOD, "ApplicantName": "", "Gender": ""}).text
+    assert "name." in missing and "Enter the applicant" in missing and "Select the gender." in missing
+    plan = client.post("/api/forms/demo-destitute-widow-pension-rev202/plan", json={"facts": {"gender": "female"}},
+                       headers={"origin": "http://testserver"}).json()
+    fields = {f["key"]: f for f in plan["fields"]}
+    assert fields["gender"]["value"] == "Female" and fields["applicant_name"]["value"] is None
+
+
 def test_full_application_to_acknowledgement(client):
     client.post(B + "/can", data={"CanNumber": "1234567890"})
     client.post(B + "/apply", data=GOOD)
@@ -55,7 +70,7 @@ def test_full_application_to_acknowledgement(client):
     paid = client.post(B + "/documents", files={"Photo": ("p.png", PNG + b"0" * 3_000_000, "image/png")})
     assert paid.url.path == B + "/payment" and "₹10" in paid.text and 'id="btnPay"' in paid.text
     done = client.post(B + "/payment")
-    assert done.url.path == B + "/done" and "DEMO/REV202/" in done.text
+    assert done.url.path == B + "/done" and "DEMO/REV202/" in done.text and "Applicant: Selvi Murugan" in done.text
     assert client.get(B + "/apply", follow_redirects=False).status_code == 303  # nothing kept afterwards
 
 

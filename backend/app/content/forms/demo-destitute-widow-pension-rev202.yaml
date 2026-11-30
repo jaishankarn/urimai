@@ -7,7 +7,8 @@
 # built on that manual (checked 29 Nov 2026) agree on:
 #   - Service REV-202, Revenue Department, service charge Rs 10, applied for with a Citizen Access Number (CAN).
 #   - Eight sections: 1 Applicant Details, 2 Current Address, 3 Permanent Address, 4 Contact Details (all four
-#     auto-filled), 5 Bank/Post Office Details (account number, IFSC), 6 Other Details (destitute status, BPL status,
+#     auto-filled from the CAN on the real service; the practice portal asks for them, having no records),
+#     5 Bank/Post Office Details (account number, IFSC), 6 Other Details (destitute status, BPL status,
 #     house ownership, remarriage status, husband's death details), 7 Family Income Details (all family members),
 #     8 Property Details (all family members).
 #   - Nine mandatory documents: Applicant Photo, Aadhaar Card, Aadhaar Consent Form, Smart Card/Ration Card/Any
@@ -55,21 +56,93 @@ fields:
   find: { selector: "#btnSearchCan" }
   mode: next
   say: { en: "Please press Search CAN yourself.", ta: "“Search CAN” பொத்தானை நீங்களே அழுத்துங்கள்." }
-# ---- Page 2: the application. Sections 1 to 4 come from the CAN; the agent only checks them against your details. ----
+# ---- Page 2: the application. The real service fills sections 1 to 4 from the CAN; the practice portal has no
+# records behind its CAN, so the agent asks for them rather than showing a made-up person. ----
+- key: applicant_name
+  page: /portal/rev202/apply
+  find: { selector: "#ApplicantName", labels: [applicant name] }
+  mode: fill
+  kind: text
+  source: ask
+  label: { en: Applicant name, ta: விண்ணப்பதாரர் பெயர் }
+  ask: { en: "What is your full name, as on your ration card or Aadhaar card?", ta: "உங்கள் ரேஷன் அட்டை அல்லது ஆதார் அட்டையில் உள்ளபடி உங்கள் முழுப் பெயர் என்ன?" }
+- key: husband_name
+  page: /portal/rev202/apply
+  find: { selector: "#HusbandName", labels: ["late husband's name"] }
+  mode: fill
+  kind: text
+  source: ask
+  label: { en: Late husband's name, ta: காலமான கணவரின் பெயர் }
+  ask: { en: "What was your late husband's name?", ta: "காலமான உங்கள் கணவரின் பெயர் என்ன?" }
+- key: gender
+  page: /portal/rev202/apply
+  find: { selector: "#Gender", labels: [gender] }
+  mode: fill
+  kind: choice
+  source: facts.gender
+  map: { female: Female, male: Male, transgender: Transgender }
+  aliases:
+    Female: [female, woman, பெண், pen]
+    Male: [male, man, ஆண், aan]
+    Transgender: [transgender, திருநங்கை, திருநம்பி]
+  label: { en: Gender, ta: பாலினம் }
+  ask: { en: "What is your gender: female, male or transgender?", ta: "உங்கள் பாலினம் என்ன: பெண், ஆண், அல்லது திருநங்கை?" }
 - key: age
   page: /portal/rev202/apply
   find: { selector: "#Age", labels: [age] }
-  mode: check
+  mode: fill
   kind: digits
   source: facts.age
-  label: { en: Age (auto-filled from the CAN), ta: வயது (CAN இலிருந்து) }
+  label: { en: Age, ta: வயது }
+  ask: { en: "How old are you?", ta: "உங்கள் வயது என்ன?" }
+- key: address
+  page: /portal/rev202/apply
+  find: { selector: "#Address", labels: [door no / street] }
+  mode: fill
+  kind: address
+  source: ask
+  label: { en: Door number and street, ta: "கதவு எண், தெரு" }
+  ask: { en: "What is your door number and street?", ta: "உங்கள் கதவு எண், தெரு என்ன?" }
+- key: village
+  page: /portal/rev202/apply
+  find: { selector: "#Village", labels: [village / ward] }
+  mode: fill
+  kind: text
+  source: ask
+  label: { en: Village or ward, ta: கிராமம் அல்லது வார்டு }
+  ask: { en: "Which village or ward do you live in?", ta: "நீங்கள் எந்தக் கிராமம் அல்லது வார்டில் வசிக்கிறீர்கள்?" }
+- key: taluk
+  page: /portal/rev202/apply
+  find: { selector: "#Taluk", labels: [taluk] }
+  mode: fill
+  kind: text
+  source: ask
+  label: { en: Taluk, ta: வட்டம் }
+  ask: { en: "Which taluk is it in?", ta: "அது எந்த வட்டத்தில் உள்ளது?" }
 - key: district
   page: /portal/rev202/apply
   find: { selector: "#District", labels: [district] }
-  mode: check
+  mode: fill
   kind: choice
   source: facts.district
-  label: { en: District (auto-filled from the CAN), ta: மாவட்டம் (CAN இலிருந்து) }
+  label: { en: District, ta: மாவட்டம் }
+  ask: { en: "Which district do you live in?", ta: "நீங்கள் எந்த மாவட்டத்தில் வசிக்கிறீர்கள்?" }
+- key: pincode
+  page: /portal/rev202/apply
+  find: { selector: "#Pincode", labels: [pin code] }
+  mode: fill
+  kind: pincode
+  source: ask
+  label: { en: PIN code, ta: அஞ்சல் குறியீடு }
+  ask: { en: "What is your PIN code?", ta: "உங்கள் அஞ்சல் குறியீடு (PIN code) என்ன?" }
+- key: mobile
+  page: /portal/rev202/apply
+  find: { selector: "#MobileNo", labels: [mobile number] }
+  mode: fill
+  kind: mobile
+  source: ask
+  label: { en: Mobile number, ta: கைபேசி எண் }
+  ask: { en: "What is your mobile number?", ta: "உங்கள் கைபேசி எண் என்ன?" }
 - key: account_type
   page: /portal/rev202/apply
   find: { selector: "#AccountType", labels: [pension paid to] }

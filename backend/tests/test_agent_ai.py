@@ -66,7 +66,8 @@ def test_a_mixed_request_checks_the_scheme_and_keeps_the_details_said(ai, client
     found = turn(client, MIXED)
     assert found["state"]["checking"] == [FAMILY]
     assert found["state"]["facts"]["widowed"] == "yes" and found["state"]["facts"]["age"] == 58
-    assert found["state"]["asking"] == "husband_age_at_death"  # not asked what was already said
+    # Not asked what was already said. Gender is still asked: it is never taken from the story.
+    assert found["state"]["asking"] == "gender"
     assert [m for m in found["messages"] if m["badge"] == "Noted from what you said"]
     assert found["results"] is None
 
@@ -123,6 +124,7 @@ def test_ai_cannot_start_a_check_of_a_scheme_it_does_not_have(ai, client):
 
 def test_a_pending_question_the_rules_cannot_read(ai, client):
     first = turn(client, "check my eligibility for family benefit")
+    first = turn(client, type="answer", question_id="gender", value="female", state=first["state"])
     ai.facts(("widowed", "yes", "he left this world"))
     found = turn(client, "he left this world last year", state=first["state"])
     assert found["state"]["facts"]["widowed"] == "yes"
@@ -131,12 +133,14 @@ def test_a_pending_question_the_rules_cannot_read(ai, client):
 
 def test_the_rules_come_first(ai, client):
     first = turn(client, "check my eligibility for family benefit")
+    first = turn(client, type="answer", question_id="gender", value="female", state=first["state"])
     assert turn(client, "yes", state=first["state"])["state"]["facts"]["widowed"] == "yes"
     assert ai.calls == []
 
 
 def test_a_failed_ai_call_changes_nothing_and_leaks_nothing(ai, client, caplog):
     first = turn(client, "check my eligibility for family benefit")
+    first = turn(client, type="answer", question_id="gender", value="female", state=first["state"])
     ai.broken = True
     found = turn(client, "he left this world last year zebra42", state=first["state"])
     assert found["state"]["facts"]["widowed"] is None and found["state"]["asking"] == "widowed"

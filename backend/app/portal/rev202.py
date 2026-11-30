@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.portal.data import DISTRICTS
-from app.portal.routes import DOC_TYPES, HERE, MAX_FILE, PHOTO_TYPES, TTL, Sessions, age_on, parse_dob
+from app.portal.routes import DOC_TYPES, HERE, MAX_FILE, PHOTO_TYPES, TTL, Sessions
 
 COOKIE = "demo_portal_rev202"
 BASE = "/portal/rev202"
@@ -24,12 +24,9 @@ ACCOUNT_TYPES = ["Bank", "Post Office"]
 PROPERTY_VALUES = {"below_50000": "Below ₹50,000 or none", "50000_to_100000": "₹50,000 to ₹1,00,000",
                    "above_100000": "Above ₹1,00,000"}
 YES_NO = ["Yes", "No"]
-# What the CAN would hold. Made up for the demo: a real CAN fills sections 1 to 4 from the government's own records.
-DEMO_PROFILE = {
-    "ApplicantName": "SELVI MURUGAN", "ApplicantNameTamil": "செல்வி முருகன்", "HusbandName": "MURUGAN", "Gender": "Female",
-    "DateOfBirth": "14/03/1962", "MaritalStatus": "Widow", "MobileNo": "9876543210", "District": "madurai",
-    "Taluk": "Melur", "Village": "Melur Ward 2", "DoorNo": "12", "Street": "Gandhi Street", "Pincode": "625106",
-}
+GENDERS = ["Female", "Male", "Transgender"]
+# A real CAN fills sections 1 to 4 from the government's own records. The practice portal has no such records, so it
+# asks for them instead of showing a made-up person: the applicant gives them as on any other form.
 # id, label. The practice portal keeps the list short and does not insist on any of them, so a demo can move on
 # without files at hand; the real service asks for more and allows far smaller files (see the form map). A file that
 # is attached must still be a PDF, JPG or PNG (a photo: JPG or PNG) of up to 5 MB.
@@ -41,10 +38,21 @@ DOCUMENTS = [
     ("WidowCertificate", "Widow Certificate"),
     ("BankPassbook", "Bank Passbook"),
 ]
-FIELDS = ["AccountType", "DestituteStatus", "BplStatus", "Remarried", "MajorSonAtHome",
+FIELDS = ["ApplicantName", "HusbandName", "Gender", "Age", "Address", "Village", "Taluk", "District", "Pincode",
+          "MobileNo", "AccountType", "DestituteStatus", "BplStatus", "Remarried", "MajorSonAtHome",
           "HusbandDeathDate", "IncomeSelf", "IncomeOther", "PropertyValue"]
 # Only "was something given": the practice portal does not check formats, so a demo is not held up by them.
 REQUIRED = {
+    "ApplicantName": "Enter the applicant's name.",
+    "HusbandName": "Enter the late husband's name.",
+    "Gender": "Select the gender.",
+    "Age": "Enter the age.",
+    "Address": "Enter the door number and street.",
+    "Village": "Enter the village or ward.",
+    "Taluk": "Enter the taluk.",
+    "District": "Select the district.",
+    "Pincode": "Enter the PIN code.",
+    "MobileNo": "Enter the mobile number.",
     "AccountType": "Select where the pension is paid.",
     "DestituteStatus": "Select destitute status.",
     "BplStatus": "Select BPL status.",
@@ -55,13 +63,6 @@ REQUIRED = {
     "IncomeOther": "Enter the other family members' monthly income in rupees (0 if none).",
     "PropertyValue": "Select the value of the family's property.",
 }
-
-
-def profile() -> dict[str, str]:
-    p = dict(DEMO_PROFILE)
-    p["Age"] = str(age_on(parse_dob(p["DateOfBirth"]), dt.date.today()))
-    p["DistrictName"] = DISTRICTS[p["District"]]
-    return p
 
 
 def check_application(v: dict[str, str]) -> dict[str, str]:
@@ -111,8 +112,8 @@ def router() -> APIRouter:
         data = state(request)
         if not data["can"]:
             return redirect(BASE + "/can", data)
-        return page(request, "rev202_apply.html", data, p=profile(), v=data["app"], errors={}, can=data["can"],
-                    account_types=ACCOUNT_TYPES, property_values=PROPERTY_VALUES, yes_no=YES_NO)
+        return page(request, "rev202_apply.html", data, v=data["app"], errors={}, can=data["can"],
+                    genders=GENDERS, districts=DISTRICTS, account_types=ACCOUNT_TYPES, property_values=PROPERTY_VALUES, yes_no=YES_NO)
 
     @api.post(BASE + "/apply", include_in_schema=False)
     async def apply_post(request: Request):
@@ -124,8 +125,8 @@ def router() -> APIRouter:
         errors = check_application(values)
         if errors:
             data["app"] = values
-            return page(request, "rev202_apply.html", data, p=profile(), v=values, errors=errors, can=data["can"],
-                        account_types=ACCOUNT_TYPES, property_values=PROPERTY_VALUES, yes_no=YES_NO)
+            return page(request, "rev202_apply.html", data, v=values, errors=errors, can=data["can"],
+                        genders=GENDERS, districts=DISTRICTS, account_types=ACCOUNT_TYPES, property_values=PROPERTY_VALUES, yes_no=YES_NO)
         data["app"] = values
         data["applied"] = True
         return redirect(BASE + "/documents", data)
@@ -171,8 +172,9 @@ def router() -> APIRouter:
             return redirect(BASE + "/documents", data)
         ref = f"DEMO/REV202/{dt.date.today().year}/{secrets.randbelow(900000) + 100000:06d}"
         sid = data["_sid"]
-        data.clear()  # nothing is kept after the acknowledgement except the number to show
-        data.update({"ref": ref, "_sid": sid, "_seen": time.time(), "can": None, "app": {}, "docs": False})
+        applicant = data["app"].get("ApplicantName", "")
+        data.clear()  # nothing is kept after the acknowledgement except what the acknowledgement shows
+        data.update({"ref": ref, "applicant": applicant, "_sid": sid, "_seen": time.time(), "can": None, "app": {}, "docs": False})
         return redirect(BASE + "/done", data)
 
     @api.get(BASE + "/done", include_in_schema=False)
@@ -180,6 +182,6 @@ def router() -> APIRouter:
         data = state(request)
         if not data.get("ref"):
             return redirect(BASE + "/can", data)
-        return page(request, "rev202_done.html", data, ref=data["ref"], applicant=DEMO_PROFILE["ApplicantName"])
+        return page(request, "rev202_done.html", data, ref=data["ref"], applicant=data.get("applicant", ""))
 
     return api

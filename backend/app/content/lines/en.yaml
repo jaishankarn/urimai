@@ -89,6 +89,7 @@ ui:
   fill_typed_answer: "Type your answer"
   fill_error_plan: "I could not prepare the form. Please try again."
   fill_ack_note: "Keep this number safe."
+  fill_all_done_spoken: "The form was submitted. The practice portal gave an acknowledgement number; it is on your screen. Keep this number safe. Urimai did not submit it for you, and this is not a government status."
   fill_error: We could not open the application. Please try again.
   documents_title: Documents
   document_of: Document {n} of {total}
@@ -133,7 +134,7 @@ ui:
   see_all: See all results and sources
   hear_details: 'Hear why, and what to check'
   section_you: 'About you'
-  section_husband: 'About your husband'
+  section_husband: 'About your late husband or wife'
   section_household: 'Your household'
   details_title: 'Your details'
   details_empty: 'Your details will appear here as you answer.'

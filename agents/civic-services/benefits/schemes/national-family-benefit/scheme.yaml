@@ -14,8 +14,8 @@ aliases:
 conditions:
 - id: husband_died
   text:
-    en: Your husband has passed away
-    ta: உங்கள் கணவர் காலமானார்
+    en: Your husband or wife has passed away
+    ta: உங்கள் கணவர் அல்லது மனைவி காலமானார்
   kind: checkable
   any_of:
   - - fact: widowed
@@ -35,7 +35,7 @@ conditions:
   source: nsap
 - id: main_earner
   text:
-    en: He was the family's main earner
+    en: They were the family's main earner
     ta: அவர் குடும்பத்தின் முக்கிய வருமானம் ஈட்டியவர்
   kind: checkable
   any_of:
@@ -45,7 +45,7 @@ conditions:
   source: nsap
 - id: husband_age_min
   text:
-    en: He was 18 or older when he died
+    en: They were 18 or older when they died
     ta: இறக்கும்போது அவர் வயது 18 அல்லது அதற்கு மேல்
   kind: checkable
   any_of:
@@ -55,7 +55,7 @@ conditions:
   source: nsap
 - id: husband_age_max
   text:
-    en: He was 59 or younger when he died
+    en: They were 59 or younger when they died
     ta: இறக்கும்போது அவர் வயது 59 அல்லது அதற்குக் குறைவு
   kind: checkable
   any_of:

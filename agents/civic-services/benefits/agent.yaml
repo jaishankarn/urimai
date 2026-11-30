@@ -77,6 +77,11 @@ phrases:
               "theriyathu", "theriyaadhu", "theriyala"]
 # Other words people use for an answer, by question and option value.
 answer_words:
+  gender:
+    female: ["female", "woman", "lady", "a woman", "பெண்", "pen"]
+    male: ["male", "man", "gents", "a man", "ஆண்", "aan"]
+    transgender: ["transgender", "திருநங்கை", "திருநம்பி", "thirunangai"]
+    unknown: ["rather not say", "prefer not to say", "dont want to say", "do not want to say", "சொல்ல விரும்பவில்லை"]
   husband_work:
     construction: ["construction", "building work", "mason", "கட்டுமானம்"]
     driver: ["driver", "drove", "auto", "lorry", "ஓட்டுநர்"]

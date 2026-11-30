@@ -30,8 +30,9 @@ def ask_all(schemes, lines, start, answers=DEMO_FACTS, dont_know=()):
     return asked
 
 
-def test_the_demo_story_needs_six_follow_ups(schemes, lines):
-    assert ask_all(schemes, lines, STORY) == ["husband_age_at_death", "husband_main_earner", "husband_board_registered",
+def test_the_demo_story_needs_seven_follow_ups(schemes, lines):
+    # Gender is asked, never taken from the story: "my husband died" is the person's words, not an answer.
+    assert ask_all(schemes, lines, STORY) == ["gender", "husband_age_at_death", "husband_main_earner", "husband_board_registered",
                                              "insurance_deduction", "property_value", "bpl_card"]
 
 

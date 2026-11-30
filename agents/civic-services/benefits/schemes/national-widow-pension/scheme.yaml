@@ -24,13 +24,18 @@ conditions:
   source: charter
 - id: widowed
   text:
-    en: You are a widow
-    ta: நீங்கள் கணவரை இழந்தவர்
+    en: You are a widow (a woman whose husband has passed away)
+    ta: நீங்கள் கணவரை இழந்த பெண்
   kind: checkable
   any_of:
   - - fact: widowed
       op: eq
       value: 'yes'
+    # "Widow" is the source's word. A transgender person is not ruled out by us: it is left for officials to decide.
+    - fact: gender
+      op: eq
+      value: female
+      unknown_values: [transgender]
   source: charter
 - id: age
   text:

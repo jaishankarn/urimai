@@ -124,9 +124,24 @@ questions:
   show_if: null
   min: 0
   max: 120
+- id: gender
+  type: choice
+  text: Are you a woman, a man, or transgender?
+  options:
+  - value: female
+    label: Woman
+  - value: male
+    label: Man
+  - value: transgender
+    label: Transgender
+  - value: unknown
+    label: I'd rather not say
+  show_if: null
+  min: null
+  max: null
 - id: widowed
   type: choice
-  text: Has your husband passed away?
+  text: Has your husband or wife passed away?
   options:
   - value: 'yes'
     label: 'Yes'
@@ -137,9 +152,13 @@ questions:
   show_if: null
   min: null
   max: null
+  text_by:
+    gender:
+      female: Has your husband passed away?
+      male: Has your wife passed away?
 - id: husband_death_when
   type: choice
-  text: When did he pass away?
+  text: When did they pass away?
   options:
   - value: within_1_year
     label: Within the last year
@@ -154,15 +173,23 @@ questions:
     - 'yes'
   min: null
   max: null
+  text_by:
+    gender:
+      female: When did he pass away?
+      male: When did she pass away?
 - id: husband_age_at_death
   type: number
-  text: How old was he when he passed away?
+  text: How old were they when they passed away?
   options: null
   show_if:
     widowed:
     - 'yes'
   min: 0
   max: 120
+  text_by:
+    gender:
+      female: How old was he when he passed away?
+      male: How old was she when she passed away?
 - id: death_cause
   type: choice
   text: Was it a natural death or an accident?
@@ -180,7 +207,7 @@ questions:
   max: null
 - id: death_at_work
   type: choice
-  text: Did the accident happen while he was working?
+  text: Did the accident happen while they were working?
   options:
   - value: 'yes'
     label: 'Yes'
@@ -193,9 +220,13 @@ questions:
     - accident
   min: null
   max: null
+  text_by:
+    gender:
+      female: Did the accident happen while he was working?
+      male: Did the accident happen while she was working?
 - id: husband_main_earner
   type: choice
-  text: Was he the main earner in your family?
+  text: Were they the main earner in your family?
   options:
   - value: 'yes'
     label: 'Yes'
@@ -208,9 +239,13 @@ questions:
     - 'yes'
   min: null
   max: null
+  text_by:
+    gender:
+      female: Was he the main earner in your family?
+      male: Was she the main earner in your family?
 - id: husband_work
   type: choice
-  text: What work did he do?
+  text: What work did they do?
   options:
   - value: construction
     label: Construction work
@@ -235,9 +270,13 @@ questions:
     - 'yes'
   min: null
   max: null
+  text_by:
+    gender:
+      female: What work did he do?
+      male: What work did she do?
 - id: husband_board_registered
   type: choice
-  text: Was he registered with a workers' welfare board?
+  text: Were they registered with a workers' welfare board?
   options:
   - value: 'yes'
     label: 'Yes'
@@ -255,9 +294,13 @@ questions:
     - unknown
   min: null
   max: null
+  text_by:
+    gender:
+      female: Was he registered with a workers' welfare board?
+      male: Was she registered with a workers' welfare board?
 - id: insurance_deduction
   type: choice
-  text: In his bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
+  text: In their bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
   options:
   - value: life
     label: ₹436, or ₹330 in earlier years (life insurance)
@@ -274,6 +317,10 @@ questions:
     - 'yes'
   min: null
   max: null
+  text_by:
+    gender:
+      female: In his bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
+      male: In her bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
 - id: own_income
   type: choice
   text: Do you have a regular income of your own?

@@ -20,13 +20,14 @@
   label_district: 'District'
   label_area: 'Village or town'
   label_age: 'Your age'
-  label_widowed: 'Husband passed away'
-  label_husband_death_when: 'When he passed away'
-  label_husband_age_at_death: 'His age then'
+  label_gender: 'Gender'
+  label_widowed: 'Husband or wife passed away'
+  label_husband_death_when: 'When they passed away'
+  label_husband_age_at_death: 'Their age then'
   label_death_cause: 'How he died'
   label_death_at_work: 'Accident while working'
-  label_husband_main_earner: 'He was the main earner'
-  label_husband_work: 'His work'
+  label_husband_main_earner: 'They were the main earner'
+  label_husband_work: 'Their work'
   label_husband_board_registered: 'Welfare board registration'
   label_insurance_deduction: 'Insurance in his passbook'
   label_own_income: 'Your own income'
@@ -41,7 +42,8 @@
   chat_followup_unknown: "Which benefit do you mean? For example: widow pension, old age pension or PMJJBY."
   chat_outside: "I don't have that in my official documents. I can help with widow, old age and disability pensions, family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance."
   chat_unavailable: "Search is not available right now. You can still check what you may get."
-  agent_greeting: "Vanakkam. I am Urimai. Ask me about government benefits, or let me check what you may get."
+  agent_greeting: "Vanakkam, I am Urimai. Shall we look at which government benefits you may get? Say yes, or ask me anything about benefits."
+  agent_greeting_no: "All right. Ask me anything about benefits whenever you are ready."
   agent_find: "What can I get?"
   agent_choose: "Check one scheme"
   agent_which: "Which one shall I check?"
