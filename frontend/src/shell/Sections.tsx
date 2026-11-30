@@ -58,7 +58,7 @@ export function Header({ lang, voiceReady, notice, onLang, onSettings }: HeaderP
 type HomeProps = { ui: Content['ui']; lang: Lang; who: Who; schemes: SchemeInfo[]; content: Record<Lang, Content>; onTalk: () => void }
 
 const INTRO =
-  'Urimai helps widows, older people and low-income families in Tamil Nadu find government benefits that may apply to them. Speak or type, check every answer, see the official sources, and practise the widow pension application together.'
+  'Urimai helps widows, older people and low-income families in Tamil Nadu find government benefits that may apply to them. Speak or type, check every answer, see the official sources, and practise filling an application together.'
 const TAGS = ['Tamil and English', '9 schemes with sources', 'No Aadhaar or OTP asked']
 
 /** One full screen: what Urimai is. The product comes with the next scroll. */
@@ -139,7 +139,7 @@ export function Trust({ ui, lang }: { ui: Content['ui']; lang: Lang }) {
     { title: 'Your private numbers', text: ui.safety_note, lang },
     { title: 'Your voice', text: 'Before anything is recorded and sent, you see where it goes and choose whether to agree. You can always tap or type instead.', lang: 'en' },
     { title: 'Your answers', text: ui.memory_note, lang },
-    { title: 'The application form', text: 'The form you can fill is on our practice portal. It is not a government site, and Urimai does not submit or track real applications.', lang: 'en' },
+    { title: 'The application forms', text: 'The forms you can fill are practice copies on our practice portal, not government forms. Some follow published forms, one is only a concept, and each page says which. Urimai does not submit or track real applications.', lang: 'en' },
   ]
   return (
     <section id="trust" className="border-t border-line bg-surface px-(--side) py-12">

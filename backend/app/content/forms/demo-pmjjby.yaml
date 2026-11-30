@@ -1,0 +1,312 @@
+# Form map for the practice portal's form for Life insurance through his bank account (PMJJBY). Data only. Filled by the website's own agent.
+# What the form follows, and what could not be confirmed: backend/app/portal/claims.yaml (also said on the
+# page itself). It is a practice copy, never the government's form. Tamil wording is not yet checked by a
+# Tamil reader.
+id: demo-pmjjby
+scheme_id: pmjjby
+demo: true
+agent: true
+title: {en: Life insurance through his bank account (PMJJBY) (practice form), ta: வங்கிக் கணக்கு வழி ஆயுள் காப்பீடு (PMJJBY) (பயிற்சிப் படிவம்)}
+site:
+  key: urimai-practice-pmjjby
+  origins: [self]
+  start_url: /portal/claim/pmjjby/apply
+  pages: [/portal/claim/pmjjby/apply, /portal/claim/pmjjby/documents, /portal/claim/pmjjby/declaration, /portal/claim/pmjjby/done]
+finish_page: /portal/claim/pmjjby/done
+fingerprint:
+  labels: [name, address, village / town / city]
+  min_match: 1
+fields:
+- key: member_name
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberName'
+    labels: [name]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of the insured person who died, ta: காலமான காப்பீட்டு உறுப்பினரின் பெயர்}
+  ask: {en: 'What was the name of the insured person who died?', ta: 'காலமான காப்பீட்டு உறுப்பினரின் பெயர் என்ன?'}
+- key: member_address
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberAddress'
+    labels: [address]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Their address, ta: அவரது முகவரி}
+  ask: {en: 'What was that person''s address, with door number and street?', ta: 'அவரது முகவரி என்ன? கதவு எண், தெருவுடன் சொல்லுங்கள்.'}
+- key: member_village
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberVillage'
+    labels: [village / town / city]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: 'Their village, town or city', ta: அவரது கிராமம் அல்லது நகரம்}
+  ask: {en: 'Which village, town or city was it?', ta: 'எந்தக் கிராமம் அல்லது நகரம்?'}
+- key: member_district
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberDistrict'
+    labels: [district]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Their district, ta: அவரது மாவட்டம்}
+  ask: {en: 'Which district was it?', ta: 'எந்த மாவட்டம்?'}
+- key: member_state
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberState'
+    labels: [state]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Their state, ta: அவரது மாநிலம்}
+  ask: {en: 'Which state was it?', ta: 'எந்த மாநிலம்?'}
+- key: member_pincode
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberPincode'
+    labels: [pin code]
+  mode: fill
+  kind: pincode
+  source: ask
+  label: {en: Their PIN code, ta: அவரது அஞ்சல் குறியீடு}
+  ask: {en: 'What was the PIN code?', ta: 'அஞ்சல் குறியீடு என்ன?'}
+- key: member_account
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#MemberAccount'
+    labels: [member’s bank / post office account number]
+  mode: user
+  label: {en: Their account number, ta: அவரது கணக்கு எண்}
+  say: {en: Please type the account number of the person who died in the highlighted box yourself. I will not see or store it. Say done when finished., ta: காலமானவரின் கணக்கு எண்ணை ஒளிரும் பெட்டியில் நீங்களே தட்டச்சு செய்யுங்கள். நான் அதைப் பார்க்கவோ சேமிக்கவோ மாட்டேன். முடிந்ததும் 'முடிந்தது' என்று சொல்லுங்கள்.}
+- key: date_of_death
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#DateOfDeath'
+    labels: [date of death]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  label: {en: Date of death, ta: காலமான தேதி}
+  ask: {en: 'On what date did the person pass away? It is on the death certificate. For example, 5 June 2023.', ta: 'அவர் எந்தத் தேதியில் காலமானார்? இறப்புச் சான்றிதழில் இருக்கும். உதாரணமாக, 5 ஜூன் 2023.'}
+- key: cause_of_death
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#CauseOfDeath'
+    labels: [cause of death]
+  mode: fill
+  kind: choice
+  source: facts.death_cause
+  map: {accident: Accident, natural: Any other cause}
+  aliases:
+    Accident: [accident, விபத்து, vibathu]
+    Any other cause: [other, illness, natural, வேறு, நோய், இயற்கை]
+  label: {en: Cause of death, ta: இறப்புக்கான காரணம்}
+  ask: {en: 'Was the death caused by an accident, or by any other cause?', ta: 'இறப்பு விபத்தினாலா, வேறு காரணத்தாலா?'}
+- key: cause_detail
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#CauseDetail'
+    labels: ['if any other cause, please say which']
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Details of the other cause, ta: வேறு காரணத்தின் விவரம்}
+  ask: {en: 'If it was not an accident, what was the cause? If it does not apply or you do not know, press Skip.', ta: 'விபத்து இல்லையென்றால், காரணம் என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: death_proof_type
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#DeathProofType'
+    labels: [document attached as proof of death]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    Death certificate: [death certificate, இறப்புச் சான்றிதழ்]
+    Hospital certificate: [hospital, மருத்துவமனை]
+    Doctor’s certificate: [doctor, மருத்துவர், டாக்டர்]
+    Magistrate’s certificate: [magistrate, collector, tahsildar, வட்டாட்சியர்]
+  label: {en: Document attached as proof, ta: சான்றாக இணைக்கும் ஆவணம்}
+  ask: {en: 'Which document will you attach as proof?', ta: 'சான்றாக எந்த ஆவணத்தை இணைக்கப் போகிறீர்கள்?'}
+- key: nominee_name
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#NomineeName'
+    labels: [name of the nominee]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of the nominee, ta: நியமனதாரரின் பெயர்}
+  ask: {en: 'What is the name of the nominee?', ta: 'நியமனதாரரின் (nominee) பெயர் என்ன?'}
+- key: nominee_age
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#NomineeAge'
+    labels: [age of the nominee]
+  mode: fill
+  kind: digits
+  source: facts.age
+  label: {en: Age of the nominee, ta: நியமனதாரரின் வயது}
+  ask: {en: 'How old is the nominee?', ta: 'நியமனதாரருக்கு எத்தனை வயது?'}
+- key: appointee_name
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#AppointeeName'
+    labels: ['if the nominee is a minor, name of the appointee']
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Name of the appointee, ta: பொறுப்பாளரின் பெயர்}
+  ask: {en: 'If the nominee is a child, what is the name of the appointee? If it does not apply or you do not know, press Skip.', ta: 'நியமனதாரர் சிறுவராக இருந்தால், பொறுப்பாளரின் பெயர் என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_name
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#ClaimantName'
+    labels: ['if there is no nomination or the nominee died first, name of the claimant']
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Name of the claimant, ta: உரிமை கோருபவரின் பெயர்}
+  ask: {en: 'If there is no nominee, or the nominee has died, what is the name of the person claiming? If it does not apply or you do not know, press Skip.', ta: 'நியமனதாரர் இல்லாவிட்டால் அல்லது காலமாகியிருந்தால், உரிமை கோருபவரின் பெயர் என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: relationship
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#Relationship'
+    labels: [relationship of the nominee or claimant with the person who died]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    Wife: [wife, மனைவி, manaivi]
+    Husband: [husband, கணவர், kanavar]
+    Son: [son, மகன், magan]
+    Daughter: [daughter, மகள், magal]
+    Mother: [mother, அம்மா, தாய், amma]
+    Father: [father, அப்பா, தந்தை, appa]
+    Other: [other, மற்றவர்]
+  label: {en: Relationship with the person who died, ta: காலமானவருடனான உறவு}
+  ask: {en: 'How is the nominee related to the person who died?', ta: 'காலமானவருக்கு நியமனதாரர் என்ன உறவு?'}
+- key: mobile
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#Mobile'
+    labels: [contact mobile number]
+  mode: fill
+  kind: mobile
+  source: ask
+  label: {en: Mobile number, ta: கைபேசி எண்}
+  ask: {en: 'What is the mobile number to contact?', ta: 'தொடர்புக்கான கைபேசி எண் என்ன?'}
+- key: email
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#Email'
+    labels: [contact email address]
+  mode: fill
+  kind: email
+  source: ask
+  optional: true
+  label: {en: Email address, ta: மின்னஞ்சல் முகவரி}
+  ask: {en: 'What is the email address? If it does not apply or you do not know, press Skip.', ta: 'மின்னஞ்சல் முகவரி என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: contact_address
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#ContactAddress'
+    labels: [contact address]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Contact address, ta: தொடர்பு முகவரி}
+  ask: {en: 'What is the contact address?', ta: 'தொடர்பு முகவரி என்ன?'}
+- key: pay_account
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#PayAccount'
+    labels: [account number]
+  mode: user
+  label: {en: Account number to pay into, ta: தொகை செலுத்த வேண்டிய கணக்கு எண்}
+  say: {en: 'Please type the account number the claim should be paid into, in the highlighted box, yourself. I will not see or store it. Say done when finished.', ta: தொகை செலுத்த வேண்டிய கணக்கு எண்ணை ஒளிரும் பெட்டியில் நீங்களே தட்டச்சு செய்யுங்கள். நான் அதைப் பார்க்கவோ சேமிக்கவோ மாட்டேன். முடிந்ததும் 'முடிந்தது' என்று சொல்லுங்கள்.}
+- key: pay_bank
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#PayBank'
+    labels: [name of bank]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of the bank, ta: வங்கியின் பெயர்}
+  ask: {en: 'Which bank should the claim amount be paid into?', ta: 'தொகை எந்த வங்கியில் செலுத்தப்பட வேண்டும்?'}
+- key: pay_ifsc
+  page: /portal/claim/pmjjby/apply
+  find:
+    selector: '#PayIfsc'
+    labels: [branch ifs code]
+  mode: user
+  label: {en: IFSC code, ta: IFSC குறியீடு}
+  say: {en: Please type the branch IFSC code from the passbook in the highlighted box yourself. Say done when finished., ta: வங்கிப் புத்தகத்தில் உள்ள கிளையின் IFSC குறியீட்டை ஒளிரும் பெட்டியில் நீங்களே தட்டச்சு செய்யுங்கள். முடிந்ததும் 'முடிந்தது' என்று சொல்லுங்கள்.}
+- key: save_next
+  page: /portal/claim/pmjjby/apply
+  find: {selector: '#btnSaveNext'}
+  mode: next
+  say: {en: This page is done. Please check it and press Save & Next yourself., ta: 'இந்தப் பக்கம் முடிந்தது. சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: doc_death_proof
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#DeathProof'}
+  mode: attach
+  label: {en: Proof of death, ta: இறப்பு (அல்லது நிரந்தர ஊனம்) சான்று}
+- key: doc_accident_proof
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#AccidentProof'}
+  mode: attach
+  label: {en: FIR or panchnama and post mortem report (death by accident within 30 days of joining), ta: முதல் தகவல் அறிக்கை அல்லது பஞ்சநாமா மற்றும் பிரேதப் பரிசோதனை அறிக்கை (சேர்ந்த 30 நாட்களுக்குள் விபத்து மரணம் என்றால்)}
+- key: doc_passbook
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#Passbook'}
+  mode: attach
+  label: {en: 'First two pages of passbook, account statement or cancelled cheque', ta: 'வங்கிப் புத்தகத்தின் முதல் இரண்டு பக்கங்கள், கணக்கு அறிக்கை அல்லது ரத்து செய்த காசோலை'}
+- key: doc_nominee_death_proof
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#NomineeDeathProof'}
+  mode: attach
+  label: {en: Proof of death of the nominee (only if the nominee died first), ta: நியமனதாரரின் இறப்புச் சான்று (அவர் முன்பே காலமாகியிருந்தால் மட்டும்)}
+- key: doc_legal_heir_proof
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#LegalHeirProof'}
+  mode: attach
+  label: {en: Proof of being the legal heir (only if the claimant is not the nominee), ta: சட்டப்பூர்வ வாரிசுச் சான்று (நியமனதாரர் அல்லாதவர் கோரினால் மட்டும்)}
+- key: doc_receipt
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#Receipt'}
+  mode: attach
+  label: {en: Signed advance receipt (a paper page of the official form), ta: கையொப்பமிட்ட முன் ரசீது (அதிகாரப்பூர்வப் படிவத்தின் தாள்)}
+- key: doc_kyc_proof
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#KycProof'}
+  mode: user
+  say: {en: 'Please attach this in the highlighted box yourself: KYC document of the nominee as proof of identity. I will not see it. Say done when it is attached.', ta: 'இதை ஒளிரும் பெட்டியில் நீங்களே இணையுங்கள்: அடையாளத்துக்கான KYC ஆவணம். நான் அதைப் பார்க்க மாட்டேன். இணைத்ததும் ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: save_next_docs
+  page: /portal/claim/pmjjby/documents
+  find: {selector: '#btnSaveNextDocs'}
+  mode: next
+  say: {en: Please check the documents page and press Save & Next yourself., ta: 'ஆவணப் பக்கத்தைச் சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: declare
+  page: /portal/claim/pmjjby/declaration
+  find:
+    selector: '#Declare'
+    labels: [i hereby declare, i declare]
+  mode: user
+  say: {en: 'Please read the declaration, tick the box yourself if you agree, and say done.', ta: 'உறுதிமொழியைப் படித்து, ஒப்புக்கொண்டால் பெட்டியில் நீங்களே குறியிட்டு, ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: finish
+  page: /portal/claim/pmjjby/declaration
+  find: {selector: '#btnFinish'}
+  mode: submit
+  say: {en: That is the last step. Please press Finish Practice Form yourself. Nothing is sent to any office., ta: இது கடைசிப் படி. “Finish Practice Form” பொத்தானை நீங்களே அழுத்துங்கள். எந்த அலுவலகத்துக்கும் எதுவும் அனுப்பப்படாது.}

@@ -1,0 +1,318 @@
+# Form map for the practice portal's form for National Family Benefit Scheme. Data only. Filled by the website's own agent.
+# What the form follows, and what could not be confirmed: backend/app/portal/claims.yaml (also said on the
+# page itself). It is a practice copy, never the government's form. Tamil wording is not yet checked by a
+# Tamil reader.
+id: demo-national-family-benefit
+scheme_id: national-family-benefit
+demo: true
+agent: true
+title: {en: National Family Benefit Scheme (practice form), ta: தேசிய குடும்ப நலத் திட்டம் (பயிற்சிப் படிவம்)}
+site:
+  key: urimai-practice-national-family-benefit
+  origins: [self]
+  start_url: /portal/claim/national-family-benefit/apply
+  pages: [/portal/claim/national-family-benefit/apply, /portal/claim/national-family-benefit/documents, /portal/claim/national-family-benefit/declaration, /portal/claim/national-family-benefit/done]
+finish_page: /portal/claim/national-family-benefit/done
+fingerprint:
+  labels: [name, son / daughter / wife of, gender]
+  min_match: 1
+fields:
+- key: deceased_name
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedName'
+    labels: [name]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of the person who died, ta: காலமானவரின் பெயர்}
+  ask: {en: 'What was the name of the person who died?', ta: 'காலமானவரின் பெயர் என்ன?'}
+- key: deceased_parent
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedParent'
+    labels: [son / daughter / wife of]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: 'Son, daughter or wife of', ta: 'யாருடைய மகன், மகள் அல்லது மனைவி'}
+  ask: {en: 'Whose son, daughter or wife was that person? If it does not apply or you do not know, press Skip.', ta: 'அவர் யாருடைய மகன், மகள் அல்லது மனைவி? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: deceased_gender
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedGender'
+    labels: [gender]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    Male: &id002 [male, man, ஆண், aan]
+    Female: &id001 [female, woman, பெண், pen]
+    Transgender: &id003 [transgender, திருநங்கை, திருநம்பி]
+  label: {en: Gender of the person who died, ta: காலமானவரின் பாலினம்}
+  ask: {en: 'What was the gender of the person who died?', ta: 'காலமானவரின் பாலினம் என்ன?'}
+- key: deceased_age
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedAge'
+    labels: [age at the time of death]
+  mode: fill
+  kind: digits
+  source: facts.husband_age_at_death
+  label: {en: Age at the time of death, ta: இறக்கும்போது வயது}
+  ask: {en: 'How old was the person at the time of death?', ta: 'இறக்கும்போது அவருக்கு எத்தனை வயது?'}
+- key: deceased_address
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedAddress'
+    labels: [address]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Address of the person who died, ta: காலமானவரின் முகவரி}
+  ask: {en: 'What was that person''s address, with door number and street?', ta: 'அவரது முகவரி என்ன? கதவு எண், தெருவுடன் சொல்லுங்கள்.'}
+- key: deceased_village
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedVillage'
+    labels: [village]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Village of the person who died, ta: காலமானவரின் கிராமம்}
+  ask: {en: 'Which village was it? If it does not apply or you do not know, press Skip.', ta: 'எந்தக் கிராமம்? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: deceased_panchayat
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedPanchayat'
+    labels: [gram panchayat / ward / locality]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Gram panchayat or ward of the person who died, ta: காலமானவரின் ஊராட்சி அல்லது வார்டு}
+  ask: {en: 'Which gram panchayat, ward or locality was it? If it does not apply or you do not know, press Skip.', ta: 'எந்த ஊராட்சி, வார்டு அல்லது பகுதி? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: deceased_block
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedBlock'
+    labels: [sub-district / block]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Sub-district or block of the person who died, ta: காலமானவரின் வட்டம் அல்லது ஒன்றியம்}
+  ask: {en: 'Which sub-district or block was it? If it does not apply or you do not know, press Skip.', ta: 'எந்த வட்டம் அல்லது ஒன்றியம்? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: deceased_district
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedDistrict'
+    labels: [district]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: District of the person who died, ta: காலமானவரின் மாவட்டம்}
+  ask: {en: 'Which district did that person live in?', ta: 'அவர் எந்த மாவட்டத்தில் வசித்தார்?'}
+- key: deceased_pincode
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedPincode'
+    labels: [pin code]
+  mode: fill
+  kind: pincode
+  source: ask
+  optional: true
+  label: {en: PIN code of the person who died, ta: காலமானவரின் அஞ்சல் குறியீடு}
+  ask: {en: 'What was the PIN code? If it does not apply or you do not know, press Skip.', ta: 'அஞ்சல் குறியீடு என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: deceased_bpl_year
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedBplYear'
+    labels: [bpl list – year]
+  mode: fill
+  kind: digits
+  source: ask
+  optional: true
+  label: {en: BPL list year of the person who died, ta: காலமானவரின் வறுமைக் கோட்டுப் பட்டியல் ஆண்டு}
+  ask: {en: 'Which year''s BPL list was that person''s family on? If it does not apply or you do not know, press Skip.', ta: 'அவரது குடும்பம் எந்த ஆண்டின் வறுமைக் கோட்டுப் பட்டியலில் இருந்தது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: deceased_bpl_location
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#DeceasedBplLocation'
+    labels: [bpl list – location]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: BPL list location of the person who died, ta: காலமானவரின் வறுமைக் கோட்டுப் பட்டியல் இடம்}
+  ask: {en: 'Which place was that BPL list entry under? If it does not apply or you do not know, press Skip.', ta: 'அந்தப் பட்டியலில் எந்த இடத்தின் கீழ் இருந்தது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_name
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantName'
+    labels: [name]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Your name, ta: உங்கள் பெயர்}
+  ask: {en: 'What is your name? The assistance is for you as the family member.', ta: 'உங்கள் பெயர் என்ன? குடும்ப உறுப்பினராக உங்களுக்கே உதவி வழங்கப்படும்.'}
+- key: claimant_parent
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantParent'
+    labels: [son / daughter / wife of]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: 'Son, daughter or wife of (you)', ta: 'நீங்கள் யாருடைய மகன், மகள் அல்லது மனைவி'}
+  ask: {en: 'Whose son, daughter or wife are you? If it does not apply or you do not know, press Skip.', ta: 'நீங்கள் யாருடைய மகன், மகள் அல்லது மனைவி? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_gender
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantGender'
+    labels: [gender]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    Female: *id001
+    Male: *id002
+    Transgender: *id003
+  label: {en: Your gender, ta: உங்கள் பாலினம்}
+  ask: {en: 'What is your gender?', ta: 'உங்கள் பாலினம் என்ன?'}
+- key: claimant_dob
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantDob'
+    labels: [date of birth (with proof)]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  label: {en: Your date of birth, ta: உங்கள் பிறந்த தேதி}
+  ask: {en: 'What is your date of birth? For example, 14 March 1962.', ta: 'உங்கள் பிறந்த தேதி என்ன? உதாரணமாக, 14 மார்ச் 1962.'}
+- key: claimant_address
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantAddress'
+    labels: [address]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Your address, ta: உங்கள் முகவரி}
+  ask: {en: 'What is your address, with door number and street?', ta: 'உங்கள் முகவரி என்ன? கதவு எண், தெருவுடன் சொல்லுங்கள்.'}
+- key: claimant_village
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantVillage'
+    labels: [village]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Your village, ta: உங்கள் கிராமம்}
+  ask: {en: 'Which village do you live in? If it does not apply or you do not know, press Skip.', ta: 'நீங்கள் எந்தக் கிராமத்தில் வசிக்கிறீர்கள்? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_panchayat
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantPanchayat'
+    labels: [gram panchayat / ward / locality]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Your gram panchayat or ward, ta: உங்கள் ஊராட்சி அல்லது வார்டு}
+  ask: {en: 'Which gram panchayat, ward or locality is yours? If it does not apply or you do not know, press Skip.', ta: 'உங்களுடைய ஊராட்சி, வார்டு அல்லது பகுதி எது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_block
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantBlock'
+    labels: [sub-district / block]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Your sub-district or block, ta: உங்கள் வட்டம் அல்லது ஒன்றியம்}
+  ask: {en: 'Which sub-district or block is yours? If it does not apply or you do not know, press Skip.', ta: 'உங்களுடைய வட்டம் அல்லது ஒன்றியம் எது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_district
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantDistrict'
+    labels: [district]
+  mode: fill
+  kind: choice
+  source: facts.district
+  label: {en: Your district, ta: உங்கள் மாவட்டம்}
+  ask: {en: 'Which district do you live in?', ta: 'நீங்கள் எந்த மாவட்டத்தில் வசிக்கிறீர்கள்?'}
+- key: claimant_pincode
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantPincode'
+    labels: [pin code]
+  mode: fill
+  kind: pincode
+  source: ask
+  label: {en: Your PIN code, ta: உங்கள் அஞ்சல் குறியீடு}
+  ask: {en: 'What is your PIN code?', ta: 'உங்கள் அஞ்சல் குறியீடு என்ன?'}
+- key: claimant_bpl_year
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantBplYear'
+    labels: [bpl list – year]
+  mode: fill
+  kind: digits
+  source: ask
+  optional: true
+  label: {en: Your BPL list year, ta: உங்கள் வறுமைக் கோட்டுப் பட்டியல் ஆண்டு}
+  ask: {en: 'Which year''s BPL list is your family on? If it does not apply or you do not know, press Skip.', ta: 'உங்கள் குடும்பம் எந்த ஆண்டின் வறுமைக் கோட்டுப் பட்டியலில் உள்ளது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: claimant_bpl_location
+  page: /portal/claim/national-family-benefit/apply
+  find:
+    selector: '#ClaimantBplLocation'
+    labels: [bpl list – location]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Your BPL list location, ta: உங்கள் வறுமைக் கோட்டுப் பட்டியல் இடம்}
+  ask: {en: 'Which place is your BPL list entry under? If it does not apply or you do not know, press Skip.', ta: 'பட்டியலில் எந்த இடத்தின் கீழ் உள்ளது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: save_next
+  page: /portal/claim/national-family-benefit/apply
+  find: {selector: '#btnSaveNext'}
+  mode: next
+  say: {en: This page is done. Please check it and press Save & Next yourself., ta: 'இந்தப் பக்கம் முடிந்தது. சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: doc_death_certificate
+  page: /portal/claim/national-family-benefit/documents
+  find: {selector: '#DeathCertificate'}
+  mode: attach
+  label: {en: Death certificate of the person who died, ta: இறப்புச் சான்றிதழ்}
+- key: doc_dob_proof
+  page: /portal/claim/national-family-benefit/documents
+  find: {selector: '#DobProof'}
+  mode: attach
+  label: {en: Proof of your date of birth, ta: உங்கள் பிறந்த தேதிக்கான சான்று}
+- key: doc_bpl_proof
+  page: /portal/claim/national-family-benefit/documents
+  find: {selector: '#BplProof'}
+  mode: attach
+  label: {en: Proof of being a BPL family, ta: வறுமைக் கோட்டுக் குடும்பச் சான்று}
+- key: save_next_docs
+  page: /portal/claim/national-family-benefit/documents
+  find: {selector: '#btnSaveNextDocs'}
+  mode: next
+  say: {en: Please check the documents page and press Save & Next yourself., ta: 'ஆவணப் பக்கத்தைச் சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: declare
+  page: /portal/claim/national-family-benefit/declaration
+  find:
+    selector: '#Declare'
+    labels: [i hereby declare, i declare]
+  mode: user
+  say: {en: 'Please read the declaration, tick the box yourself if you agree, and say done.', ta: 'உறுதிமொழியைப் படித்து, ஒப்புக்கொண்டால் பெட்டியில் நீங்களே குறியிட்டு, ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: finish
+  page: /portal/claim/national-family-benefit/declaration
+  find: {selector: '#btnFinish'}
+  mode: submit
+  say: {en: That is the last step. Please press Finish Practice Form yourself. Nothing is sent to any office., ta: இது கடைசிப் படி. “Finish Practice Form” பொத்தானை நீங்களே அழுத்துங்கள். எந்த அலுவலகத்துக்கும் எதுவும் அனுப்பப்படாது.}

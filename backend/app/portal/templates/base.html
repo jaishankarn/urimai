@@ -16,8 +16,8 @@
 <body{% if themed %} class="themed"{% endif %}>
 <div class="demo-banner" role="note">DEMO – not a government site. Practice portal for the Urimai prototype. Do not enter real Aadhaar numbers.</div>
 <div class="header">
-  <div class="header-title">Practice Pension Portal</div>
-  <div class="header-sub">Social Security Pensions – Online Application (demo)</div>
+  <div class="header-title">{{ portal_name or 'Practice Pension Portal' }}</div>
+  <div class="header-sub">{{ portal_sub or 'Social Security Pensions – Online Application (demo)' }}</div>
 </div>
 <div class="container">
 {% block body %}{% endblock %}

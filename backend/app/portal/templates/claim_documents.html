@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.title }} – Documents{% endblock %}
+{% block body %}
+<h2>{{ spec.title }} – Attach Documents</h2>
+<p class="note">{% if spec.documents_note %}{{ spec.documents_note }} {% endif %}Practice limit: PDF, JPG or PNG up to 1 MB each. Use any sample file, not your real documents.</p>
+{% if errors %}
+<div class="summary" role="alert">
+  <strong>Please correct the following:</strong>
+  <ul>{% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<form id="formDocs" method="post" action="{{ base }}/documents" enctype="multipart/form-data">
+<table class="form">
+  {% for d in spec.documents %}
+  <tr>
+    <td class="lbl">{{ d.label }}{% if d.required %} <span class="req">*</span>{% endif %}</td>
+    <td><input type="file" id="{{ d.id }}" name="{{ d.id }}" accept="application/pdf,image/jpeg,image/png">{% if errors.get(d.id) %}<span class="err">{{ errors[d.id] }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+<div class="actions">
+  <a class="btn btn-light" href="{{ base }}/apply">Back</a>
+  <button type="submit" id="btnSaveNextDocs" class="btn">Save &amp; Next</button>
+</div>
+</form>
+{% endblock %}

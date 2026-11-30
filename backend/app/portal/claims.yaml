@@ -1,0 +1,365 @@
+# The practice portal's own claim and application forms, one per scheme (the Destitute Widow Pension has its own
+# REV-202 pages, rev202.py). This is the stand-in website's definition of its pages. Urimai reads none of it: what
+# the agent says and fills is in content/forms/demo-<scheme>.yaml, and tests keep the two in step.
+#
+# WHERE EACH FORM COMES FROM (checked 29 Nov 2026). None of these pages is the government's form. `basis` says on
+# the page what each one follows. Sources:
+#   pmjjby, pmsby: official claim-cum-discharge forms, jansuraksha.gov.in/Files/{PMJJBY,PMSBY}/English/ClaimForm.pdf
+#   national pensions and family benefit: specimen applications, Annexure IV of the Ministry of Rural Development's
+#     NSAP guidelines (draft circulated 13 March 2014), read from a copy on revenue.py.gov.in (Puducherry).
+#     No Tamil Nadu field list was found, including for e-Sevai REV-201.
+#   manual-board-death: Form IX in the forms booklet at labour.tn.gov.in/pdf/FORMS_10-11.pdf.
+#   construction-board-death: Form D, Construction Workers Welfare Scheme 1994, from a summary of an unofficial copy
+#     (indiankanoon.org/doc/52674043). Its questions match Form IX.
+#   drivers-board-death: NO form could be read. A concept that borrows Form IX's questions.
+#   The last three optional board documents come from Tamil Nadu district office pages, not from Form IX.
+# Aadhaar, PAN, ration card, voter ID and BPL family/member ID NUMBERS are left out on purpose, even where the
+# official form has a box: a practice site should not invite anyone to type them. Each page lists what it left out.
+#
+# Field types: text, address, digits, mobile, pincode, email, date, choice, district, account, ifsc.
+# account and ifsc are private: never sent back to the browser. `fixed` is a read-only line.
+
+forms:
+  national-old-age-pension:
+    code: OAP
+    title: Old Age Pension (REV-201) – Application
+    basis: >-
+      Questions follow the specimen application in the Ministry of Rural Development’s National Social Assistance
+      Programme guidelines (2014 draft, Annexure IV). Tamil Nadu takes this on e-Sevai as REV-201; that online form’s
+      boxes could not be found, so its Citizen Access Number and payment steps here are modelled.
+    hand_in: On the real route, this is applied for through e-Sevai as service REV-201.
+    can: true
+    charge: 10
+    sections: &nsap_pension
+      - title: Pensioner
+        fields:
+          - {id: PensionScheme, label: Pension Scheme, fixed: National pension (NSAP)}
+          - {id: PensionerName, label: Name of Pensioner, type: text, required: true}
+          - {id: RelativeName, label: "Father’s / Mother’s or Husband’s / Wife’s Name", type: text, required: true}
+          - {id: Gender, label: Gender, type: choice, options: [Female, Male, Transgender], required: true}
+          - {id: DateOfBirth, label: Date of Birth, type: date}
+          - {id: BirthProof, label: Proof of birth (if the date is not known), type: text}
+          - {id: Category, label: Category, type: choice, options: [SC, ST, OBC, Minority, General]}
+      - title: Address
+        fields:
+          - {id: Address, label: Address, type: address, required: true}
+          - {id: Village, label: Village / locality, type: text, required: true}
+          - {id: Panchayat, label: Gram Panchayat / Ward, type: text}
+          - {id: Block, label: Sub-district / Block, type: text}
+          - {id: District, label: District, type: district, required: true}
+          - {id: State, label: State, fixed: Tamil Nadu}
+          - {id: Pincode, label: PIN code, type: pincode, required: true}
+      - title: BPL list and account
+        fields:
+          - {id: BplYear, label: BPL list – year, type: digits}
+          - {id: BplLocation, label: BPL list – location, type: text}
+          - {id: AccountNo, label: Bank / Post Office account number (if available), type: account}
+          - {id: BankName, label: Bank / post office name and branch, type: text}
+    left_out: &nsap_pension_left
+      - Aadhaar number
+      - Ration card number
+      - Voter ID (EPIC) number
+      - BPL family ID and member ID numbers
+      - Disability details (only for the disability pension)
+      - Signature or thumb impression, and the verification officer’s counter-signature
+    documents:
+      - {id: Photo, label: Applicant photo, required: true}
+      - {id: AadhaarCard, label: Aadhaar card, required: true}
+      - {id: AadhaarConsent, label: Aadhaar consent form, required: true}
+      - {id: AddressProof, label: "Smart card, ration card or any address proof", required: true}
+      - {id: SelfDeclaration, label: Self-declaration, required: true}
+      - {id: IdProof, label: "Any identity proof (voter ID, passport, PAN or driving licence)", required: true}
+      - {id: BankPassbook, label: Bank passbook, required: true}
+    documents_note: This is the e-Sevai document list for this pension.
+
+  national-widow-pension:
+    code: NWP
+    title: Indira Gandhi National Widow Pension – Application
+    basis: >-
+      Questions follow the specimen application in the Ministry of Rural Development’s National Social Assistance
+      Programme guidelines (2014 draft, Annexure IV). Your office in Tamil Nadu may use a different form.
+    hand_in: >-
+      The real application goes to the Special Tahsildar (Social Security Scheme), the Special Deputy Collector
+      (Social Security Scheme) or the District Collector.
+    can: false
+    charge: null
+    sections: *nsap_pension
+    left_out: *nsap_pension_left
+    documents:
+      - {id: CardCopy, label: Copy of ration card or Aadhaar card, required: true}
+      - {id: AgeProof, label: Proof of age, required: true}
+      - {id: DeathCertificate, label: Husband’s death certificate, required: true}
+      - {id: Photo, label: Photo (optional on the specimen form)}
+    documents_note: The first three are the documents listed for this pension in Tamil Nadu.
+    declaration: &nsap_declaration >-
+      I declare that the details above are true to the best of my knowledge. (The specimen form has only a signature
+      line; this sentence is the practice portal’s own.)
+
+  national-family-benefit:
+    code: NFBS
+    title: National Family Benefit Scheme – Application
+    basis: >-
+      Questions follow the specimen application for this benefit in the Ministry of Rural Development’s National
+      Social Assistance Programme guidelines (2014 draft, Annexure IV). Your office in Tamil Nadu may use a different
+      form.
+    hand_in: Where to hand in the real application in Tamil Nadu is not confirmed. Ask the office.
+    can: false
+    charge: null
+    sections:
+      - title: A. Details of the person who died
+        fields:
+          - {id: DeceasedName, label: Name, type: text, required: true}
+          - {id: DeceasedParent, label: Son / daughter / wife of, type: text}
+          - {id: DeceasedGender, label: Gender, type: choice, options: [Male, Female, Transgender], required: true}
+          - {id: DeceasedAge, label: Age at the time of death, type: digits, required: true}
+          - {id: DeceasedAddress, label: Address, type: address, required: true}
+          - {id: DeceasedVillage, label: Village, type: text}
+          - {id: DeceasedPanchayat, label: Gram Panchayat / Ward / locality, type: text}
+          - {id: DeceasedBlock, label: Sub-district / Block, type: text}
+          - {id: DeceasedDistrict, label: District, type: text, required: true}
+          - {id: DeceasedState, label: State, fixed: Tamil Nadu}
+          - {id: DeceasedPincode, label: PIN code, type: pincode}
+          - {id: DeceasedBplYear, label: BPL list – year, type: digits}
+          - {id: DeceasedBplLocation, label: BPL list – location, type: text}
+      - title: B. Details of the family member to be given the assistance
+        fields:
+          - {id: ClaimantName, label: Name, type: text, required: true}
+          - {id: ClaimantParent, label: Son / daughter / wife of, type: text}
+          - {id: ClaimantGender, label: Gender, type: choice, options: [Female, Male, Transgender], required: true}
+          - {id: ClaimantDob, label: Date of birth (with proof), type: date, required: true}
+          - {id: ClaimantAddress, label: Address, type: address, required: true}
+          - {id: ClaimantVillage, label: Village, type: text}
+          - {id: ClaimantPanchayat, label: Gram Panchayat / Ward / locality, type: text}
+          - {id: ClaimantBlock, label: Sub-district / Block, type: text}
+          - {id: ClaimantDistrict, label: District, type: district, required: true}
+          - {id: ClaimantState, label: State, fixed: Tamil Nadu}
+          - {id: ClaimantPincode, label: PIN code, type: pincode, required: true}
+          - {id: ClaimantBplYear, label: BPL list – year, type: digits}
+          - {id: ClaimantBplLocation, label: BPL list – location, type: text}
+    left_out:
+      - BPL family ID and member ID numbers
+      - Signature or thumb impression, and the verification officer’s counter-signature
+    documents:
+      - {id: DeathCertificate, label: Death certificate of the person who died, required: true}
+      - {id: DobProof, label: Proof of your date of birth, required: true}
+      - {id: BplProof, label: Proof of being a BPL family}
+    documents_note: This document list is the practice portal’s own. The real list is not confirmed.
+    declaration: *nsap_declaration
+
+  pmjjby:
+    code: PMJJBY
+    title: PMJJBY – Claim-cum-Discharge Form
+    basis: >-
+      Questions follow the official Pradhan Mantri Jeevan Jyoti Bima Yojana claim-cum-discharge form published on
+      jansuraksha.gov.in.
+    hand_in: >-
+      The real claim goes to the bank or post office where the insured person had the account. The form asks for it
+      preferably within 30 days of the death.
+    can: false
+    charge: null
+    sections:
+      - title: Part 1. Details of the member who died
+        fields:
+          - {id: MemberName, label: Name, type: text, required: true}
+          - {id: MemberAddress, label: Address, type: address, required: true}
+          - {id: MemberVillage, label: Village / Town / City, type: text, required: true}
+          - {id: MemberDistrict, label: District, type: text, required: true}
+          - {id: MemberState, label: State, type: text, required: true}
+          - {id: MemberPincode, label: PIN code, type: pincode, required: true}
+          - {id: MemberAccount, label: Member’s bank / post office account number, type: account, required: true}
+          - {id: DateOfDeath, label: Date of death, type: date, required: true}
+          - {id: CauseOfDeath, label: Cause of death, type: choice, options: [Accident, Any other cause], required: true}
+          - {id: CauseDetail, label: "If any other cause, please say which", type: text}
+          - id: DeathProofType
+            label: Document attached as proof of death
+            type: choice
+            options: [Death certificate, Hospital certificate, Doctor’s certificate, Magistrate’s certificate]
+            required: true
+      - &nominee
+        title: Part 2. Details of the nominee
+        fields:
+          - {id: NomineeName, label: Name of the nominee, type: text, required: true}
+          - {id: NomineeAge, label: Age of the nominee, type: digits, required: true}
+          - {id: AppointeeName, label: "If the nominee is a minor, name of the appointee", type: text}
+          - {id: ClaimantName, label: "If there is no nomination or the nominee died first, name of the claimant", type: text}
+          - id: Relationship
+            label: Relationship of the nominee or claimant with the person who died
+            type: choice
+            options: [Wife, Husband, Son, Daughter, Mother, Father, Other]
+            required: true
+          - {id: Mobile, label: Contact mobile number, type: mobile, required: true}
+          - {id: Email, label: Contact email address, type: email}
+          - {id: ContactAddress, label: Contact address, type: address, required: true}
+      - &pay_account
+        title: Part 2 (10). Account to receive the claim amount
+        fields:
+          - {id: PayAccount, label: Account number, type: account, required: true}
+          - {id: PayBank, label: Name of bank, type: text, required: true}
+          - {id: PayIfsc, label: Branch IFS code, type: ifsc, required: true}
+    left_out: &insurance_left
+      - Aadhaar numbers (optional on the official form)
+      - PAN (optional on the official form)
+      - Part 3, which the bank or post office fills in
+      - Signatures of the claimant, a witness and the bank official
+    documents:
+      - {id: DeathProof, label: Proof of death, required: true}
+      - {id: AccidentProof, label: "FIR or panchnama and post mortem report (death by accident within 30 days of joining)"}
+      - {id: KycProof, label: KYC document of the nominee as proof of identity, required: true}
+      - {id: Passbook, label: "First two pages of passbook, account statement or cancelled cheque", required: true}
+      - {id: NomineeDeathProof, label: Proof of death of the nominee (only if the nominee died first)}
+      - {id: LegalHeirProof, label: Proof of being the legal heir (only if the claimant is not the nominee)}
+      - {id: Receipt, label: Signed advance receipt (a paper page of the official form)}
+    declaration: >-
+      I hereby declare that details submitted above are true to the best of my knowledge, the documents attached in
+      support of this claim are genuine, and I have not claimed the amount payable under PMJJBY in respect of the
+      deceased member named above earlier or in respect of any other account of the deceased with any bank or post
+      office.
+
+  pmsby:
+    code: PMSBY
+    title: PMSBY – Claim-cum-Discharge Form
+    basis: >-
+      Questions follow the official Pradhan Mantri Suraksha Bima Yojana claim-cum-discharge form published on
+      jansuraksha.gov.in.
+    hand_in: >-
+      The real claim goes to the bank or post office where the insured person had the account. The form asks for it
+      preferably within 30 days of the accident.
+    can: false
+    charge: null
+    sections:
+      - title: Part 1. Details of the member
+        fields:
+          - {id: MemberName, label: Name, type: text, required: true}
+          - {id: MemberAddress, label: Address, type: address, required: true}
+          - {id: MemberAccount, label: Member’s bank / post office account number, type: account, required: true}
+          - {id: MemberVillage, label: Village / Town / City, type: text, required: true}
+          - {id: MemberDistrict, label: District, type: text, required: true}
+          - {id: MemberState, label: State, type: text, required: true}
+          - {id: MemberPincode, label: PIN code, type: pincode, required: true}
+          - {id: AccidentDate, label: Date of accident, type: date, required: true}
+          - {id: AccidentDayTime, label: Day and time of accident, type: text, required: true}
+          - {id: AccidentPlace, label: Place of occurrence, type: text, required: true}
+          - {id: AccidentNature, label: Nature of accident, type: text, required: true}
+          - {id: DateOfDeath, label: Date of death, type: date}
+          - {id: CauseText, label: Cause of death / disability, type: text, required: true}
+          - {id: DisabilityType, label: Type of disability (disability claims only), type: choice, options: [Total permanent, Partial permanent]}
+          - id: DeathProofType
+            label: Document attached as proof of death or disability
+            type: choice
+            options: [Death certificate, Hospital certificate, Doctor’s certificate, Magistrate’s certificate, Disability certificate]
+            required: true
+      - *nominee
+      - *pay_account
+    left_out: *insurance_left
+    documents:
+      - {id: DeathProof, label: Proof of death or of permanent disability, required: true}
+      - {id: PoliceReport, label: FIR or panchnama (unless a Magistrate’s certificate or hospital record is used)}
+      - {id: PostMortem, label: Post mortem report (unless a Magistrate’s certificate or hospital record is used)}
+      - {id: KycProof, label: KYC document of the claimant as proof of identity, required: true}
+      - {id: Passbook, label: "First two pages of passbook, account statement or cancelled cheque", required: true}
+      - {id: NomineeDeathProof, label: Proof of death of the nominee (only if the nominee died first)}
+      - {id: LegalHeirProof, label: Proof of being the legal heir (only if the claimant is not the nominee)}
+      - {id: Receipt, label: Signed advance receipt (a paper page of the official form)}
+    declaration: >-
+      I hereby declare that details submitted above are true to the best of my knowledge, the documents attached in
+      support of this claim are genuine, and I have not claimed the amount payable under PMSBY in respect of the member
+      named above earlier or in respect of any other account of the member with any bank or post office.
+
+  manual-board-death:
+    code: MWB
+    title: Manual Workers’ Welfare Board – Funeral and Natural Death Assistance
+    basis: >-
+      Questions follow Form IX, funeral expenses and natural death assistance, in the Tamil Nadu labour department’s
+      forms booklet (labour.tn.gov.in). The booklet may be an older version.
+    notes:
+      - &esevai_boards >-
+        e-Sevai lists claim services for this board with a ₹60 charge. Its online form could not be confirmed, so this
+        practice copy follows a paper form.
+      - Death in an accident has a separate compensation form, which this practice copy does not cover.
+    hand_in: &labour_office The paper form is addressed to the Labour Officer (Social Security Scheme) of the district.
+    can: false
+    charge: null
+    sections: &form_ix
+      - title: The registered worker who died
+        fields:
+          - {id: WorkerName, label: 1. Name of the registered worker, type: text, required: true}
+          - {id: WorkerAddress, label: 2. Address in full at the time of death, type: address, required: true}
+          - {id: WorkerAge, label: 3. Age on the date of death, type: digits, required: true}
+          - {id: NatureOfWork, label: 4. Nature of work, type: text, required: true}
+      - title: 5. Registration
+        fields:
+          - {id: RegistrationNo, label: 5(a) Registration number, type: text, required: true}
+          - {id: RegistrationDate, label: 5(a) Date of first registration, type: date, required: true}
+          - {id: RenewalDate, label: 5(b) Date of last renewal, type: date}
+          - {id: RenewedUpTo, label: 5(b) Renewed up to, type: date, future: true}
+      - title: 6. The death
+        fields:
+          - {id: PlaceOfDeath, label: 6(a) Place of death, type: text, required: true}
+          - {id: DateOfDeath, label: 6(b) Date of death, type: date, required: true}
+          - id: CauseOfDeath
+            label: 6(c) Cause of death
+            type: text
+            required: true
+            help: The form asks for the cause to be stated clearly, and says to avoid writing “Natural Death”.
+      - title: 7. The nominee
+        fields:
+          - {id: NomineeName, label: 7(a) Name of the nominee, type: text, required: true}
+          - {id: NomineeAge, label: 7(b) Age of the nominee in completed years, type: digits, required: true}
+          - {id: NomineeAddress, label: 7(c) Address of the nominee in full, type: address, required: true}
+          - {id: NomineePincode, label: 7(c) PIN code, type: pincode, required: true}
+          - id: Relationship
+            label: 7(d) Relationship of the nominee with the worker
+            type: choice
+            options: [Wife, Husband, Son, Daughter, Mother, Father, Other]
+            required: true
+    left_out: &form_ix_left
+      - The certificate signed by a union office-bearer or officer
+      - Signature or thumb impression
+      - The sanction and acknowledgement sections, which the office fills in
+    documents: &form_ix_documents
+      - {id: IdentityCard, label: Original identity (registration) card of the worker, required: true}
+      - {id: DeathCertificate, label: Original death certificate, required: true}
+      - {id: LegalHeir, label: Legal heir certificate (only if there is no nominee)}
+      - {id: FamilyCard, label: Copy of the family card}
+      - {id: BankPage, label: First page of the bank passbook}
+    documents_note: &form_ix_documents_note >-
+      The first two are named on the form. The others come from district office pages.
+    declaration: &form_ix_declaration >-
+      I declare that the particulars above are correct and true to the best of my knowledge. If any is found to be
+      false, I agree to refund in full the amount received. I have not received a similar benefit from any other
+      welfare board constituted by the Government of Tamil Nadu or under any other government scheme.
+
+  construction-board-death:
+    code: CWB
+    title: Construction Workers’ Welfare Board – Funeral and Natural Death Assistance
+    basis: >-
+      Questions follow Form D of the Construction Workers Welfare Scheme, 1994. We read a summary of an unofficial copy
+      (indiankanoon.org, amendments up to 2011); its questions match the labour department’s Form IX.
+    notes:
+      - *esevai_boards
+      - Death in an accident has a separate compensation form (Form C), which this practice copy does not cover.
+    hand_in: Ask the construction workers’ welfare board office where the current claim is handed in.
+    can: false
+    charge: null
+    sections: *form_ix
+    left_out: *form_ix_left
+    documents: *form_ix_documents
+    documents_note: *form_ix_documents_note
+    declaration: *form_ix_declaration
+
+  drivers-board-death:
+    code: DWB
+    title: Drivers’ Welfare Board – Death Assistance (concept)
+    basis: >-
+      Concept layout. No drivers’ board claim form could be read. This copy borrows the questions of the manual
+      workers’ Form IX, so the real form may ask for different things.
+    notes:
+      - *esevai_boards
+    hand_in: Ask the drivers’ welfare board office which form to use and where to hand it in.
+    can: false
+    charge: null
+    sections: *form_ix
+    left_out: *form_ix_left
+    documents: *form_ix_documents
+    documents_note: *form_ix_documents_note
+    declaration: *form_ix_declaration

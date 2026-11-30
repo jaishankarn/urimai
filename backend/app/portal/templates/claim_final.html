@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.title }} – {{ 'Payment' if last == 'payment' else 'Declaration' }}{% endblock %}
+{% block body %}
+<h2>{{ spec.title }} – {{ 'Payment' if last == 'payment' else 'Declaration' }}</h2>
+{% if errors %}<div class="summary" role="alert"><strong>{{ errors.Declare }}</strong></div>{% endif %}
+<form id="formFinal" method="post" action="{{ base }}/{{ last }}">
+{% if last == 'payment' %}
+<table class="form">
+  <tr><td class="lbl">Service Charge</td><td><strong id="Charge">₹{{ spec.charge }}</strong></td></tr>
+</table>
+<p class="note">Demo: no money is taken. On the real portal this step charges the applicant.</p>
+<div class="actions"><a class="btn btn-light" href="{{ base }}/documents">Back</a> <button type="submit" id="btnPay" class="btn">Make Payment</button></div>
+{% else %}
+<p><label><input type="checkbox" id="Declare" name="Declare" value="yes"> {{ spec.declaration }}</label></p>
+<p class="note">Practice only: pressing the button sends nothing to any office.</p>
+<div class="actions"><a class="btn btn-light" href="{{ base }}/documents">Back</a> <button type="submit" id="btnFinish" class="btn">Finish Practice Form</button></div>
+{% endif %}
+</form>
+{% endblock %}
