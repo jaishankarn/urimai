@@ -18,6 +18,8 @@ type Props = {
   typing?: boolean
   /** What the person said or typed. `spoken` is false for typing; `heard` is the language it was spoken in. */
   onSaid: (text: string, spoken: boolean, heard?: Lang) => void
+  /** Start paused on "Tap to speak" instead of listening by itself (back from a finished form: nothing is asked). */
+  rest?: boolean
 }
 
 type Problem = 'not_caught' | 'voice_down' | 'mic_blocked'
@@ -27,7 +29,7 @@ type Problem = 'not_caught' | 'voice_down' | 'mic_blocked'
  * Hands-free: the microphone opens by itself once Urimai has finished speaking, and a pause sends what was said.
  * Everything the microphone has to say is inside one button that never changes size, so nothing around it moves.
  */
-export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.type_instead, typing = true, onSaid }: Props) {
+export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.type_instead, typing = true, onSaid, rest = false }: Props) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'hearing'>('idle')
   const [problem, setProblem] = useState<Problem | null>(null)
   const [typed, setTyped] = useState('')
@@ -35,8 +37,10 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   const free = useSyncExternalStore(handsFree.on, handsFree.get)
   const speech = useSyncExternalStore(onVoicePhase, voicePhase)
   // Hands-free waits after hearing nothing (or after a problem), so it does not open the microphone again and
-  // again. A tap, or switching hands-free on again, starts it.
-  const [resting, setResting] = useState(false)
+  // again. A tap, or switching hands-free on again, starts it. 'tap' is a plain pause, with nothing gone wrong.
+  const [resting, setResting] = useState<false | 'nothing' | 'tap'>(rest ? 'tap' : false)
+  // Speech that came back as no words. One more try by itself, then it waits for a tap instead of looping.
+  const misses = useRef(0)
   const bars = useRef<HTMLSpanElement>(null)
   const alive = useRef(true)
   // Set before waiting for the microphone, so a second tap cannot start a second, hidden recording.
@@ -51,6 +55,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   }, [])
 
   useEffect(() => handsFree.on(() => setResting(false)), [])
+  const pause = () => setResting('nothing')
 
   // Hands-free: listen once Urimai is quiet. A short wait first, so the end of its voice is not recorded.
   useEffect(() => {
@@ -73,6 +78,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   function tap() {
     if (state === 'recording') return recording.current?.stop()
     setResting(false)
+    misses.current = 0
     listen() // while Urimai is speaking, this stops it and listens
   }
 
@@ -90,12 +96,17 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
         try {
           const heard = await transcribe(audio, lang)
           if (!alive.current) return
-          if (heard.text) onSaid(heard.text, true, heard.lang)
-          else setProblem('not_caught')
+          if (heard.text) {
+            misses.current = 0
+            onSaid(heard.text, true, heard.lang)
+          } else {
+            setProblem('not_caught')
+            if (++misses.current >= 2) pause()
+          }
         } catch {
           if (alive.current) {
             setProblem('voice_down')
-            setResting(true)
+            pause()
           }
         } finally {
           if (alive.current) setState('idle')
@@ -106,7 +117,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
           recording.current = null
           if (!alive.current) return
           setState('idle')
-          setResting(true)
+          pause()
         },
         onLevel: (level) => bars.current?.style.setProperty('--level', level.toFixed(2)),
       })
@@ -116,7 +127,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
     } catch {
       setState('idle')
       setProblem('mic_blocked')
-      setResting(true)
+      pause()
     } finally {
       starting.current = false
     }
@@ -139,6 +150,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
     : speech === 'preparing' ? ['preparing', 'voice_preparing']
     : speech === 'speaking' ? ['speaking', 'voice_speaking']
     : problem ? ['problem', problem]
+    : resting === 'tap' ? ['ready', 'mic_start']
     : free && resting ? ['nothing', 'hands_free_waiting']
     // Hands-free never asks for a tap while it is about to listen by itself.
     : free ? ['starting', 'hands_free_ready']

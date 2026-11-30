@@ -38,8 +38,11 @@ COMMANDS: dict[str, list[str]] = {
 # Leading words people add before a value ("my number is ...").
 FILLERS = ["my name is", "my number is", "my mobile number is", "the number is", "my pin code is", "it is", "its",
            "it's", "this is", "i am", "i live in", "i live at", "we live in", "we live at", "i stay in", "i stay at",
-           "i am from", "im from", "i'm from", "he was a", "she was a", "he worked as a", "she worked as a", "he was", "she was", "he is", "she is", "they were", "he worked as",
-           "she worked as", "it was", "called", "it is called", "என் பெயர்", "என் எண்", "என் பெயர்", "பெயர்", "en peyar",
+           "i am from", "im from", "i'm from", "we are from", "we come from", "i come from", "he was a", "she was a",
+           "he worked as a", "she worked as a", "he was working as a", "she was working as a", "he was working as",
+           "she was working as", "working as a", "working as", "he was", "she was", "he is", "she is", "they were",
+           "he worked as", "she worked as", "it was a", "it was an", "it is a", "it was", "called", "it is called",
+           "he died at", "she died at", "என் பெயர்", "என் எண்", "என் பெயர்", "பெயர்", "en peyar",
            "en per", "en number"]
 
 UNITS = {
@@ -114,6 +117,31 @@ def _lead_words(field: "FieldInfo | None") -> set[str]:
     return LEAD_OWNERS | LEAD_NOUNS | set(label.split())
 
 
+# Talk around a value: "okay, ...", "so ...", "... only", "..., that's it", "... ஆகும்". Dropped only when there is
+# more to the reply than them.
+OPENERS = {"ok", "okay", "yes", "yeah", "so", "well", "um", "umm", "uh", "ah", "actually", "see", "haan", "sari",
+           "சரி", "ஆம்", "ஆமாம்"}
+CLOSERS = ["thats it", "that is it", "thats all", "that is all", "only", "please", "thank you", "thanks", "sir",
+           "madam", "ஆகும்", "தான்", "அவ்வளவுதான்", "avvalavu thaan"]
+# Words that may stand beside a number in a box that takes only digits ("64 years", "pin code 625106").
+BESIDE_DIGITS = {"i", "am", "im", "is", "was", "years", "year", "yrs", "old", "aged", "rupees", "rs"}
+
+
+def trim_talk(text: str) -> str:
+    words = text.split()
+    while len(words) > 1 and clean(words[0]) in OPENERS:
+        words = words[1:]
+    trimmed = " ".join(words)
+    for _ in range(3):
+        said = clean(trimmed)
+        closer = next((c for c in CLOSERS if said.endswith(" " + c) and said != c), None)
+        if not closer:
+            break
+        # Cut the same number of words from the original, keeping its case and punctuation.
+        trimmed = " ".join(trimmed.split()[: -len(closer.split())]).rstrip(" ,.;-")
+    return trimmed or text
+
+
 def strip_lead_in(text: str, field: "FieldInfo | None") -> str:
     """'Address is 12 Gandhi Street' -> '12 Gandhi Street'. Case and punctuation of the value are kept."""
     allowed = _lead_words(field)
@@ -125,7 +153,11 @@ def strip_lead_in(text: str, field: "FieldInfo | None") -> str:
     # "address is ...", "my husband's name was ...", "taluk: ...", "is ..."
     found = re.match(rf"^\s*(.*?)\s*{LEAD_VERB}\s*(\S.*)$", text, flags=re.I | re.S)
     if found and lead(found.group(1)):
-        return found.group(2).strip()
+        rest = found.group(2).strip()
+        # "it was a heart attack": the article goes too, but only here, since a name may begin with the initial A.
+        if clean(found.group(1)) in ("it", "this", "that"):
+            rest = re.sub(r"^(?:a|an)\s+(?=\S)", "", rest, flags=re.I)
+        return rest
     # "Murugan is his name", "12 Gandhi Street is my address"
     tail = re.match(rf"^(.+?)\s+(?:is|was)\s+(\S+(?:\s+\S+){{0,3}})\s*[.!]?\s*$", text, flags=re.I | re.S)
     if tail and clean(tail.group(2)).split()[:1] and clean(tail.group(2)).split()[0] in LEAD_OWNERS and lead(tail.group(2)):
@@ -353,7 +385,7 @@ def match_option(text: str, options: list[str], aliases: dict[str, list[str]] | 
 
 def normalise(field: FieldInfo, text: str) -> tuple[str | None, str | None]:
     """(value, None) or (None, problem line key)."""
-    text = strip_lead_in(text, field)
+    text = trim_talk(strip_lead_in(trim_talk(text), field))
     text_in = text.translate(TAMIL_DIGITS)
     text = _strip_fillers(clean(text))
     if not text:
@@ -365,6 +397,9 @@ def normalise(field: FieldInfo, text: str) -> tuple[str | None, str | None]:
         return (str(amount), None) if amount is not None else (None, "not_understood")
     if kind in ("digits", "mobile", "pincode"):
         digits = spoken_digits(text)
+        if digits is None:  # "64 years", "pin code 625106": only words that cannot be part of the number
+            beside = _lead_words(field) | BESIDE_DIGITS
+            digits = spoken_digits(" ".join(w for w in text.split() if w not in beside))
         if digits is None:
             return None, "not_understood"
         if kind == "mobile":  # a spoken country code or trunk zero is not part of the number people type
@@ -379,6 +414,12 @@ def normalise(field: FieldInfo, text: str) -> tuple[str | None, str | None]:
         return email, None
     if kind == "date":
         date = parse_date(text)
+        words = text.split()
+        # "on 5 June 2023", "he died on 5 June 2023": words before the date, none of them part of it.
+        for cut in range(1, min(7, len(words))):
+            if date or re.search(r"\d", words[cut - 1]):
+                break
+            date = parse_date(" ".join(words[cut:]))
         return (date.isoformat(), None) if date else (None, "bad_date")
     if kind == "choice":
         found = match_option(text, field.options, field.aliases)

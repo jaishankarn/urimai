@@ -52,6 +52,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   const [expanded, setExpanded] = useState(false)
   const [documents, setDocuments] = useState<string | null>(null)
   // The application the agent is filling beside the conversation, once the person has asked for it.
+  const backFromForm = useRef(false)
   const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number> } | null>(null)
   const [formHost, setFormHost] = useState<HTMLDivElement | null>(null)
   // Nothing recorded is sent anywhere until the person has read where it goes and agreed. `joining`: they agreed,
@@ -120,6 +121,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
 
   /** `speak` is the language to answer in: the page's, or the one the person just spoke while the page catches up. */
   async function send(input: AgentInput, mine?: { text: string; spoken?: boolean }, speak: Lang = lang) {
+    backFromForm.current = false
     if (waiting.current) return
     waiting.current = true
     hush()
@@ -257,6 +259,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
         <Mic
           // A new key for each step throws away a recording from the step before.
           key={key}
+          rest={!filling && backFromForm.current}
           ui={ui}
           otherUi={other.ui}
           lang={lang}
@@ -296,6 +299,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     ))
 
   function closeFilling() {
+    // Nothing is being asked now, so hands-free does not listen by itself: the microphone waits for a tap.
+    backFromForm.current = true
     setFilling(null)
     setPanel((now) => (now === 'form' ? 'benefits' : now))
   }

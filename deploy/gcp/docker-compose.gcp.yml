@@ -1,0 +1,28 @@
+# Google Cloud VM only, added on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/gcp/docker-compose.gcp.yml up -d --build
+# Caddy serves HTTPS (browsers allow the microphone only on https) and forwards to the app.
+services:
+  db:
+    restart: unless-stopped
+  app:
+    restart: unless-stopped
+    ports: !reset []  # reached only through Caddy
+  caddy:
+    image: caddy:2.8.4
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env, for example <IP with dashes>.sslip.io}
+    volumes:
+      - ./deploy/gcp/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
