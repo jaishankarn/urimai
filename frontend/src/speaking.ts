@@ -46,6 +46,26 @@ export function fractionOf(time: number, duration: number): number | null {
   return Math.min(1, Math.max(0, (time - LEAD_S) / (duration - LEAD_S - TAIL_S)))
 }
 
+/** How often the helper's mouth is moved, in seconds. */
+export const LEVEL_STEP_S = 0.05
+/** Below this share of the loudest moment is a pause: the mouth shuts rather than trembles. */
+const PAUSE_BELOW = 0.12
+
+/** How loud a clip is at each step, from 0 (a pause) to 1, for the helper's mouth. */
+export function levelsOf(samples: Float32Array, rate: number): number[] {
+  const step = Math.max(1, Math.round(rate * LEVEL_STEP_S))
+  const levels: number[] = []
+  for (let at = 0; at < samples.length; at += step) {
+    const end = Math.min(samples.length, at + step)
+    let sum = 0
+    for (let i = at; i < end; i++) sum += samples[i] * samples[i]
+    levels.push(Math.sqrt(sum / (end - at)))
+  }
+  // Measured against a loud moment that is not the single loudest, so one click does not keep the mouth small.
+  const loud = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.95)] ?? 0
+  return levels.map((level) => (loud < 0.001 || level < loud * PAUSE_BELOW ? 0 : Math.min(1, level / loud)))
+}
+
 let current: Speaking | null = null
 let owner = 0
 const listeners = new Set<() => void>()

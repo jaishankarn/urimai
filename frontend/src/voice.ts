@@ -1,5 +1,5 @@
 import type { Lang } from './api'
-import { follow } from './speaking'
+import { follow, LEVEL_STEP_S, levelsOf } from './speaking'
 
 /** What was said, and the language it was said in (which can differ from the page's). */
 export async function transcribe(audio: Blob, lang: Lang): Promise<{ text: string; lang: Lang }> {
@@ -9,39 +9,81 @@ export async function transcribe(audio: Blob, lang: Lang): Promise<{ text: strin
   return { text: heard.text, lang: heard.lang === 'ta' || heard.lang === 'en' ? heard.lang : lang }
 }
 
-// ---- hands-free ----
-// On: after Urimai finishes speaking, the microphone opens by itself, and a pause in speech ends the recording.
-// Kept for the visit (not stored), shared by every microphone on the page.
-let handsFree = false
-const handsFreeListeners = new Set<(on: boolean) => void>()
-export const isHandsFree = () => handsFree
-export function setHandsFree(on: boolean) {
-  handsFree = on
-  handsFreeListeners.forEach((l) => l(on))
+// ---- hands-free and mute ----
+// Hands-free: after Urimai finishes speaking, the microphone opens by itself, and a pause in speech ends the
+// recording. Muted: Urimai says nothing aloud. Both kept for the visit (not stored), shared by the whole page.
+function setting(start: boolean) {
+  let value = start
+  const listeners = new Set<() => void>()
+  return {
+    get: () => value,
+    set(on: boolean) {
+      value = on
+      listeners.forEach((l) => l())
+    },
+    on(listener: () => void) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+  }
 }
-export function onHandsFree(listener: (on: boolean) => void) {
-  handsFreeListeners.add(listener)
-  return () => void handsFreeListeners.delete(listener)
-}
+export const handsFree = setting(true)
+export const muted = setting(false)
 
 // ---- speaking ----
 const player = new Audio()
 let turn = 0
-let talking = false
-const quietListeners = new Set<() => void>()
-const talkListeners = new Set<(on: boolean) => void>()
+/** `preparing`: the words are being turned into sound, which can take some seconds. `speaking`: sound is playing. */
+export type Phase = 'quiet' | 'preparing' | 'speaking'
+const phase = { value: 'quiet' as Phase, listeners: new Set<() => void>() }
+export const voicePhase = () => phase.value
+export function onVoicePhase(listener: () => void) {
+  phase.listeners.add(listener)
+  return () => void phase.listeners.delete(listener)
+}
+function setPhase(next: Phase) {
+  if (phase.value === next) return
+  phase.value = next
+  phase.listeners.forEach((l) => l())
+}
 /** True while Urimai is fetching or playing speech. */
-export const isTalking = () => talking
-function setTalking(on: boolean) {
-  if (talking === on) return
-  talking = on
-  talkListeners.forEach((l) => l(on))
+export const isTalking = () => phase.value !== 'quiet'
+
+/**
+ * How loud the voice is at this moment, from 0 to 1, or null while no sound is playing. The helper's mouth follows
+ * this and nothing else, so it can never move without sound.
+ */
+const mouthListeners = new Set<(level: number | null) => void>()
+export function onVoiceLevel(listener: (level: number | null) => void) {
+  mouthListeners.add(listener)
+  return () => void mouthListeners.delete(listener)
 }
-/** Called whenever Urimai starts or stops speaking, for showing it on screen. */
-export function onTalking(listener: (on: boolean) => void) {
-  talkListeners.add(listener)
-  return () => void talkListeners.delete(listener)
+const setLevel = (level: number | null) => mouthListeners.forEach((l) => l(level))
+
+function followMouth(levels: number[] | null): () => void {
+  const timer = window.setInterval(() => {
+    if (player.paused || player.ended || player.currentTime === 0) return setLevel(null)
+    const at = Math.floor(player.currentTime / LEVEL_STEP_S)
+    // A clip whose loudness could not be read still moves the mouth, evenly, while it plays.
+    setLevel(levels ? (levels[Math.min(at, levels.length - 1)] ?? 0) : at % 4 < 2 ? 0.7 : 0.25)
+  }, LEVEL_STEP_S * 1000)
+  return () => {
+    window.clearInterval(timer)
+    setLevel(null)
+  }
 }
+
+/** The clip's loudness, read from a copy: the sound itself is played as it always was. */
+async function loudness(clip: Blob): Promise<number[] | null> {
+  try {
+    const sound = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await clip.arrayBuffer())
+    return levelsOf(sound.getChannelData(0), sound.sampleRate)
+  } catch {
+    return null
+  }
+}
+
+const quietListeners = new Set<() => void>()
 /** Called each time Urimai finishes saying something (not when it was cut short). */
 export function onQuiet(listener: () => void) {
   quietListeners.add(listener)
@@ -51,8 +93,32 @@ export function onQuiet(listener: () => void) {
 /** Stop talking, for example before recording so the microphone does not hear Urimai. */
 export function hush() {
   turn++
-  setTalking(false)
+  setPhase('quiet')
   player.pause()
+  setLevel(null)
+}
+
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
+
+/**
+ * Call inside a tap. Some browsers only let a page play sound that a tap started; a voice that is ready some seconds
+ * later would be refused. Playing a moment of silence on the same player now allows it.
+ */
+export function unlockAudio() {
+  player.onended = player.onerror = player.onpause = player.onplaying = null
+  player.src = SILENCE
+  player.play().catch(() => {})
+}
+
+/** Brings up the browser's own question about the microphone, then lets go of it. False if it was refused. */
+export async function askMicrophone(): Promise<boolean> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream.getTracks().forEach((track) => track.stop())
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function speech(text: string, lang: Lang): Promise<Blob | null> {
@@ -75,31 +141,41 @@ export type Part = string | { text: string; shows: string }
 export async function say(parts: Part[], lang: Lang): Promise<void> {
   hush()
   const mine = turn
-  setTalking(true)
+  // Muted: nothing is fetched or played, and whatever waits for Urimai to finish carries on.
+  if (muted.get()) return quietListeners.forEach((l) => l())
+  setPhase('preparing')
   try {
     const lines = parts.map((part) => (typeof part === 'string' ? { text: part, shows: part } : part))
     // Ask for every part at once, so there is no long silence between them.
-    const prepared = lines.map((line) => speech(line.text, lang))
+    const prepared = lines.map(async (line) => {
+      const clip = await speech(line.text, lang)
+      return clip && { clip, levels: await loudness(clip) }
+    })
     for (const [index, next] of prepared.entries()) {
-      const audio = await next
-      if (!audio || mine !== turn) return
-      const url = URL.createObjectURL(audio)
+      const ready = await next
+      if (!ready || mine !== turn) return
+      const url = URL.createObjectURL(ready.clip)
       let unfollow = () => {}
+      let stopMouth = () => {}
       await new Promise<void>((done) => {
         player.onended = player.onerror = player.onpause = () => done()
+        player.onplaying = () => mine === turn && setPhase('speaking')
         player.src = url
         // After the new sound is set, so the last clip's position is never read as this one's.
         unfollow = follow(player, lines[index].shows, lines[index].shows === lines[index].text)
+        stopMouth = followMouth(ready.levels)
         player.play().catch(() => done())
       })
+      player.onplaying = null
       unfollow()
+      stopMouth()
       URL.revokeObjectURL(url)
       if (mine !== turn) return
     }
   } finally {
     // Only the latest call speaks for "finished": an earlier one was cut short by it.
     if (mine === turn) {
-      setTalking(false)
+      setPhase('quiet')
       quietListeners.forEach((l) => l())
     }
   }
@@ -119,6 +195,8 @@ type Options = {
   auto?: boolean
   /** Hands-free only: nothing was said in time. The recording is thrown away and nothing is sent. */
   onNothing?: () => void
+  /** How loud the microphone is, from 0 to 1, a few times a second. */
+  onLevel?: (level: number) => void
 }
 
 /** Starts recording. Call stop() to finish; onDone then receives the audio. cancel() throws it away. */
@@ -142,11 +220,12 @@ export async function record(onDone: (audio: Blob) => void, options: Options = {
     if (keep) onDone(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))
   }
   recorder.start()
-  if (options.auto) {
-    watch = listenForPause(stream, stop, () => {
+  if (options.auto || options.onLevel) {
+    const nothing = () => {
       cancel()
       options.onNothing?.()
-    })
+    }
+    watch = listenForPause(stream, stop, nothing, Boolean(options.auto), options.onLevel)
   }
   return { stop, cancel }
 }
@@ -161,7 +240,7 @@ export async function record(onDone: (audio: Blob) => void, options: Options = {
  * the end of speech is the level falling back near it, which is a lower bar than the start (hysteresis), so the
  * quiet trailing sounds of a word do not hold the recording open.
  */
-function listenForPause(stream: MediaStream, done: () => void, nothing: () => void): () => void {
+function listenForPause(stream: MediaStream, done: () => void, nothing: () => void, ends: boolean, onLevel?: (level: number) => void): () => void {
   const context = new AudioContext()
   // Opened without a tap (hands-free), a browser may start it paused; it would then hear only silence.
   context.resume().catch(() => {})
@@ -187,6 +266,8 @@ function listenForPause(stream: MediaStream, done: () => void, nothing: () => vo
     let sum = 0
     for (const s of samples) sum += s * s
     const level = Math.sqrt(sum / samples.length)
+    onLevel?.(Math.min(1, level * 9)) // for the bars on the button, so the person sees they are heard
+    if (!ends) return
     const now = performance.now()
     floor = level < floor ? level : floor + (level - floor) * 0.01
     const loud = level > Math.max(0.015, floor * 2.5)

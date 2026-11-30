@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { Content, Lang } from '../api'
-import { hush, isHandsFree, isTalking, onHandsFree, onQuiet, onTalking, record, setHandsFree, transcribe, type Recording } from '../voice'
+import { handsFree, hush, isTalking, onQuiet, onVoicePhase, record, transcribe, voicePhase, type Recording } from '../voice'
 import Icon from './icons'
 import { field } from './ui'
 
 type Props = {
   ui: Content['ui']
-  /** The screen text in the other language, shown beside the main button's words. */
+  /** The screen text in the other language, shown under the main button's words. */
   otherUi: Content['ui']
   lang: Lang
   busy: boolean
@@ -20,20 +20,24 @@ type Props = {
   onSaid: (text: string, spoken: boolean, heard?: Lang) => void
 }
 
+type Problem = 'not_caught' | 'voice_down' | 'mic_blocked'
+
 /**
  * Tap to speak, tap to stop. Typing always works too. Give it a new key for each step.
  * Hands-free: the microphone opens by itself once Urimai has finished speaking, and a pause sends what was said.
+ * Everything the microphone has to say is inside one button that never changes size, so nothing around it moves.
  */
 export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.type_instead, typing = true, onSaid }: Props) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'hearing'>('idle')
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<Problem | null>(null)
   const [typed, setTyped] = useState('')
   const recording = useRef<Recording | null>(null)
-  const [free, setFree] = useState(isHandsFree())
+  const free = useSyncExternalStore(handsFree.on, handsFree.get)
+  const speech = useSyncExternalStore(onVoicePhase, voicePhase)
   // Hands-free waits after hearing nothing (or after a problem), so it does not open the microphone again and
   // again. A tap, or switching hands-free on again, starts it.
   const [resting, setResting] = useState(false)
-  const [urimaiTalking, setUrimaiTalking] = useState(isTalking())
+  const bars = useRef<HTMLSpanElement>(null)
   const alive = useRef(true)
   // Set before waiting for the microphone, so a second tap cannot start a second, hidden recording.
   const starting = useRef(false)
@@ -46,12 +50,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
     }
   }, [])
 
-  useEffect(() => onTalking(setUrimaiTalking), [])
-
-  useEffect(() => onHandsFree((on) => {
-    setFree(on)
-    setResting(false)
-  }), [])
+  useEffect(() => handsFree.on(() => setResting(false)), [])
 
   // Hands-free: listen once Urimai is quiet. A short wait first, so the end of its voice is not recorded.
   useEffect(() => {
@@ -74,7 +73,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   function tap() {
     if (state === 'recording') return recording.current?.stop()
     setResting(false)
-    listen()
+    listen() // while Urimai is speaking, this stops it and listens
   }
 
   async function listen() {
@@ -82,7 +81,7 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
     starting.current = true
     setState('starting')
     hush()
-    setProblem('')
+    setProblem(null)
     try {
       const started = await record(async (audio) => {
         recording.current = null
@@ -92,30 +91,31 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
           const heard = await transcribe(audio, lang)
           if (!alive.current) return
           if (heard.text) onSaid(heard.text, true, heard.lang)
-          else setProblem(ui.not_caught)
+          else setProblem('not_caught')
         } catch {
           if (alive.current) {
-            setProblem(ui.voice_down)
+            setProblem('voice_down')
             setResting(true)
           }
         } finally {
           if (alive.current) setState('idle')
         }
       }, {
-        auto: isHandsFree(),
+        auto: handsFree.get(),
         onNothing: () => {
           recording.current = null
           if (!alive.current) return
           setState('idle')
           setResting(true)
         },
+        onLevel: (level) => bars.current?.style.setProperty('--level', level.toFixed(2)),
       })
       if (!alive.current) return started.cancel()
       recording.current = started
       setState('recording')
     } catch {
       setState('idle')
-      setProblem(ui.mic_blocked)
+      setProblem('mic_blocked')
       setResting(true)
     } finally {
       starting.current = false
@@ -131,55 +131,37 @@ export default function Mic({ ui, otherUi, lang, busy, voice = true, hint = ui.t
   }
 
   const working = busy || state === 'hearing' || state === 'starting'
-  // Hands-free never asks for a tap while it is about to listen by itself: it says what it is doing instead.
-  const waitingToListen = free && !resting && !working && state === 'idle'
-  const key = state === 'recording'
-    ? (free ? 'mic_stop_free' : 'mic_stop')
-    : working ? 'thinking' : waitingToListen ? (urimaiTalking ? 'hands_free_speaking' : 'hands_free_ready') : 'mic_start'
+  // What the one button shows: a name for it, and the line it says.
+  const [view, key] =
+    state === 'recording' ? ['listening', free ? 'mic_stop_free' : 'mic_stop']
+    : state === 'hearing' || busy ? ['thinking', 'thinking']
+    : state === 'starting' ? ['starting', 'hands_free_ready']
+    : speech === 'preparing' ? ['preparing', 'voice_preparing']
+    : speech === 'speaking' ? ['speaking', 'voice_speaking']
+    : problem ? ['problem', problem]
+    : free && resting ? ['nothing', 'hands_free_waiting']
+    // Hands-free never asks for a tap while it is about to listen by itself.
+    : free ? ['starting', 'hands_free_ready']
+    : ['ready', 'mic_start']
+  // A longer message is shown once, in the page's language, so that it fits.
+  const long = view === 'problem' || view === 'nothing'
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <p role="status" className="text-center font-semibold text-danger empty:hidden">
-        {state === 'recording' ? (free ? ui.listening_free : ui.listening) : ''}
-      </p>
-      {voice && free && resting && state === 'idle' && !problem && (
-        <p className="text-center text-muted">{ui.hands_free_waiting}</p>
-      )}
-      {problem && (
-        <p role="alert" className="text-center text-danger">
-          {problem}
-        </p>
-      )}
-      {voice && <button
-        type="button"
-        onClick={tap}
-        disabled={working || (waitingToListen && urimaiTalking)}
-        aria-label={ui[key]}
-        aria-pressed={state === 'recording'}
-        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-fill-edge bg-fill px-4 py-2 font-semibold text-on-fill shadow-soft hover:brightness-110 disabled:border-line disabled:bg-line disabled:text-muted aria-pressed:animate-pulse aria-pressed:border-red-700 aria-pressed:bg-red-700 aria-pressed:text-white"
-      >
-        <Icon name={state === 'recording' ? 'stop' : 'mic'} />
-        <span>
-          {ui[key]} · {otherUi[key]}
-        </span>
-      </button>}
       {voice && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={free}
-          onClick={() => setHandsFree(!free)}
-          className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-divide bg-surface px-3 text-left font-semibold"
-        >
-          <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${free ? 'bg-fill' : 'bg-line'}`}>
-            <span className={`absolute top-0.5 size-5 rounded-full bg-surface shadow transition-all ${free ? 'left-[22px]' : 'left-0.5'}`} />
-          </span>
+        <button type="button" onClick={tap} disabled={working} aria-label={ui[key]} data-mic data-state={view} className="mic-button">
+          {view === 'listening' ? (
+            <span ref={bars} aria-hidden="true" className="mic-bars"><b /><b /><b /><b /><b /></span>
+          ) : (
+            <Icon name={view === 'speaking' ? 'sound' : view === 'problem' ? 'alert' : 'mic'} />
+          )}
           <span className="min-w-0">
-            {ui.hands_free} · <span lang={lang === 'en' ? 'ta' : 'en'}>{otherUi.hands_free}</span>
-            <span className="block text-[0.875rem] font-normal text-muted">{ui.hands_free_hint}</span>
+            <span className={long ? 'mic-long' : 'mic-line'}>{ui[key]}</span>
+            {!long && <span lang={lang === 'en' ? 'ta' : 'en'} className="mic-other">{otherUi[key]}</span>}
           </span>
         </button>
       )}
+      {voice && <p role="status" className="sr-only">{ui[key]}</p>}
       {typing && <form onSubmit={send} className="flex w-full gap-2">
         <input
           aria-label={hint}

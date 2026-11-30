@@ -3,53 +3,27 @@
 // checks that the highlight works, not that it is in step with a real voice (only a person can hear that).
 //
 // Usage: npm run e2e:highlight      (build the website first: cd frontend && npm run build)
-import { spawn } from 'node:child_process'
-import fs from 'node:fs'
-import { createRequire } from 'node:module'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fail, run, silentWav, voicePage } from './voice-lib.mjs'
 
-const require = createRequire(import.meta.url)
-const { chromium } = require('playwright')
-const here = path.dirname(fileURLToPath(import.meta.url))
-const root = path.resolve(here, '../../..')
-const frontendDist = path.join(root, 'frontend/dist')
 const SECONDS = 4
 
-class Fail extends Error {}
-const fail = (msg) => { throw new Fail(msg) }
-
-/** A silent WAV of the given length: 8 kHz, one channel, 16 bits. */
-function wav(seconds) {
-  const data = Math.round(8000 * seconds) * 2
-  const out = Buffer.alloc(44 + data)
-  out.write('RIFF', 0); out.writeUInt32LE(36 + data, 4); out.write('WAVEfmt ', 8)
-  out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22)
-  out.writeUInt32LE(8000, 24); out.writeUInt32LE(16000, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34)
-  out.write('data', 36); out.writeUInt32LE(data, 40)
-  return out
+/** Agrees to voice, lets the line that follows finish, and turns hands-free off so that nothing listens by itself. */
+async function voiceOn(page) {
+  await page.locator('[data-voice]').click()
+  await page.locator('dialog [data-accept]').click()
+  await page.locator('[data-speaking]').first().waitFor({ timeout: 8000 })
+  await page.locator('[data-hands-free]').click()
+  await page.locator('[data-speaking]').first().waitFor({ state: 'detached', timeout: 12000 }).catch(() => {})
+  await page.waitForFunction(() => !document.querySelector('[data-speaking]'), null, { timeout: 12000 })
 }
 
 async function scenario(browser, base, lang, { phone = false, still = false } = {}) {
-  const content = await (await fetch(`${base}/api/content/${lang}`)).json()
-  const context = await browser.newContext({ viewport: phone ? { width: 390, height: 780 } : { width: 1366, height: 860 }, reducedMotion: still ? 'reduce' : 'no-preference' })
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (e) => errors.push(String(e)))
-  // Voice is on, as with a key, and every line is spoken as a clip of known length.
-  await page.route('**/api/health', async (route) => route.fulfill({ json: { ...(await (await route.fetch()).json()), voice_ready: true } }))
-  let spoken = 0
-  await page.route('**/api/voice/tts', (route) => { spoken++; return route.fulfill({ contentType: 'audio/wav', body: wav(SECONDS) }) })
-
-  await page.goto(base, { waitUntil: 'networkidle' })
-  if (lang === 'ta') await page.getByRole('button', { name: 'தமிழ்' }).click()
-  await page.waitForTimeout(800)
+  const { page, content, spoken, close } = await voicePage(browser, base, { lang, phone, still, clip: silentWav(SECONDS) })
   await page.locator('button[data-quick]').first().click()
   const question = content.questions[0].text
   await page.locator('#question').waitFor()
-  await page.locator('button[data-voice]').click()
-  await page.getByRole('button', { name: content.ui.chat_voice_agree, exact: true }).click()
   if (await page.locator('[data-speaking]').count()) fail('something was marked before anything was spoken')
+  await voiceOn(page)
 
   const look = () => page.evaluate(() => {
     const bubbles = [...document.querySelectorAll('[data-speaking]')]
@@ -103,27 +77,16 @@ async function scenario(browser, base, lang, { phone = false, still = false } = 
   await page.waitForTimeout(600)
   const after = await page.evaluate(() => [...document.querySelectorAll('[data-speaking]')].map((b) => b.innerText))
   if (after.some((t) => t.startsWith(question))) fail('the highlight stayed on a line that was cut short')
-  if (errors.length) fail(`browser errors: ${errors.join('; ')}`)
-  await context.close()
+  await close()
   return `underline went through ${new Set(steps).size} of ${expected} words`
 }
 
 /** A spoken reply of several messages: the mark moves from one to the next, in order, and stays where it can be seen. */
 async function spokenReply(browser, base) {
-  const content = await (await fetch(`${base}/api/content/en`)).json()
-  const context = await browser.newContext({ viewport: { width: 1366, height: 680 }, permissions: ['microphone'] })
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (e) => errors.push(String(e)))
-  await page.route('**/api/health', async (route) => route.fulfill({ json: { ...(await (await route.fetch()).json()), voice_ready: true } }))
-  await page.route('**/api/voice/tts', (route) => route.fulfill({ contentType: 'audio/wav', body: wav(2.5) }))
-  // What the person "said" into the stand-in microphone.
-  await page.route('**/api/voice/stt**', (route) => route.fulfill({ json: { text: content.ui.agent_find, lang: 'en' } }))
-  await page.goto(base, { waitUntil: 'networkidle' })
+  const { page, content, close } = await voicePage(browser, base, { clip: silentWav(2.5) })
   await page.evaluate(() => document.getElementById('product').scrollIntoView({ behavior: 'instant' }))
   await page.waitForTimeout(600)
-  await page.locator('button[data-voice]').click()
-  await page.getByRole('button', { name: content.ui.chat_voice_agree, exact: true }).click()
+  await voiceOn(page)
   const pageAt = await page.evaluate(() => Math.round(scrollY))
   await page.getByRole('button', { name: content.ui.mic_start, exact: true }).click()
   await page.waitForTimeout(900)
@@ -150,27 +113,14 @@ async function spokenReply(browser, base) {
   if (heard.some((m, i) => i && m.at <= heard[i - 1].at)) fail(`the mark did not move down the chat in order: ${heard.map((m) => m.at).join(' ')}`)
   // A moment of scrolling is expected as the mark moves; by the end of each message its word must be in view.
   for (const m of heard) if (!m.seen.slice(-3).every(Boolean)) fail(`the word being read was out of view in: ${m.text.slice(0, 70)}`)
-  if (errors.length) fail(`browser errors: ${errors.join('; ')}`)
-  await context.close()
+  await close()
   return `${heard.length} messages followed in order`
 }
 
-async function main() {
-  if (!fs.existsSync(path.join(frontendDist, 'index.html'))) fail('build the website first: cd frontend && npm run build')
-  const port = 8800 + Math.floor(Math.random() * 90)
-  const proc = spawn(path.join(root, 'backend/.venv/bin/python'), [path.join(here, 'server.py'), path.resolve(here, '../../dist-test'), String(port), 'nokey', frontendDist], { stdio: ['ignore', 'inherit', 'inherit'] })
-  const base = `http://127.0.0.1:${port}`
-  try {
-    for (let i = 0; i < 150; i++) { try { if ((await fetch(`${base}/api/health`)).ok) break } catch {} await new Promise((r) => setTimeout(r, 100)) }
-    const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
-    let failed = 0
-    const runs = [['en', 'English', {}], ['ta', 'Tamil', {}], ['en', 'English, phone', { phone: true }], ['en', 'English, reduced motion', { still: true }]]
-    for (const [i, [lang, name, options]] of runs.entries()) {
-      try { console.log(`✓ ${i + 1}. Follow the voice · ${name} — ${await scenario(browser, base, lang, options)}`) } catch (e) { failed++; console.log(`✗ ${i + 1}. ${name}\n    ${e.message}`) }
-    }
-    try { console.log(`✓ ${runs.length + 1}. Follow the voice · a spoken reply — ${await spokenReply(browser, base)}`) } catch (e) { failed++; console.log(`✗ ${runs.length + 1}. a spoken reply\n    ${e.message}`) }
-    await browser.close()
-    return failed
-  } finally { proc.kill() }
-}
-main().then((failed) => process.exit(failed ? 1 : 0), (e) => { console.error(e); process.exit(1) })
+run('Follow the voice', [
+  ['English', (b, u) => scenario(b, u, 'en')],
+  ['Tamil', (b, u) => scenario(b, u, 'ta')],
+  ['English, phone', (b, u) => scenario(b, u, 'en', { phone: true })],
+  ['English, reduced motion', (b, u) => scenario(b, u, 'en', { still: true })],
+  ['a spoken reply', spokenReply],
+])

@@ -156,8 +156,12 @@ ui:
   mode_auto: 'Auto'
   mode_light: 'Light'
   mode_dark: 'Dark'
-  chat_use_voice: "Use my voice"
-  chat_voice_agree: "I agree. Turn on the microphone"
+  chat_use_voice: "Talk to Urimai"
+  voice_preparing: "Getting my voice ready…"
+  voice_speaking: "Urimai is speaking… tap to interrupt"
+  voice_mute: "Mute Urimai's voice"
+  voice_unmute: "Turn Urimai's voice on"
+  chat_voice_agree: "I accept. Use microphone"
   chat_voice_consent: "If you agree, what you say and type here is sent to Sarvam, a speech and AI service, to turn speech into text, understand your words and read replies aloud. Do not say or type Aadhaar numbers, OTPs or bank details."
   tab_chat: "Chat"
   tab_benefits: "Benefits"
