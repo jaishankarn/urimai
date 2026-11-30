@@ -97,7 +97,8 @@ def test_plan_fills_from_the_conversation_only_where_the_answer_settles_it(clien
 
 
 def test_a_scheme_without_its_own_form_is_offered_the_practice_form(client):
-    offered = client.get("/api/forms", params={"scheme_id": "national-family-benefit"}).json()
+    # Every scheme has its own form today, so a made-up one stands for a scheme that has none.
+    offered = client.get("/api/forms", params={"scheme_id": "a-scheme-with-no-form"}).json()
     assert [f["form_id"] for f in offered] == ["demo-destitute-widow-pension-rev202"] and offered[0]["demo"]
     # A scheme that has forms keeps its own.
     own = {f["form_id"] for f in client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()}

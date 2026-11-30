@@ -1,0 +1,241 @@
+# Form map for the practice portal's form for Manual Workers' Welfare Board death assistance. Data only. Filled by the website's own agent.
+# What the form follows, and what could not be confirmed: backend/app/portal/claims.yaml (also said on the
+# page itself). It is a practice copy, never the government's form. Tamil wording is not yet checked by a
+# Tamil reader.
+id: demo-manual-board-death
+scheme_id: manual-board-death
+demo: true
+agent: true
+title: {en: Manual Workers' Welfare Board death assistance (practice form), ta: உடலுழைப்புத் தொழிலாளர் நலவாரிய இறப்பு உதவித்தொகை (பயிற்சிப் படிவம்)}
+site:
+  key: urimai-practice-manual-board-death
+  origins: [self]
+  start_url: /portal/claim/manual-board-death/apply
+  pages: [/portal/claim/manual-board-death/apply, /portal/claim/manual-board-death/documents, /portal/claim/manual-board-death/declaration, /portal/claim/manual-board-death/done]
+finish_page: /portal/claim/manual-board-death/done
+fingerprint:
+  labels: [1. name of the registered worker, 2. address in full at the time of death, 3. age on the date of death]
+  min_match: 1
+fields:
+- key: worker_name
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#WorkerName'
+    labels: [1. name of the registered worker]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of the worker who died, ta: காலமான தொழிலாளியின் பெயர்}
+  ask: {en: 'What was the name of the registered worker who died?', ta: 'காலமான பதிவுபெற்ற தொழிலாளியின் பெயர் என்ன?'}
+- key: worker_address
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#WorkerAddress'
+    labels: [2. address in full at the time of death]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Their address at the time of death, ta: இறக்கும்போது இருந்த முகவரி}
+  ask: {en: 'What was the worker''s full address at the time of death?', ta: 'இறக்கும்போது தொழிலாளியின் முழு முகவரி என்ன?'}
+- key: worker_age
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#WorkerAge'
+    labels: [3. age on the date of death]
+  mode: fill
+  kind: digits
+  source: facts.husband_age_at_death
+  label: {en: Age on the date of death, ta: இறந்த தேதியில் வயது}
+  ask: {en: 'How old was the worker on the date of death?', ta: 'இறந்த தேதியில் தொழிலாளிக்கு எத்தனை வயது?'}
+- key: nature_of_work
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#NatureOfWork'
+    labels: [4. nature of work]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Nature of work, ta: வேலையின் தன்மை}
+  ask: {en: 'What work did the worker do?', ta: 'தொழிலாளி என்ன வேலை செய்தார்?'}
+- key: registration_no
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#RegistrationNo'
+    labels: [5(a) registration number]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Board registration number, ta: வாரியப் பதிவு எண்}
+  ask: {en: 'What is the worker''s registration number? It is on the identity card.', ta: 'தொழிலாளியின் பதிவு எண் என்ன? அடையாள அட்டையில் இருக்கும்.'}
+- key: registration_date
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#RegistrationDate'
+    labels: [5(a) date of first registration]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  label: {en: Date of first registration, ta: முதன்முறை பதிவு செய்த தேதி}
+  ask: {en: 'On what date did the worker first register? For example, 10 May 2015.', ta: 'தொழிலாளி முதன்முதலில் எந்தத் தேதியில் பதிவு செய்தார்? உதாரணமாக, 10 மே 2015.'}
+- key: renewal_date
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#RenewalDate'
+    labels: [5(b) date of last renewal]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  optional: true
+  label: {en: Date of last renewal, ta: கடைசியாகப் புதுப்பித்த தேதி}
+  ask: {en: 'On what date was the registration last renewed? If it does not apply or you do not know, press Skip.', ta: 'பதிவு கடைசியாக எந்தத் தேதியில் புதுப்பிக்கப்பட்டது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: renewed_up_to
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#RenewedUpTo'
+    labels: [5(b) renewed up to]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  optional: true
+  label: {en: Renewed up to, ta: புதுப்பித்தல் செல்லும் தேதி}
+  ask: {en: 'Until what date is the renewal valid? If it does not apply or you do not know, press Skip.', ta: 'புதுப்பித்தல் எந்தத் தேதி வரை செல்லும்? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: place_of_death
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#PlaceOfDeath'
+    labels: [6(a) place of death]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Place of death, ta: இறந்த இடம்}
+  ask: {en: 'Where did the worker pass away?', ta: 'தொழிலாளி எங்கே காலமானார்?'}
+- key: date_of_death
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#DateOfDeath'
+    labels: [6(b) date of death]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  label: {en: Date of death, ta: காலமான தேதி}
+  ask: {en: 'On what date did the person pass away? It is on the death certificate. For example, 5 June 2023.', ta: 'அவர் எந்தத் தேதியில் காலமானார்? இறப்புச் சான்றிதழில் இருக்கும். உதாரணமாக, 5 ஜூன் 2023.'}
+- key: cause_of_death
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#CauseOfDeath'
+    labels: [6(c) cause of death]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Cause of death, ta: இறப்புக்கான காரணம்}
+  ask: {en: 'What was the cause of death, as written on the death certificate?', ta: 'இறப்புச் சான்றிதழில் எழுதியுள்ளபடி இறப்புக்கான காரணம் என்ன?'}
+  help: {en: 'The form asks for the cause to be stated clearly, and says to avoid writing “Natural Death”.', ta: காரணத்தைத் தெளிவாக எழுத வேண்டும்; 'இயற்கை மரணம்' என்று மட்டும் எழுத வேண்டாம் என்று படிவம் கூறுகிறது.}
+- key: nominee_name
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#NomineeName'
+    labels: [7(a) name of the nominee]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of the nominee, ta: நியமனதாரரின் பெயர்}
+  ask: {en: 'What is the name of the nominee?', ta: 'நியமனதாரரின் (nominee) பெயர் என்ன?'}
+- key: nominee_age
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#NomineeAge'
+    labels: [7(b) age of the nominee in completed years]
+  mode: fill
+  kind: digits
+  source: facts.age
+  label: {en: Age of the nominee, ta: நியமனதாரரின் வயது}
+  ask: {en: 'How old is the nominee?', ta: 'நியமனதாரருக்கு எத்தனை வயது?'}
+- key: nominee_address
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#NomineeAddress'
+    labels: [7(c) address of the nominee in full]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Address of the nominee, ta: நியமனதாரரின் முகவரி}
+  ask: {en: 'What is the nominee''s full address?', ta: 'நியமனதாரரின் முழு முகவரி என்ன?'}
+- key: nominee_pincode
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#NomineePincode'
+    labels: [7(c) pin code]
+  mode: fill
+  kind: pincode
+  source: ask
+  label: {en: Nominee's PIN code, ta: நியமனதாரரின் அஞ்சல் குறியீடு}
+  ask: {en: 'What is the nominee''s PIN code?', ta: 'நியமனதாரரின் அஞ்சல் குறியீடு என்ன?'}
+- key: relationship
+  page: /portal/claim/manual-board-death/apply
+  find:
+    selector: '#Relationship'
+    labels: [7(d) relationship of the nominee with the worker]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    Wife: [wife, மனைவி, manaivi]
+    Husband: [husband, கணவர், kanavar]
+    Son: [son, மகன், magan]
+    Daughter: [daughter, மகள், magal]
+    Mother: [mother, அம்மா, தாய், amma]
+    Father: [father, அப்பா, தந்தை, appa]
+    Other: [other, மற்றவர்]
+  label: {en: Relationship with the person who died, ta: காலமானவருடனான உறவு}
+  ask: {en: 'How is the nominee related to the person who died?', ta: 'காலமானவருக்கு நியமனதாரர் என்ன உறவு?'}
+- key: save_next
+  page: /portal/claim/manual-board-death/apply
+  find: {selector: '#btnSaveNext'}
+  mode: next
+  say: {en: This page is done. Please check it and press Save & Next yourself., ta: 'இந்தப் பக்கம் முடிந்தது. சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: doc_identity_card
+  page: /portal/claim/manual-board-death/documents
+  find: {selector: '#IdentityCard'}
+  mode: attach
+  label: {en: Original identity (registration) card of the worker, ta: தொழிலாளியின் அசல் அடையாள (பதிவு) அட்டை}
+- key: doc_death_certificate
+  page: /portal/claim/manual-board-death/documents
+  find: {selector: '#DeathCertificate'}
+  mode: attach
+  label: {en: Original death certificate, ta: இறப்புச் சான்றிதழ்}
+- key: doc_legal_heir
+  page: /portal/claim/manual-board-death/documents
+  find: {selector: '#LegalHeir'}
+  mode: attach
+  label: {en: Legal heir certificate (only if there is no nominee), ta: வாரிசுச் சான்றிதழ் (நியமனதாரர் இல்லாவிட்டால் மட்டும்)}
+- key: doc_family_card
+  page: /portal/claim/manual-board-death/documents
+  find: {selector: '#FamilyCard'}
+  mode: attach
+  label: {en: Copy of the family card, ta: குடும்ப அட்டையின் நகல்}
+- key: doc_bank_page
+  page: /portal/claim/manual-board-death/documents
+  find: {selector: '#BankPage'}
+  mode: attach
+  label: {en: First page of the bank passbook, ta: வங்கிப் புத்தகத்தின் முதல் பக்கம்}
+- key: save_next_docs
+  page: /portal/claim/manual-board-death/documents
+  find: {selector: '#btnSaveNextDocs'}
+  mode: next
+  say: {en: Please check the documents page and press Save & Next yourself., ta: 'ஆவணப் பக்கத்தைச் சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: declare
+  page: /portal/claim/manual-board-death/declaration
+  find:
+    selector: '#Declare'
+    labels: [i hereby declare, i declare]
+  mode: user
+  say: {en: 'Please read the declaration, tick the box yourself if you agree, and say done.', ta: 'உறுதிமொழியைப் படித்து, ஒப்புக்கொண்டால் பெட்டியில் நீங்களே குறியிட்டு, ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: finish
+  page: /portal/claim/manual-board-death/declaration
+  find: {selector: '#btnFinish'}
+  mode: submit
+  say: {en: That is the last step. Please press Finish Practice Form yourself. Nothing is sent to any office., ta: இது கடைசிப் படி. “Finish Practice Form” பொத்தானை நீங்களே அழுத்துங்கள். எந்த அலுவலகத்துக்கும் எதுவும் அனுப்பப்படாது.}

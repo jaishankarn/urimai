@@ -1,0 +1,238 @@
+# Form map for the practice portal's form for Indira Gandhi National Widow Pension. Data only. Filled by the website's own agent.
+# What the form follows, and what could not be confirmed: backend/app/portal/claims.yaml (also said on the
+# page itself). It is a practice copy, never the government's form. Tamil wording is not yet checked by a
+# Tamil reader.
+id: demo-national-widow-pension
+scheme_id: national-widow-pension
+demo: true
+agent: true
+title: {en: Indira Gandhi National Widow Pension (practice form), ta: இந்திரா காந்தி தேசிய விதவை ஓய்வூதியம் (பயிற்சிப் படிவம்)}
+site:
+  key: urimai-practice-national-widow-pension
+  origins: [self]
+  start_url: /portal/claim/national-widow-pension/apply
+  pages: [/portal/claim/national-widow-pension/apply, /portal/claim/national-widow-pension/documents, /portal/claim/national-widow-pension/declaration, /portal/claim/national-widow-pension/done]
+finish_page: /portal/claim/national-widow-pension/done
+fingerprint:
+  labels: [name of pensioner, father’s / mother’s or husband’s / wife’s name, gender]
+  min_match: 1
+fields:
+- key: pensioner_name
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#PensionerName'
+    labels: [name of pensioner]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Name of pensioner, ta: ஓய்வூதியம் பெறுபவரின் பெயர்}
+  ask: {en: 'What is the name of the person who will receive the pension?', ta: 'ஓய்வூதியம் பெறப்போகிறவரின் பெயர் என்ன?'}
+- key: relative_name
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#RelativeName'
+    labels: [father’s / mother’s or husband’s / wife’s name]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: 'Father''s, mother''s, husband''s or wife''s name', ta: 'தந்தை, தாய், கணவர் அல்லது மனைவியின் பெயர்'}
+  ask: {en: 'What is your father''s, mother''s, husband''s or wife''s name?', ta: 'உங்கள் தந்தை, தாய், கணவர் அல்லது மனைவியின் பெயர் என்ன?'}
+- key: gender
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Gender'
+    labels: [gender]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    Female: [female, woman, பெண், pen]
+    Male: [male, man, ஆண், aan]
+    Transgender: [transgender, திருநங்கை, திருநம்பி]
+  label: {en: Gender, ta: பாலினம்}
+  ask: {en: 'What is the gender?', ta: 'பாலினம் என்ன?'}
+- key: date_of_birth
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#DateOfBirth'
+    labels: [date of birth]
+  mode: fill
+  kind: date
+  source: ask
+  format: dd/mm/yyyy
+  optional: true
+  label: {en: Date of birth, ta: பிறந்த தேதி}
+  ask: {en: 'What is the date of birth? For example, 14 March 1962. If it does not apply or you do not know, press Skip.', ta: 'பிறந்த தேதி என்ன? உதாரணமாக, 14 மார்ச் 1962. பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: birth_proof
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#BirthProof'
+    labels: [proof of birth (if the date is not known)]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Proof of birth, ta: பிறப்புச் சான்று}
+  ask: {en: 'If the date of birth is not known, which proof of age do you have? If it does not apply or you do not know, press Skip.', ta: 'பிறந்த தேதி தெரியாவிட்டால், வயதுக்கான எந்தச் சான்று உள்ளது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: category
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Category'
+    labels: [category]
+  mode: fill
+  kind: choice
+  source: ask
+  aliases:
+    SC: [sc]
+    ST: [st]
+    OBC: [obc]
+    Minority: [minority, சிறுபான்மையினர்]
+    General: [general, பொது]
+  optional: true
+  label: {en: Category, ta: வகுப்பு}
+  ask: {en: 'Which category does the form need: SC, ST, OBC, Minority or General? If it does not apply or you do not know, press Skip.', ta: 'எந்த வகுப்பு: SC, ST, OBC, சிறுபான்மையினர் அல்லது பொது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: address
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Address'
+    labels: [address]
+  mode: fill
+  kind: address
+  source: ask
+  label: {en: Address, ta: முகவரி}
+  ask: {en: 'What is the address, with door number and street?', ta: 'கதவு எண், தெருவுடன் முகவரி என்ன?'}
+- key: village
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Village'
+    labels: [village / locality]
+  mode: fill
+  kind: text
+  source: ask
+  label: {en: Village or locality, ta: கிராமம் அல்லது பகுதி}
+  ask: {en: 'Which village or locality is it?', ta: 'எந்தக் கிராமம் அல்லது பகுதி?'}
+- key: panchayat
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Panchayat'
+    labels: [gram panchayat / ward]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Gram panchayat or ward, ta: ஊராட்சி அல்லது வார்டு}
+  ask: {en: 'Which gram panchayat or ward is it? If it does not apply or you do not know, press Skip.', ta: 'எந்த ஊராட்சி அல்லது வார்டு? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: block
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Block'
+    labels: [sub-district / block]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Sub-district or block, ta: வட்டம் அல்லது ஒன்றியம்}
+  ask: {en: 'Which sub-district or block is it? If it does not apply or you do not know, press Skip.', ta: 'எந்த வட்டம் அல்லது ஒன்றியம்? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: district
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#District'
+    labels: [district]
+  mode: fill
+  kind: choice
+  source: facts.district
+  label: {en: District, ta: மாவட்டம்}
+  ask: {en: 'Which district is it?', ta: 'எந்த மாவட்டம்?'}
+- key: pincode
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#Pincode'
+    labels: [pin code]
+  mode: fill
+  kind: pincode
+  source: ask
+  label: {en: PIN code, ta: அஞ்சல் குறியீடு}
+  ask: {en: 'What is the PIN code?', ta: 'அஞ்சல் குறியீடு (PIN code) என்ன?'}
+- key: bpl_year
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#BplYear'
+    labels: [bpl list – year]
+  mode: fill
+  kind: digits
+  source: ask
+  optional: true
+  label: {en: BPL list year, ta: வறுமைக் கோட்டுப் பட்டியல் ஆண்டு}
+  ask: {en: 'Which year is your family''s BPL list entry from? If it does not apply or you do not know, press Skip.', ta: 'உங்கள் குடும்பம் எந்த ஆண்டின் வறுமைக் கோட்டுப் பட்டியலில் உள்ளது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: bpl_location
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#BplLocation'
+    labels: [bpl list – location]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: BPL list location, ta: வறுமைக் கோட்டுப் பட்டியல் இடம்}
+  ask: {en: 'Which place is your BPL list entry under? If it does not apply or you do not know, press Skip.', ta: 'வறுமைக் கோட்டுப் பட்டியலில் எந்த இடத்தின் கீழ் உள்ளது? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: account_no
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#AccountNo'
+    labels: [bank / post office account number (if available)]
+  mode: user
+  label: {en: Account number, ta: கணக்கு எண்}
+  say: {en: 'If you have a bank or post office account, type its number in the highlighted box yourself. If not, leave it empty. I will not see or store it. Say done when finished.', ta: 'வங்கி அல்லது அஞ்சலகக் கணக்கு இருந்தால், அதன் எண்ணை ஒளிரும் பெட்டியில் நீங்களே தட்டச்சு செய்யுங்கள். இல்லையென்றால் காலியாக விடுங்கள். நான் அதைப் பார்க்கவோ சேமிக்கவோ மாட்டேன். முடிந்ததும் ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: bank_name
+  page: /portal/claim/national-widow-pension/apply
+  find:
+    selector: '#BankName'
+    labels: [bank / post office name and branch]
+  mode: fill
+  kind: text
+  source: ask
+  optional: true
+  label: {en: Bank or post office name and branch, ta: 'வங்கி அல்லது அஞ்சலகத்தின் பெயர், கிளை'}
+  ask: {en: 'What is the name and branch of your bank or post office? If it does not apply or you do not know, press Skip.', ta: 'உங்கள் வங்கி அல்லது அஞ்சலகத்தின் பெயரும் கிளையும் என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
+- key: save_next
+  page: /portal/claim/national-widow-pension/apply
+  find: {selector: '#btnSaveNext'}
+  mode: next
+  say: {en: This page is done. Please check it and press Save & Next yourself., ta: 'இந்தப் பக்கம் முடிந்தது. சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: doc_age_proof
+  page: /portal/claim/national-widow-pension/documents
+  find: {selector: '#AgeProof'}
+  mode: attach
+  label: {en: Proof of age, ta: வயதுச் சான்று}
+- key: doc_death_certificate
+  page: /portal/claim/national-widow-pension/documents
+  find: {selector: '#DeathCertificate'}
+  mode: attach
+  label: {en: Husband’s death certificate, ta: இறப்புச் சான்றிதழ்}
+- key: doc_photo
+  page: /portal/claim/national-widow-pension/documents
+  find: {selector: '#Photo'}
+  mode: attach
+  label: {en: Photo (optional on the specimen form), ta: விண்ணப்பதாரர் புகைப்படம்}
+- key: doc_card_copy
+  page: /portal/claim/national-widow-pension/documents
+  find: {selector: '#CardCopy'}
+  mode: user
+  say: {en: 'Please attach this in the highlighted box yourself: Copy of ration card or Aadhaar card. I will not see it. Say done when it is attached.', ta: 'இதை ஒளிரும் பெட்டியில் நீங்களே இணையுங்கள்: ரேஷன் அட்டை அல்லது ஆதார் அட்டையின் நகல். நான் அதைப் பார்க்க மாட்டேன். இணைத்ததும் ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: save_next_docs
+  page: /portal/claim/national-widow-pension/documents
+  find: {selector: '#btnSaveNextDocs'}
+  mode: next
+  say: {en: Please check the documents page and press Save & Next yourself., ta: 'ஆவணப் பக்கத்தைச் சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்.'}
+- key: declare
+  page: /portal/claim/national-widow-pension/declaration
+  find:
+    selector: '#Declare'
+    labels: [i hereby declare, i declare]
+  mode: user
+  say: {en: 'Please read the declaration, tick the box yourself if you agree, and say done.', ta: 'உறுதிமொழியைப் படித்து, ஒப்புக்கொண்டால் பெட்டியில் நீங்களே குறியிட்டு, ''முடிந்தது'' என்று சொல்லுங்கள்.'}
+- key: finish
+  page: /portal/claim/national-widow-pension/declaration
+  find: {selector: '#btnFinish'}
+  mode: submit
+  say: {en: That is the last step. Please press Finish Practice Form yourself. Nothing is sent to any office., ta: இது கடைசிப் படி. “Finish Practice Form” பொத்தானை நீங்களே அழுத்துங்கள். எந்த அலுவலகத்துக்கும் எதுவும் அனுப்பப்படாது.}

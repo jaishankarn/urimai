@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.title }}{% endblock %}
+{% block body %}
+<h2>{{ spec.title }}</h2>
+{% include "claim_basis.html" %}
+{% for note in spec.get('notes', []) %}<p class="note">{{ note }}</p>{% endfor %}
+{% if can %}<p class="note">CAN: <strong>{{ can }}</strong></p>{% endif %}
+{% if errors %}
+<div class="summary" role="alert">
+  <strong>Please correct the following:</strong>
+  <ul>{% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<form id="formApply" method="post" action="{{ base }}/apply" autocomplete="off" novalidate>
+{% for section in spec.sections %}
+<h3 class="sec">{{ section.title }}</h3>
+<table class="form">
+  {% for f in section.fields %}
+  <tr>
+    <td class="lbl">{{ f.label }}{% if f.required %} <span class="req">*</span>{% endif %}</td>
+    <td>
+      {% if f.fixed %}<input type="text" id="{{ f.id }}" value="{{ f.fixed }}" readonly>
+      {% elif f.type in ('choice', 'district') %}<select id="{{ f.id }}" name="{{ f.id }}">
+        <option value="">-- Select --</option>
+        {% for value, words in options(f) %}<option value="{{ value }}" {% if v.get(f.id) == value %}selected{% endif %}>{{ words }}</option>{% endfor %}
+      </select>
+      {% else %}<input type="text" id="{{ f.id }}" name="{{ f.id }}" value="{{ v.get(f.id, '') }}"
+        {% if f.type in ('digits', 'mobile', 'pincode', 'account') %}inputmode="numeric"{% endif %}
+        {% if f.type == 'date' %}placeholder="dd/mm/yyyy"{% endif %}>
+      {% endif %}
+      {% if f.help %}<span class="hint">{{ f.help }}</span>{% endif %}
+      {% if errors.get(f.id) %}<span class="err">{{ errors[f.id] }}</span>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endfor %}
+<p class="note"><strong>Left out of this practice copy:</strong> {{ spec.left_out | join('; ') }}.</p>
+<div class="actions"><button type="submit" id="btnSaveNext" class="btn">Save &amp; Next</button></div>
+</form>
+{% endblock %}

@@ -130,10 +130,10 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 
 /* One benefit per row, so each card stays short. */
-.cards { display: flex; flex-direction: column; gap: 8px; }
+.cards { display: flex; flex-direction: column; gap: 12px; }
 
 /* The benefit list, in the hero's design: a line with a point for each card, which fills and steps out when lit. */
-.trail { position: relative; display: flex; flex-direction: column; gap: 6px; padding-left: 32px; }
+.trail { position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 32px; }
 .trail > .spine { top: 18px; bottom: 18px; }
 .trail-card {
   position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 2.75rem; padding: 6px 14px;

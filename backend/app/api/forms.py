@@ -15,6 +15,9 @@ from app.handoff.store import Store
 from app.understand.rules import understand
 
 
+PRACTICE_FORM = "demo-destitute-widow-pension-rev202"  # stands in for a scheme that has no form of its own
+
+
 def same_origin(request: Request) -> bool:
     """True when the request comes from a page on this server (or sends no Origin, as same-origin GETs do)."""
     origin = request.headers.get("origin")
@@ -46,7 +49,7 @@ def router(registry: FormRegistry, store: Store) -> APIRouter:
     def forms(scheme_id: str) -> list[FormSummary]:
         # A scheme with no form of its own is offered the practice form the agent fills, so filling can be tried
         # from any result. It is a demo form and is marked as one; real applications differ per scheme.
-        found = registry.for_scheme(scheme_id) or [f for f in registry.forms.values() if f.agent and f.demo]
+        found = registry.for_scheme(scheme_id) or [f for f in registry.forms.values() if f.id == PRACTICE_FORM]
         return [FormSummary(form_id=f.id, title=f.title, start_url=f.site.start_url, demo=f.demo, agent=f.agent)
                 for f in found]
 

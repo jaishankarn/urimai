@@ -63,3 +63,7 @@ body.themed .err { color: #b3261e; background: #fdecea; border-radius: 6px; padd
 body.themed .ack { background: var(--u-tint, #eff6d2); border-color: var(--u-fill-edge, #3f6f0e); }
 body.themed .file-msg { color: var(--u-brand, #355e0b); }
 body.themed .footer { color: var(--u-muted, #535e40); }
+
+/* What a practice copy is based on, said on the form itself. */
+.basis { border: 1px solid #9aa5b1; border-left-width: 4px; background: #f6f8fa; padding: 8px 12px; margin-bottom: 12px; font-size: .95em; }
+body.themed .basis { border-color: var(--u-edge, #bfd37c); background: var(--u-tint, #eff6d2); border-radius: 12px; }

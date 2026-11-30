@@ -54,6 +54,21 @@ It also has the **voice form widget**: a small script an application website add
 
 Design: [docs/architecture.md](docs/architecture.md). Widget plan: [docs/voice-form-widget-plan.md](docs/voice-form-widget-plan.md).
 
+## Application forms
+
+Every one of the nine schemes has a practice form that Urimai fills beside the conversation. None is a government form. Each page says what it follows:
+
+| Scheme | The practice form follows |
+|---|---|
+| Destitute widow pension | Public guides to the e-Sevai REV-202 service; field wording is modelled |
+| PMJJBY, PMSBY | The official claim-cum-discharge forms (jansuraksha.gov.in) |
+| National old age pension, national widow pension, national family benefit | The Ministry of Rural Development's NSAP specimen applications (2014 draft). Tamil Nadu may use something different; the e-Sevai REV-201 boxes were not found |
+| Manual workers' board death | Form IX in the Tamil Nadu labour department's forms booklet; it may be an older version |
+| Construction board death | Form D of the 1994 scheme, from a summary of an unofficial copy |
+| Drivers' board death | A concept: no drivers' form could be read, so it borrows Form IX's questions |
+
+Aadhaar, PAN, ration card, voter ID and BPL ID number boxes are left out on purpose. Account numbers, documents, declarations, payments and the final button are always the person's own, and nothing is sent anywhere. So that a demo is not held up, the practice forms only check that required boxes are filled and insist on no document; real offices will ask for more. The forms are in `backend/app/portal/claims.yaml`; what Urimai asks is in `backend/app/content/forms/`.
+
 ## Run with Docker
 
 ```bash
@@ -65,6 +80,7 @@ Then open http://localhost:3000. No `.env` file or API key is needed.
 - Practice portal: http://localhost:3000/portal/ (tap "Fill by voice")
 - The widget with the sample widow's confirmed answers, as if handed over from Urimai: http://localhost:3000/api/demo/handoff?form_id=demo-destitute-widow-pension&lang=ta (`lang=en` for English)
 - From the website: press Start, ask "What can I get?", answer, confirm, then press "Fill the application with Urimai" on a result.
+- A practice claim form on its own, for example: http://localhost:3000/portal/claim/pmjjby/apply
 
 To check a key works (one chat call; the SDK is a development dependency only):
 

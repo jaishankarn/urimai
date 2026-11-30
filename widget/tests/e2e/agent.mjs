@@ -18,6 +18,9 @@ const root = path.resolve(here, '../../..')
 const frontendDist = path.join(root, 'frontend/dist')
 const FORM = 'demo-destitute-widow-pension-rev202'
 const PRIVATE = ['#CanNumber', '#AadhaarCard']
+const OWN = `button[data-form="${FORM}"]`
+// The other eight schemes' practice forms (one set of portal pages), filled one after another.
+const CLAIMS = ['national-old-age-pension', 'national-widow-pension', 'national-family-benefit', 'pmjjby', 'pmsby', 'construction-board-death', 'drivers-board-death', 'manual-board-death']
 
 class Fail extends Error {}
 const fail = (msg) => { throw new Fail(msg) }
@@ -78,7 +81,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   if (!(await page.locator('button[data-form]').count())) fail('never reached the results')
 
   // Nothing opens before consent.
-  await page.locator('button[data-form]').first().click()
+  await page.locator(OWN).click()
   await page.waitForTimeout(500)
   if (await page.locator('iframe').count()) fail('the form opened before the person agreed')
   await page.locator('[data-fill=agree]').click()
@@ -176,6 +179,111 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   return `acknowledgement ${reference}`
 }
 
+// Every other scheme: age 64, a widow, and "I don't know" to the rest, so no benefit is ruled out and each result
+// offers its form. For each, the agent fills what it may; the test, standing in for the person, does the rest.
+async function claimForms(browser, base, lang, slugs) {
+  const content = await (await fetch(`${base}/api/content/${lang}`)).json()
+  const context = await browser.newContext({ viewport: { width: 1366, height: 860 } })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('response', (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`))
+  await page.addInitScript(() => {
+    window.__never = []
+    document.addEventListener('click', (e) => {
+      const el = e.target
+      // Kept on the top page, so a click inside the form is still counted after the form moves to its next page.
+      if (!e.isTrusted && el.closest && el.closest('button, input[type=submit], a')) window.top.__never.push(`untrusted click on ${el.tagName}#${el.id} in ${location.pathname}`)
+    }, true)
+  })
+  const lastBot = async () => page.locator('section[aria-label] div.self-start').last().innerText().catch(() => '')
+  const allBot = async () => (await page.locator('section[aria-label] div.self-start').allInnerTexts()).join('\n')
+  await page.goto(base, { waitUntil: 'networkidle' })
+  if (lang === 'ta') await page.getByRole('button', { name: 'தமிழ்' }).click()
+  await page.waitForTimeout(800)
+  await page.locator('button[data-quick]').first().click()
+  const known = { lives_in_tn: 'yes', age: '64', widowed: 'yes' }
+  for (let i = 0; i < 30 && !(await page.locator('button[data-form]').count()); i++) {
+    await page.waitForTimeout(600)
+    const text = await lastBot(); const q = content.questions.find((x) => text.includes(x.text))
+    if (!q) { const c = page.locator('button[data-quick=confirm]'); if (await c.count()) await c.first().click(); continue }
+    const a = known[q.id]
+    if (a === undefined) {
+      const label = q.options?.find((o) => o.value === 'unknown')?.label ?? content.ui.dont_know
+      await page.locator('[data-column=chat]').getByRole('button', { name: label, exact: true }).first().click()
+    } else if (q.type === 'choice') await page.getByRole('button', { name: q.options.find((o) => o.value === a).label, exact: true }).first().click()
+    else if (q.type === 'select') { await page.locator('select:visible').first().selectOption(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
+    else { await page.locator('input:visible').first().fill(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
+  }
+  for (const slug of slugs) if (!(await page.locator(`button[data-form="demo-${slug}"]`).count())) fail(`no fill button for ${slug}`)
+
+  const sample = { date: lang === 'ta' ? '5 ஜூன் 2023' : '5 June 2023', digits: '52', mobile: '9876543210', pincode: '625106', email: 'a@example.com', text: 'Sample', address: '12 Gandhi Street' }
+  const finished = []
+  for (const slug of slugs) {
+    const plan = await (await fetch(`${base}/api/forms/demo-${slug}/plan`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"facts":{"age":64}}' })).json()
+    await page.locator(`button[data-form="demo-${slug}"]`).click()
+    await page.waitForTimeout(400)
+    if (await page.locator('iframe').count()) fail(`${slug}: the form opened before the person agreed`)
+    await page.locator('[data-fill=agree]').click()
+    await page.waitForSelector('section[data-panel=form] iframe')
+    const frameOf = () => page.frames().find((f) => f.url().includes(`/portal/claim/${slug}/`))
+    const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
+    let reference = ''
+    let basisSeen = false
+    // The agent is paced for a person to follow, so a long form takes a few minutes.
+    for (let step = 0; step < 800 && !reference; step++) {
+      await page.waitForTimeout(450)
+      if (Math.abs((await page.evaluate(() => Math.round(scrollY))) - pageAt) > 8) fail(`${slug}: the website scrolled while the form was being filled`)
+      const text = await lastBot(); const f = frameOf()
+      const ack = /DEMO\/[A-Z]+\/\d{4}\/\d+/.exec(text)
+      if (ack) { reference = ack[0]; break }
+      if (!f) continue
+      if (!basisSeen && await f.locator('.basis').count().catch(() => 0)) basisSeen = true
+      const mine = page.locator('[data-fill=done]')
+      if (await mine.count() && await mine.first().isVisible()) {
+        const marked = await f.$$('input.urimai-yours')
+        if (!marked.length) continue
+        for (const box of marked) {
+          const { type, id, value } = await box.evaluate((e) => ({ type: e.type, id: e.id, value: e.type === 'file' ? e.files.length : e.type === 'checkbox' ? Number(e.checked) : e.value }))
+          if (value) fail(`${slug}: ${id} had something in it before the person did it`)
+          if (type === 'file') await box.setInputFiles(png)
+          else if (type === 'checkbox') await box.check()
+          else await box.fill(id === 'CanNumber' ? '1234567890' : /Ifsc/.test(id) ? 'SBIN0001234' : '123456789012')
+        }
+        await mine.first().click()
+        continue
+      }
+      const asking = plan.fields.filter((x) => x.ask && text.includes(x.ask[lang])).sort((a, b) => b.ask[lang].length - a.ask[lang].length)[0]
+      const skip = page.getByRole('button', { name: content.ui.fill_skip, exact: true })
+      if (asking && await skip.count()) {
+        if (asking.optional) { await skip.first().click(); continue }
+        const choices = asking.kind === 'choice' ? (await f.locator(`${asking.find.selector} option`).allInnerTexts()).slice(1).map((o) => o.trim()) : []
+        if (choices.length && choices.length <= 12) { await page.locator('[data-column=chat]').getByRole('button', { name: choices[0], exact: true }).first().click(); continue }
+        const input = page.locator(`input[placeholder="${content.ui.fill_typed_answer}"]`)
+        if (await input.count()) { await input.first().fill(choices.length ? 'Madurai' : sample[asking.kind]); await input.first().press('Enter'); continue }
+      }
+      const hold = await f.$('.urimai-yours#btnSearchCan, .urimai-yours#btnSaveNext, .urimai-yours#btnSaveNextDocs, .urimai-yours#btnPay, .urimai-yours#btnFinish')
+      if (hold) await hold.click()
+    }
+    if (!reference) fail(`${slug}: did not reach the acknowledgement; last message: ${(await lastBot()).slice(0, 160)}`)
+    if (!basisSeen) fail(`${slug}: the form did not say what it is based on`)
+    // What the conversation already knows is typed in and said aloud in the chat, never changed without telling.
+    const said = await allBot()
+    for (const x of plan.fields.filter((x) => x.value !== null && x.mode === 'fill')) {
+      const line = content.ui.fill_known.replace('{label}', x.label[lang]).replace('{value}', x.value)
+      if (!said.includes(line)) fail(`${slug}: the known value was not announced: ${line}`)
+    }
+    const never = await page.evaluate(() => window.__never)
+    if (never.length) fail(`${slug}: the agent pressed a button: ${never.join('; ')}`)
+    finished.push(reference.split('/')[1])
+    await page.getByRole('button', { name: content.ui.back_to_results, exact: true }).first().click()
+    await page.waitForTimeout(500)
+  }
+  if (errors.length) fail(`browser errors: ${errors.join('; ')}`)
+  await context.close()
+  return `acknowledgements ${finished.join(', ')}`
+}
+
 async function main() {
   if (!fs.existsSync(path.join(frontendDist, 'index.html'))) fail('build the website first: cd frontend && npm run build')
   const port = 8900 + Math.floor(Math.random() * 90)
@@ -192,8 +300,16 @@ async function main() {
       ['en', 'English, rejected CAN after Done', { badCan: 'after' }],
       ['en', 'English, rejected CAN before Done', { badCan: 'before' }],
     ]
-    for (const [i, [lang, name, options]] of runs.entries()) {
-      try { console.log(`✓ ${i + 1}. Website → agent fills the REV-202 form · ${name} · no key — ${await scenario(browser, base, lang, options)}`) } catch (e) { failed++; console.log(`✗ ${i + 1}. ${name}\n    ${e.message}`) }
+    const all = [
+      ...runs.map(([lang, name, options]) => [`the REV-202 form · ${name}`, () => scenario(browser, base, lang, options)]),
+      ['the other eight forms · English', () => claimForms(browser, base, 'en', CLAIMS)],
+      ['the old age pension and manual board forms · Tamil', () => claimForms(browser, base, 'ta', ['national-old-age-pension', 'manual-board-death'])],
+    ]
+    // `npm run e2e:agent -- 6 7` runs some of them.
+    const wanted = process.argv.slice(2).map(Number)
+    for (const [i, [name, run]] of all.entries()) {
+      if (wanted.length && !wanted.includes(i + 1)) continue
+      try { console.log(`✓ ${i + 1}. Website → agent fills ${name} · no key — ${await run()}`) } catch (e) { failed++; console.log(`✗ ${i + 1}. ${name}\n    ${e.message}`) }
     }
     await browser.close()
     return failed

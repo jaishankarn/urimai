@@ -77,9 +77,9 @@ function ResultCard({ ui, lang, result, first, facts, onFill, onDocuments }: Car
   return (
     <article data-scheme={result.scheme_id} data-outcome={result.outcome} className={`flex animate-arrive flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 bg-surface px-3 py-2 ${first ? 'border-fill-edge' : 'border-line'}`}>
       <div className="min-w-0 flex-1 basis-44">
-        <h4 className="text-lg leading-snug font-bold">{result.name[lang]}</h4>
+        <h4 className="text-lg leading-snug font-semibold">{result.name[lang]}</h4>
         <p className="flex flex-wrap gap-x-2 leading-snug">
-          {first && <span className="font-bold text-brand">{ui.agent_check_first.replace('{name}', '').replace(/[:\s]+\.?$/, '')}</span>}
+          {first && <span className="font-semibold text-brand">{ui.agent_check_first.replace('{name}', '').replace(/[:\s]+\.?$/, '')}</span>}
           {/* One amount is shown here. Several depend on different things, so picking one would mislead. */}
           {!ineligible && result.amounts.length === 1 && <span>{result.amounts[0][lang]}</span>}
           {!ineligible && result.amounts.length > 1 && <span>{ui.amounts_in_details.replace('{count}', String(result.amounts.length))}</span>}
@@ -102,7 +102,7 @@ function ResultCard({ ui, lang, result, first, facts, onFill, onDocuments }: Car
           >
             {ui.fill_button}
           </button>
-          {form.demo && <p className="min-w-0 flex-1 basis-56 font-semibold text-danger">{ui.fill_demo_note}</p>}
+          {form.demo && <p className="min-w-0 flex-1 basis-56 text-danger">{ui.fill_demo_note}</p>}
         </div>
       )}
       {tabFailed && <p role="alert" className="basis-full font-semibold text-danger">{ui.fill_error}</p>}
@@ -219,12 +219,12 @@ export default function Workspace(props: Props) {
     // Benefits that appear not to apply stay closed, unless there is nothing else to show.
     return outcome === 'appears_ineligible' ? (
       <details className="mt-5" open={matching.length === results!.length}>
-        <summary className="min-h-12 content-center text-lg font-bold">{title}</summary>
+        <summary className="min-h-12 content-center text-lg font-semibold">{title}</summary>
         {cards}
       </details>
     ) : (
       <section className="mt-5 first:mt-2">
-        <h3 className="text-lg font-bold">{title}</h3>
+        <h3 className="text-lg font-semibold">{title}</h3>
         {cards}
       </section>
     )
@@ -264,7 +264,7 @@ export default function Workspace(props: Props) {
                   return (
                     <li key={scheme.id} data-scheme={scheme.id} data-lit={lit} className="trail-card">
                       <span aria-hidden="true" className="node" />
-                      <h3 className="min-w-0 flex-1 basis-52 text-lg leading-snug font-bold">{scheme.name[lang]}</h3>
+                      <h3 className="min-w-0 flex-1 basis-52 text-lg leading-snug font-semibold">{scheme.name[lang]}</h3>
                       {/* Right-aligned, with the counts in one column, so the answers can be compared down the list. */}
                       <p lang="en" className="ml-auto flex items-center justify-end gap-3 text-muted">
                         {lit && <span className="font-semibold text-brand">Uses this question</span>}

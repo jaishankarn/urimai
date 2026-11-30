@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Acknowledgement{% endblock %}
+{% block body %}
+<h2>Practice Acknowledgement</h2>
+<div class="ack">
+  <p>You have finished the practice copy of <strong>{{ spec.title }}</strong>.</p>
+  <p>Practice number: <strong id="AckNo">{{ ref }}</strong></p>
+  <p class="note">This is a practice portal. Nothing was sent to any government department, bank or board.</p>
+</div>
+<p><strong>For the real form:</strong> {{ spec.hand_in }}</p>
+{% include "claim_basis.html" %}
+{% endblock %}
