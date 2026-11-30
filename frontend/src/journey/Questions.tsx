@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Content, Question } from '../api'
-import Chat, { Bot, type Turn } from './Chat'
+import Chat, { Bot, Said, useSpeaking, type Turn } from './Chat'
 import Icon from './icons'
 import { chip, field, pill, primary } from './ui'
 
@@ -21,12 +21,16 @@ type Props = {
   subLang: string
   /** The microphone, when the person is talking. */
   mic?: ReactNode
+  /** The answer just given, while Urimai works on the reply. */
+  sending?: Turn
 }
 
 /** One question at a time. Render with key={question.id} so typed input resets between questions. */
-export default function Questions({ ui, question, position, total, answer, onAnswer, onBack, onText, onReplay, log, sub, subLang, mic }: Props) {
+export default function Questions({ ui, question, position, total, answer, onAnswer, onBack, onText, onReplay, log, sub, subLang, mic, sending }: Props) {
   const [typed, setTyped] = useState(answer && answer !== 'unknown' ? answer : '')
   const [invalid, setInvalid] = useState(false)
+  const speaking = useSpeaking()
+  const asked = speaking?.shows === question.text ? speaking : null
   const range = { min: question.min ?? 0, max: question.max ?? 120 }
 
   function submit(event: FormEvent) {
@@ -110,11 +114,11 @@ export default function Questions({ ui, question, position, total, answer, onAns
   )
 
   return (
-    <Chat log={log} subLang={subLang} at={question.id} replies={replies} mic={mic}>
+    <Chat log={log} subLang={subLang} at={question.id} replies={replies} mic={mic} current={question.text} sending={sending}>
       {total > 0 && <p className="text-muted">{ui.question_of.replace('{n}', String(position)).replace('{total}', String(total))}</p>}
-      <Bot sub={sub} subLang={subLang}>
+      <Bot sub={sub} subLang={subLang} speaking={asked !== null}>
         <h2 id="question" className="text-xl leading-snug font-bold">
-          {question.text}
+          <Said text={question.text} said={asked} />
         </h2>
       </Bot>
       {question.type === 'choice' && !quick && (

@@ -8,7 +8,9 @@
     "test": "vitest run",
     "e2e": "npm run build:test && node tests/e2e/run.mjs",
     "build:local": "npm run build && mkdir -p ../backend/widget_dist/v1 && cp dist/widget.js ../backend/widget_dist/v1/widget.js",
-    "e2e:agent": "npm run build:test && node tests/e2e/agent.mjs"
+    "e2e:agent": "npm run build:test && node tests/e2e/agent.mjs",
+    "e2e:highlight": "npm run build:test && node tests/e2e/highlight.mjs",
+    "e2e:voice": "npm run build:test && node tests/e2e/voice.mjs"
   },
   "devDependencies": {
     "jsdom": "31.0.1",

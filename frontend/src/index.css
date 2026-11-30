@@ -144,17 +144,76 @@ button:not(:disabled), summary { cursor: pointer; }
 .trail-card[data-lit='true'] { border-color: var(--color-fill-edge); }
 .trail-card[data-lit='true'] .node { background: var(--color-fill); border-color: var(--color-fill-edge); transform: scale(1.3); }
 
-/* The companion: a face that blinks, and a mouth and bars that move while a new line arrives. */
+/* Following the voice. The message being read aloud gets a ring. Inside it, the hero's underline (.marked) sweeps in
+   under the word the voice has about reached and wipes away as it moves on; words still to come are fainter. Only
+   paint changes, so nothing moves while it plays. */
+.said-bubble { transition: border-color 0.25s ease, box-shadow 0.25s ease; }
+.said-bubble[data-speaking] { border-color: var(--color-fill-edge); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-fill-edge) 24%, transparent); }
+.said-word {
+  background: linear-gradient(transparent 62%, var(--color-edge) 62%, var(--color-edge) 92%, transparent 92%) no-repeat right / 0% 100%;
+  padding-inline: 2px; margin-inline: -2px; box-decoration-break: clone; transition: background-size 0.22s ease, color 0.3s ease;
+}
+.said-word[data-said='now'] { background-position: left; background-size: 100% 100%; }
+.said-word[data-said='next'] { color: var(--color-muted); }
+@media (prefers-reduced-motion: reduce) { .said-bubble, .said-word { transition: none; } }
+
+/* The companion: a face that blinks. Its mouth and bars move only with the voice: "talking" is on while sound is
+   playing, and --mouth (0 to 1) is how loud it is at that moment, so they rest in its pauses. */
 .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 .mouth { transform-box: fill-box; transform-origin: center; transform: scaleY(0.35); }
-.talking .mouth { animation: chat 0.28s ease-in-out infinite alternate; }
-@keyframes chat { to { transform: scaleY(1.2); } }
-.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.talking .mouth { transform: scaleY(calc(0.35 + var(--mouth, 0) * 0.85)); transition: transform 0.06s linear; }
+/* Aligned to the top of its line: on the text baseline, bars of changing height moved everything below them. */
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; vertical-align: top; }
 .wave b { width: 4px; height: 5px; border-radius: 2px; background: var(--color-fill-edge); }
-.talking .wave b, .listening .wave b { animation: wave 0.6s ease-in-out infinite; }
+.talking .wave b { height: calc(5px + var(--mouth, 0) * 13px); transition: height 0.06s linear; }
+.talking .wave b:nth-child(odd) { height: calc(5px + var(--mouth, 0) * 8px); }
+.listening .wave b { animation: wave 0.6s ease-in-out infinite; }
 .wave b:nth-child(2) { animation-delay: 0.1s; } .wave b:nth-child(3) { animation-delay: 0.2s; } .wave b:nth-child(4) { animation-delay: 0.3s; }
 @keyframes wave { 50% { height: 18px; } }
+/* The helper in the home section's picture has no voice, so its mouth stays shut. */
+.scene.talking .mouth, .scene .mouth { transform: scaleY(0.35); }
+@media (prefers-reduced-motion: reduce) {
+  .talking .mouth { transform: scaleY(0.35); }
+  .talking .wave b, .talking .wave b:nth-child(odd) { height: 5px; }
+}
+
+/* ---------- the microphone ---------- */
+/* One button for everything the microphone has to say, always the same height, so nothing around it ever moves.
+   It grows only with the text-size setting. */
+.mic-button { display: flex; width: 100%; height: calc(var(--text-base) * 5.4); flex-shrink: 0; align-items: center; justify-content: center;
+  gap: 10px; overflow: hidden; padding: 4px 12px; border-radius: 16px; border: 1px solid var(--color-fill-edge); background: var(--color-fill);
+  /* No colour fade between states: half-way through one, the words and the button are the same colour. */
+  color: var(--color-on-fill); font-weight: 600; line-height: 1.25; text-align: center; box-shadow: 0 1px 2px #0000001a; }
+.mic-button:hover:not(:disabled) { filter: brightness(1.08); }
+.mic-line { display: block; }
+.mic-other { display: block; font-size: 0.85em; font-weight: 500; opacity: 0.85; }
+.mic-long { display: block; font-size: 0.9em; }
+/* Urimai has the floor: quieter, and a tap still interrupts. */
+.mic-button[data-state='preparing'], .mic-button[data-state='speaking'] { background: var(--color-tint); color: var(--color-ink); border-color: var(--color-edge); }
+.mic-button[data-state='thinking'], .mic-button[data-state='starting'] { background: var(--color-tint); color: var(--color-muted); border-color: var(--color-line); }
+.mic-button[data-state='nothing'], .mic-button[data-state='problem'] { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-edge); }
+.mic-button[data-state='problem'] { color: var(--color-danger); }
+/* Listening: one steady red. The bars beside the words move with the person's own voice. */
+.mic-button[data-state='listening'] { background: #b3261e; color: #fff; border-color: #b3261e; }
+.mic-bars { display: flex; flex-shrink: 0; align-items: center; gap: 3px; height: 28px; }
+.mic-bars b { width: 4px; height: calc(5px + var(--level, 0) * 22px); border-radius: 2px; background: currentColor; transition: height 0.08s linear; }
+.mic-bars b:nth-child(odd) { height: calc(5px + var(--level, 0) * 13px); }
+
+/* Dots rising in turn in a message that is on its way. Still under reduced motion. */
+.dots { display: inline-flex; gap: 4px; align-items: center; height: 1.5em; vertical-align: top; }
+.dots b { width: 6px; height: 6px; border-radius: 999px; background: currentColor; animation: dot 1s ease-in-out infinite; }
+.dots b:nth-child(2) { animation-delay: 0.15s; } .dots b:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 60%, 100% { opacity: 0.4; translate: 0; } 30% { opacity: 1; translate: 0 -4px; } }
+
+/* The question asked before voice is used: in the middle of the screen; on a phone, a sheet from the bottom. */
+.voice-consent { width: min(27rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; padding: 22px;
+  border: 1px solid var(--color-divide); border-radius: 22px; background: var(--color-surface); color: var(--color-ink);
+  font-size: var(--text-base); line-height: 1.5; box-shadow: 0 30px 70px -24px #00000073; }
+.voice-consent::backdrop { background: #0b12086b; }
+@media (max-width: 860px) {
+  .voice-consent { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; }
+}
 
 /* ---------- the hero's moving example ---------- */
 .scene { --rx: 0deg; --ry: 0deg; perspective: 1100px; }

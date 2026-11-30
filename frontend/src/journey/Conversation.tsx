@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { agentTurn, type AgentInput, type AgentTurn } from '../agent'
 import { getForms, type Content, type FormSummary, type Lang, type Reply, type SchemeInfo } from '../api'
 import FillSession from '../fill/FillSession'
 import type { Who } from '../look'
 import Companion from '../shell/Companion'
-import { hush, isTalking, onQuiet, say } from '../voice'
+import { askMicrophone, hush, isTalking, muted, onQuiet, onVoiceLevel, say, unlockAudio } from '../voice'
 import { answerLabel, visibleQuestions, type Answers } from './answers'
 import Chat, { Bot, type Turn } from './Chat'
 import Icon from './icons'
 import Mic from './Mic'
 import Questions from './Questions'
-import { chip, pill, primary, warning } from './ui'
+import { chip, pill, primary } from './ui'
+import VoiceConsent from './VoiceConsent'
+import { HandsFreeSwitch, MuteButton } from './VoiceSwitches'
 import Workspace, { RailButtons, type PanelName } from './Workspace'
 
 type Props = {
@@ -27,17 +29,21 @@ type Props = {
   onRestart: () => void
   /** Changes the page's language: used when the person speaks the other one, so the reply comes in theirs. */
   onLang: (lang: Lang) => void
+  /** Filled with what "Talk to Urimai" does, for the button on the home section. */
+  talk: MutableRefObject<(() => void) | null>
 }
 
 /** Replies that fit beside the microphone. A longer list stays in the conversation, so none of it is hidden. */
 const FEW = 3
 
 /** The product: the one conversation with the agent on the left; benefits, form, details or an answer on the right. */
-export default function Conversation({ ui, other, content, lang, voiceReady, schemes, who, onUsed, onRestart, onLang }: Props) {
+export default function Conversation({ ui, other, content, lang, voiceReady, schemes, who, onUsed, onRestart, onLang, talk }: Props) {
   const otherLang = lang === 'en' ? 'ta' : 'en'
   const [log, setLog] = useState<Turn[]>([])
   const [turn, setTurn] = useState<AgentTurn | null>(null)
   const [busy, setBusy] = useState(false)
+  // The person's latest message, shown while the reply is on its way. The reply puts it into the log, in order.
+  const [sending, setSending] = useState<Turn | undefined>()
   const [outcome, setOutcome] = useState<Pick<AgentTurn, 'results' | 'first' | 'facts'> | null>(null)
   const [found, setFound] = useState<{ id: number; reply: Reply } | null>(null)
   const [panel, setPanel] = useState<PanelName>('benefits')
@@ -48,9 +54,10 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   // The application the agent is filling beside the conversation, once the person has asked for it.
   const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number> } | null>(null)
   const [formHost, setFormHost] = useState<HTMLDivElement | null>(null)
-  // Nothing recorded is sent anywhere until the person has read where it goes and agreed.
-  const [voice, setVoice] = useState<'off' | 'asking' | 'on'>('off')
-  const [talking, setTalking] = useState(false)
+  // Nothing recorded is sent anywhere until the person has read where it goes and agreed. `joining`: they agreed,
+  // and the browser is asking about the microphone.
+  const [voice, setVoice] = useState<'off' | 'asking' | 'joining' | 'on'>('off')
+  const chatColumn = useRef<HTMLDivElement>(null)
   // Set when the person has used the product and has since scrolled away from it.
   const [away, setAway] = useState(false)
   const used = useRef(false)
@@ -121,6 +128,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     setBusy(true)
     const before = pending.current
     const me: Turn[] = mine ? [{ from: 'me', ...mine }] : []
+    setSending(me[0])
     try {
       // Agreeing to voice is also what lets typed words go to the speech and AI service.
       const next = await agentTurn(speak, turn?.state ?? null, input, voice === 'on')
@@ -131,6 +139,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
       pending.current = asking && lines.at(-1)?.text === asking.text ? lines.pop()! : asking ? before : null
       const keptWaiting = pending.current === before
       setLog((earlier) => [...earlier, ...(before && !keptWaiting ? [before] : []), ...me, ...lines])
+      setSending(undefined)
       setTurn(next)
       setDocuments(null)
       if (next.results) setOutcome({ results: next.results, first: next.first, facts: next.facts })
@@ -148,7 +157,10 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
       if (spoke.current) say(next.speech, speak)
       if (next.fill?.length) void fillAsked(next.fill, next.facts, current)
     } catch {
-      if (current === run.current) setLog((earlier) => [...earlier, ...me, { from: 'urimai', text: ui.error_check }])
+      if (current === run.current) {
+        setLog((earlier) => [...earlier, ...me, { from: 'urimai', text: ui.error_check }])
+        setSending(undefined)
+      }
     } finally {
       if (current === run.current) {
         waiting.current = false
@@ -173,13 +185,16 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     return () => watch.disconnect()
   }, [])
 
-  // The helper's face and bars move for a moment whenever a new line arrives.
-  useEffect(() => {
-    if (log.at(-1)?.from !== 'urimai') return
-    setTalking(true)
-    const timer = setTimeout(() => setTalking(false), 1800)
-    return () => clearTimeout(timer)
-  }, [log.length])
+  // The helper's mouth and bars follow the sound itself: still unless a voice is playing. Set straight on the
+  // element, many times a second, without drawing the conversation again.
+  useEffect(
+    () =>
+      onVoiceLevel((level) => {
+        chatColumn.current?.classList.toggle('talking', level !== null)
+        chatColumn.current?.style.setProperty('--mouth', (level ?? 0).toFixed(2))
+      }),
+    [],
+  )
 
   const state = turn?.state
   const stage = state?.stage ?? 'idle'
@@ -191,29 +206,51 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   const visible = visibleQuestions(content.questions, answers)
   const noted = visible.filter((q) => answers[q.id] !== undefined).length
 
-  /** The voice choice, the consent for it, and the microphone with its typing box. Used by the questions and the form filling. */
+  /** "Talk to Urimai", from the home section or the chat. Without a voice service it does nothing more. */
+  function talkToUrimai() {
+    setOnChat(true) // on a phone, the conversation may be behind another tab
+    if (voiceReady && voice === 'off') setVoice('asking')
+  }
+
+  useEffect(() => {
+    talk.current = talkToUrimai
+    return () => {
+      talk.current = null
+    }
+  })
+
+  /** What Urimai says on being asked to talk: its welcome, or, partway through, where the conversation is. */
+  function welcome(): string[] {
+    if (filling) return []
+    if (question) return [question.text]
+    const lines = log.filter((line) => line.from === 'urimai').map((line) => line.text)
+    if (log.some((line) => line.from === 'me')) return lines.slice(-1)
+    return lines.length ? lines : [ui.agent_greeting]
+  }
+
+  async function accept() {
+    const current = run.current
+    unlockAudio() // inside the tap, so a voice that takes some seconds to be ready may still play
+    setVoice('joining')
+    markUsed()
+    await askMicrophone() // if it is refused, Urimai still speaks and the microphone button says why it cannot listen
+    if (current !== run.current) return
+    spoke.current = true
+    muted.set(false) // someone who has just agreed to talk expects to hear, even after muting before a restart
+    say(welcome(), lang) // before the microphone appears, so hands-free waits until this has been said
+    setVoice('on')
+  }
+
+  /** The "Talk to Urimai" button until voice is on, then the microphone, with its typing box. Used by the questions and the form filling. */
   function renderMic(key: string, hint: string, onSaid: (text: string, spoken: boolean, heard?: Lang) => void, typing = true) {
     return (
       <>
-        {voiceReady && voice === 'off' && (
-          <button
-            type="button"
-            data-voice
-            onClick={() => setVoice('asking')}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-fill-edge bg-fill px-4 py-2 text-lg font-bold text-on-fill shadow-soft hover:brightness-110"
-          >
-            <Icon name="mic" className="size-6" /> {ui.chat_use_voice}
+        {voiceReady && voice !== 'on' && (
+          // The same size as the microphone button that takes its place.
+          <button type="button" data-voice onClick={talkToUrimai} disabled={voice === 'joining'} className="mic-button">
+            <Icon name="mic" className="size-6" />
+            <span className="mic-line">{ui.chat_use_voice}</span>
           </button>
-        )}
-        {voice === 'asking' && (
-          <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
-            <p className={warning}>
-              {ui.chat_voice_consent} <span lang={otherLang} className="block text-muted">{other.ui.chat_voice_consent}</span>
-            </p>
-            <button type="button" className={`${primary} shrink-0`} onClick={() => setVoice('on')}>
-              {ui.chat_voice_agree}
-            </button>
-          </div>
         )}
         <Mic
           // A new key for each step throws away a recording from the step before.
@@ -301,14 +338,16 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           sub={other.questions.find((q) => q.id === question.id)!.text}
           subLang={otherLang}
           mic={mic}
+          sending={sending}
         />
       )
     }
     return (
-      <Chat log={log} subLang={otherLang} at={`${stage}-${log.length}`} replies={quick.length > 0 && quick.length <= FEW ? replies(chip) : undefined} mic={mic}>
+      <Chat log={log} subLang={otherLang} at={`${stage}-${log.length}`} replies={quick.length > 0 && quick.length <= FEW ? replies(chip) : undefined} mic={mic} sending={sending}>
         {quick.length > FEW && <div className="flex flex-wrap gap-2">{replies(pill)}</div>}
+        {/* The dots under the person's message show the wait; this says so to someone who cannot see them. */}
         {busy && (
-          <p role="status" className="text-muted">
+          <p role="status" className="sr-only">
             {ui.chat_searching}
           </p>
         )}
@@ -336,17 +375,21 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           <RailButtons shown={shown} onPick={(name) => show(name, false)} {...rail} />
         </nav>
         <div className="product-grid">
-          <div className={`panel flex flex-col ${talking ? 'talking' : ''}`} data-phone-hidden={!onChat} data-column="chat">
+          {/* The class list never changes, so the "talking" the voice adds to it stays. */}
+          <div ref={chatColumn} className="panel flex flex-col" data-phone-hidden={!onChat} data-column="chat">
             <header className="flex items-center gap-3 border-b border-divide bg-tint px-4 py-2">
               <Companion who={who} small={filling !== null} />
               <div className="min-w-0 flex-1 leading-snug">
                 <h2 className="text-lg font-bold">{ui.assistant_title}</h2>
-                <p className="text-muted [@media(max-height:700px)]:hidden">{ui.assistant_sub}</p>
-                <span className="wave" aria-hidden="true"><b /><b /><b /><b /></span>
+                {voice === 'on' ? <HandsFreeSwitch ui={ui} /> : <p className="text-muted [@media(max-height:700px)]:hidden">{ui.assistant_sub}</p>}
+                {voice === 'on' && <span className="wave" aria-hidden="true"><b /><b /><b /><b /></span>}
               </div>
-              <button type="button" onClick={onRestart} aria-label={ui.start_again} title={ui.start_again} className="grid size-12 shrink-0 place-items-center rounded-full text-brand hover:bg-surface">
-                <Icon name="again" />
-              </button>
+              <div className="flex shrink-0 flex-col items-center">
+                {voice === 'on' && <MuteButton ui={ui} />}
+                <button type="button" onClick={onRestart} aria-label={ui.start_again} title={ui.start_again} className="grid size-11 shrink-0 place-items-center rounded-full text-brand hover:bg-surface">
+                  <Icon name="again" />
+                </button>
+              </div>
             </header>
             {conversation()}
             <p className="border-t border-divide px-3 py-1 text-center text-muted [@media(max-height:860px)]:hidden">{ui.safety_note}</p>
@@ -383,6 +426,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           </div>
         </div>
       </section>
+      {voice === 'asking' && <VoiceConsent lang={lang} ui={ui} otherUi={other.ui} onAccept={accept} onClose={() => setVoice('off')} />}
       {away && used.current && (
         <button type="button" lang="en" onClick={() => section.current?.scrollIntoView()} className="fixed right-4 bottom-4 z-20 flex min-h-14 items-center gap-2 rounded-full bg-fill px-5 font-bold text-on-fill shadow-soft">
           <Icon name="mic" /> Back to conversation

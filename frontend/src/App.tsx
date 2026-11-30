@@ -59,7 +59,12 @@ export default function App() {
 
   const conversationKey = kept ?? `${session}-${shownLang}`
   const byLanguage = loaded && (loaded.lang === 'en' ? { en: loaded.content, ta: loaded.other } : { ta: loaded.content, en: loaded.other })
-  const toProduct = () => document.getElementById('product')?.scrollIntoView()
+  // What "Talk to Urimai" does, filled in by the conversation. The button goes there, then asks to use voice.
+  const talk = useRef<(() => void) | null>(null)
+  const talkToUrimai = () => {
+    document.getElementById('product')?.scrollIntoView()
+    talk.current?.()
+  }
 
   return (
     <div className="min-h-dvh bg-page text-ink">
@@ -73,7 +78,7 @@ export default function App() {
       />
       {loaded && byLanguage && (
         <main>
-          <Home ui={loaded.content.ui} lang={shownLang} who={look.who} schemes={schemes} content={byLanguage} onTalk={toProduct} />
+          <Home ui={loaded.content.ui} lang={shownLang} who={look.who} schemes={schemes} content={byLanguage} onTalk={talkToUrimai} />
           <Conversation
             key={conversationKey}
             ui={loaded.content.ui}
@@ -85,6 +90,7 @@ export default function App() {
             who={look.who}
             onUsed={() => setKept(conversationKey)}
             onLang={setLang}
+            talk={talk}
             onRestart={() => {
               setKept(null)
               setSession((n) => n + 1)

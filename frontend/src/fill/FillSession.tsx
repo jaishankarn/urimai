@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getFillPlan, understandReply, type Content, type FillPlan, type FormSummary, type Lang } from '../api'
 import Chat, { Bot, type Turn } from '../journey/Chat'
 import { chip, pill, primary } from '../journey/ui'
+import type { Part } from '../voice'
 import { runFill, type Answer, type Prompt } from './agent'
 import FormPanel from './FormPanel'
 import { FrameDriver } from './frame'
@@ -16,7 +17,7 @@ type Props = {
   /** The microphone and typing box, with the person's voice choice. Anything said or typed comes back through `onSaid`. */
   renderMic: (key: string, hint: string, onSaid: (text: string, spoken: boolean) => void) => ReactNode
   /** Says fixed lines aloud, if the person has been talking. */
-  say: (parts: string[]) => void
+  say: (parts: Part[]) => void
   /** Tells the conversation the person spoke, so replies are read aloud from now on. */
   heard: () => void
   /** Where the form is shown: a place on the right side of the page. */
@@ -118,7 +119,8 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
         new Promise<Answer>((resolve) => {
           if (next.text) {
             add({ from: 'urimai', text: next.text })
-            say([next.speech ?? next.text])
+            // Some steps are spoken in other words than shown (they name what the person typed or attaches).
+            say([next.speech ? { text: next.speech, shows: next.text } : next.text])
           }
           setStatus('')
           resolver.current = resolve
