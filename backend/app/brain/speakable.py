@@ -13,13 +13,14 @@ def _saved(content: Content) -> set[str]:
     ui = content.ui
     texts = set(ui.values())
     for question in content.questions:
-        texts.add(question.text)
+        wordings = question.wordings()
+        texts.update(wordings)
         answers = [option.label for option in question.options or []] + [ui["dont_know"]]
         if question.type == "number":
             answers += [str(n) for n in range(question.min or 0, (question.max or 120) + 1)]
         for answer in answers:
             # These two shapes match what the screen reads back (journey/Talk.tsx).
-            texts.add(f"{question.text} {answer}.")
+            texts.update(f"{text} {answer}." for text in wordings)
             texts.add(f"{ui['last_answer']}: {answer}.")
     return texts
 

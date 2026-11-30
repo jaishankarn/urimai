@@ -14,8 +14,8 @@ aliases:
 conditions:
 - id: husband_died
   text:
-    en: Your husband has passed away
-    ta: உங்கள் கணவர் காலமானார்
+    en: Your husband or wife has passed away
+    ta: உங்கள் கணவர் அல்லது மனைவி காலமானார்
   kind: checkable
   any_of:
   - - fact: widowed
@@ -35,7 +35,7 @@ conditions:
   source: labour
 - id: driver_work
   text:
-    en: He was a driver or vehicle workshop worker
+    en: They were a driver or vehicle workshop worker
     ta: அவர் ஓட்டுநர் அல்லது வாகனப் பழுதுபார்ப்புத் தொழிலாளி
   kind: checkable
   any_of:
@@ -47,7 +47,7 @@ conditions:
   source: labour
 - id: registered
   text:
-    en: He was registered with the board
+    en: They were registered with the board
     ta: அவர் நலவாரியத்தில் பதிவு செய்திருந்தார்
   kind: checkable
   any_of:
@@ -58,7 +58,7 @@ conditions:
 checks:
 - id: registration_valid
   text:
-    en: Was his registration still valid when he died? We did not find the renewal rules.
+    en: Was their registration still valid when they died? We did not find the renewal rules.
     ta: அவர் இறந்தபோது நலவாரியப் பதிவு செல்லுபடியாக இருந்ததா? புதுப்பித்தல் விதிகள் எங்களுக்குக் கிடைக்கவில்லை.
   source: null
 - id: deadline

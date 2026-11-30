@@ -108,7 +108,8 @@ class Conversation:
     def ask(self, question_id: str) -> None:
         self.state.stage, self.state.asking = "asking", question_id
         other = next(q for q in self.other.questions if q.id == question_id)
-        self.say(self.questions[question_id].text, sub=other.text)
+        facts = self.facts().model_dump(exclude_none=True)
+        self.say(self.questions[question_id].worded(facts), sub=other.worded(facts))
         self.read_options(question_id, shown=False)
 
     def read_options(self, question_id: str, shown: bool) -> None:
@@ -266,6 +267,9 @@ class Conversation:
             return self.line("agent_summary_again")
         if state.offered and agreed:
             return self.find()
+        if state.offered and agreed is False and state.stage == "idle" and not state.checking:
+            state.offered = False
+            return self.line("agent_greeting_no")
         if state.stage == "which":
             if named := named_schemes(self.t.topics, tidy(text)):
                 return self.check(list(dict.fromkeys(s for t in named for s in t.schemes)))
@@ -385,7 +389,7 @@ class Conversation:
             if value is not None and self.answer(pending, value):
                 return
         self.request(text, found, pending=True)
-        if self.state.stage == "asking" and self.state.asking == pending and self.turn.messages[-1].text != self.questions[pending].text:
+        if self.state.stage == "asking" and self.state.asking == pending and self.turn.messages[-1].text != self.questions[pending].worded(self.facts().model_dump(exclude_none=True)):
             self.ask(pending)
 
     def request(self, text: str, found: Meaning | None, pending: bool = False) -> None:
@@ -435,6 +439,7 @@ class Conversation:
         if given.type == "start":
             self.state = self.turn.state = State()
             self.line("agent_greeting")
+            self.state.offered = True  # the greeting asks "shall we look?", so a plain yes starts the check
             self.shortcuts()
         elif given.type == "message" and (given.text or "").strip():
             self.message(given.text.strip())

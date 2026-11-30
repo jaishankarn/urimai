@@ -19,6 +19,18 @@ class Question(BaseModel):
     show_if: dict[str, list[str]] | None = None
     min: int | None = None
     max: int | None = None
+    # Other wording by an earlier answer: {fact: {value: text}}. `text` is used for any other value and before that
+    # answer is known, so it must suit everyone ("your husband or wife").
+    text_by: dict[str, dict[str, str]] | None = None
+
+    def worded(self, facts: dict) -> str:
+        for fact, texts in (self.text_by or {}).items():
+            if (value := facts.get(fact)) in texts:
+                return texts[value]
+        return self.text
+
+    def wordings(self) -> list[str]:
+        return [self.text, *(t for texts in (self.text_by or {}).values() for t in texts.values())]
 
 
 class Content(BaseModel):

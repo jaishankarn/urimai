@@ -5,7 +5,7 @@ import FillSession from '../fill/FillSession'
 import type { Who } from '../look'
 import Companion from '../shell/Companion'
 import { askMicrophone, hush, isTalking, muted, onQuiet, onVoiceLevel, say, unlockAudio } from '../voice'
-import { answerLabel, visibleQuestions, type Answers } from './answers'
+import { answerLabel, visibleQuestions, worded, type Answers } from './answers'
 import Chat, { Bot, type Turn } from './Chat'
 import Icon from './icons'
 import Mic from './Mic'
@@ -135,7 +135,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
       if (current !== run.current) return
       const lines: Turn[] = next.messages.map((m) => ({ from: 'urimai', text: m.text, sub: m.sub ?? undefined, badge: m.badge ?? undefined }))
       const questions = speak === lang ? content.questions : other.questions
-      const asking = next.state.stage === 'asking' ? questions.find((q) => q.id === next.state.asking) : undefined
+      const found = next.state.stage === 'asking' ? questions.find((q) => q.id === next.state.asking) : undefined
+      const asking = found && worded(found, next.facts)
       pending.current = asking && lines.at(-1)?.text === asking.text ? lines.pop()! : asking ? before : null
       const keptWaiting = pending.current === before
       setLog((earlier) => [...earlier, ...(before && !keptWaiting ? [before] : []), ...me, ...lines])
@@ -198,7 +199,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
 
   const state = turn?.state
   const stage = state?.stage ?? 'idle'
-  const question = stage === 'asking' ? content.questions.find((q) => q.id === state?.asking) : undefined
+  const asked = stage === 'asking' ? content.questions.find((q) => q.id === state?.asking) : undefined
+  const question = asked && worded(asked, turn?.facts)
 
   // Only answers to questions that are shown, as the server counts them.
   const answers: Answers = Object.fromEntries(Object.entries(turn?.facts ?? {}).map(([id, value]) => [id, String(value)]))
@@ -335,7 +337,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           }}
           onReplay={voiceReady && voice === 'on' ? () => say([question.text], lang) : undefined}
           log={log}
-          sub={other.questions.find((q) => q.id === question.id)!.text}
+          sub={worded(other.questions.find((q) => q.id === question.id)!, turn?.facts).text}
           subLang={otherLang}
           mic={mic}
           sending={sending}

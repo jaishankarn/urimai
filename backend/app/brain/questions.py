@@ -26,6 +26,8 @@ def _wanted(schemes: list[Scheme], facts: Facts) -> set[str]:
 def next_question(schemes: list[Scheme], questions: list[Question], facts: Facts, skipped: list[str]) -> str | None:
     """The first unanswered question, in the saved order, that is visible and still matters. None when done."""
     wanted = _wanted(schemes, facts) - set(skipped)
+    # A question worded by an earlier answer ("your husband" or "your wife") needs that answer first.
+    wanted |= {fact for q in questions if q.id in wanted for fact in (q.text_by or {}) if getattr(facts, fact) is None}
     visible: set[str] = set()
     for question in questions:
         if all(fact in visible and getattr(facts, fact) in values for fact, values in (question.show_if or {}).items()):

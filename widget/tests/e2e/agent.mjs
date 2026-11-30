@@ -55,7 +55,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   // The conversation is on the page itself; there is no start screen.
   await page.waitForTimeout(800)
   await page.locator('button[data-quick]').first().click()
-  const answers = { lives_in_tn: 'yes', district: 'madurai', area: 'village', age: '64', widowed: 'yes', husband_death_when: 'over_2_years', husband_age_at_death: '66', death_cause: 'natural', husband_main_earner: 'yes', husband_work: 'construction', husband_board_registered: 'yes', insurance_deduction: 'none', own_income: 'none', property_value: 'under_50000', adult_relative_at_home: 'no', bpl_card: 'yes' }
+  const answers = { lives_in_tn: 'yes', district: 'madurai', area: 'village', age: '64', gender: 'female', widowed: 'yes', husband_death_when: 'over_2_years', husband_age_at_death: '66', death_cause: 'natural', husband_main_earner: 'yes', husband_work: 'construction', husband_board_registered: 'yes', insurance_deduction: 'none', own_income: 'none', property_value: 'under_50000', adult_relative_at_home: 'no', bpl_card: 'yes' }
   let askedOwn = false
   for (let i = 0; i < 25 && !(await page.locator('button[data-form]').count()); i++) {
     await page.waitForTimeout(600)
@@ -106,7 +106,10 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   // The form is inside a page that scrolls. Filling must move the form only, never the website around it.
   const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
 
-  const typed = { husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', income_self: '0', income_other: '0' }
+  const typed = {
+    applicant_name: 'Selvi Murugan', husband_name: 'Murugan', address: '12 Gandhi Street', village: 'Melur Ward 2',
+    taluk: 'Melur', pincode: '625106', mobile: '9876543210',
+    husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', income_self: '0', income_other: '0' }
   const chips = { account_type: 'Bank', destitute: 'Yes', bpl: 'Yes', remarried: 'No', major_son: 'No' }
   const files = ['Photo', 'AddressProof', 'DeathCertificate', 'WidowCertificate', 'BankPassbook']
   let reference = ''

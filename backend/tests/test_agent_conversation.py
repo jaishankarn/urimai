@@ -70,9 +70,9 @@ def test_start_offers_the_two_shortcuts(person):
 
 def test_the_users_example_asks_the_family_benefit_questions(person):
     person.say("Okay, ask me questions for that check my eligibility for family benefit")
-    assert person.state["checking"] == [FAMILY] and person.state["asking"] == "widowed"
+    assert person.state["checking"] == [FAMILY] and person.state["asking"] == "gender"
     asked = person.answer_all(DEMO_FACTS)
-    assert asked == ["widowed", "husband_age_at_death", "husband_main_earner", "bpl_card"]
+    assert asked == ["gender", "widowed", "husband_age_at_death", "husband_main_earner", "bpl_card"]
     assert person.state["stage"] == "confirm" and person.turn["results"] is None  # nothing before confirming
     person.send("confirm")
     assert outcomes(person.turn) == {FAMILY: "potentially_eligible"}
@@ -116,7 +116,7 @@ def test_a_plain_yes_confirms(person, reply):
 
 def test_typed_answers_are_read_back(person):
     person.say("check my eligibility for family benefit")
-    for reply in ["yes he passed away", "he was 54", "yes he was", "yes we have a card"]:
+    for reply in ["I am a woman", "yes he passed away", "he was 54", "yes he was", "yes we have a card"]:
         person.say(reply)
         assert any(m["badge"] for m in person.turn["messages"]), reply
     assert person.state["stage"] == "confirm"
@@ -140,6 +140,7 @@ def test_how_people_type_answers(person, reply, question, value):
 @pytest.mark.parametrize("reply", ["between 54 and 60", "he was young", "what is this card thing"])
 def test_an_unclear_reply_changes_nothing(person, reply):
     person.say("check my eligibility for family benefit")
+    person.tap("female")
     person.tap("yes")
     before = dict(person.state["facts"])
     person.say(reply)
@@ -149,6 +150,7 @@ def test_an_unclear_reply_changes_nothing(person, reply):
 
 def test_a_side_question_is_answered_and_the_question_stays(person):
     person.say("check my eligibility for family benefit")
+    person.tap("female")
     person.say("what is the old age pension?")
     assert person.state["asking"] == "widowed" and person.state["facts"]["widowed"] is None
     assert person.turn["reply"]["results"][0]["scheme_id"] == "national-old-age-pension"
@@ -168,6 +170,7 @@ def test_asking_about_something_without_a_question_mark_is_not_an_answer(person,
 
 def test_switching_scheme_keeps_the_answers(person):
     person.say("check my eligibility for family benefit")
+    person.tap("female")
     person.tap("yes")
     person.say("check my eligibility for widow pension")
     assert set(person.state["checking"]) == {"destitute-widow-pension", "national-widow-pension"}
@@ -193,7 +196,7 @@ def test_not_eligible_then_check_the_others_reusing_answers(person):
 def test_find_matches_across_all_schemes(person):
     person.say("What can I get?")
     asked = person.answer_all(DEMO_FACTS)
-    assert len(asked) == 11
+    assert len(asked) == 12
     person.send("confirm")
     assert list(outcomes(person.turn).values()).count("potentially_eligible") == 4
     assert person.turn["first"]["key"] == "widow-pensions"
@@ -223,6 +226,7 @@ def test_hidden_answers_never_reach_the_rules(person):
 
 def test_back_and_stop(person):
     person.say("check my eligibility for family benefit")
+    person.tap("female")
     person.tap("yes")
     person.say("go back")
     assert person.state["asking"] == "widowed" and person.state["facts"]["widowed"] is None
@@ -323,3 +327,17 @@ def test_nothing_from_the_conversation_is_logged(client, caplog):
     person.send("start")
     person.say("check my eligibility for family benefit, my secret phrase zebra42")
     assert "zebra42" not in caplog.text
+
+
+@pytest.mark.parametrize("reply", ["yes", "ok", "ஆம்"])
+def test_a_yes_to_the_greeting_starts_the_check(person, reply):
+    assert "Shall we look" in person.text
+    person.say(reply)
+    assert person.state["stage"] == "asking" and len(person.state["checking"]) == 9
+
+
+def test_a_no_to_the_greeting_waits_and_a_question_is_still_answered(person):
+    person.say("no")
+    assert person.state["stage"] == "idle" and "whenever you are ready" in person.text
+    person.say("yes")  # the offer was turned down, so a later yes is not taken for it
+    assert person.state["stage"] != "asking"

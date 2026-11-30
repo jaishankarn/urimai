@@ -18,32 +18,49 @@
 {% endif %}
 <form id="formApply" method="post" action="{{ base }}/apply" autocomplete="off">
 
-<h3 class="sec">Section 1: Applicant Details <span class="hint">(auto-filled from the CAN)</span></h3>
+{% macro text(name, label, cls='', mode='', max=60) %}
+  <tr>
+    <td class="lbl"><label for="{{ name }}">{{ label }}</label> <span class="req">*</span></td>
+    <td><input type="text" id="{{ name }}" name="{{ name }}" maxlength="{{ max }}" {% if cls %}class="{{ cls }}"{% endif %} {% if mode %}inputmode="{{ mode }}"{% endif %} value="{{ v.get(name, '') }}">{{ err(name) }}</td>
+  </tr>
+{% endmacro %}
+<h3 class="sec">Section 1: Applicant Details <span class="hint">(the real service fills sections 1 to 4 from the CAN; the practice portal asks for them)</span></h3>
 <table class="form">
-  <tr><td class="lbl">Applicant Name</td><td><input type="text" id="ApplicantName" value="{{ p.ApplicantName }}" readonly></td></tr>
-  <tr><td class="lbl">Applicant Name (Tamil)</td><td><input type="text" id="ApplicantNameTamil" value="{{ p.ApplicantNameTamil }}" readonly></td></tr>
-  <tr><td class="lbl">Late Husband's Name</td><td><input type="text" id="HusbandName" value="{{ p.HusbandName }}" readonly></td></tr>
-  <tr><td class="lbl">Gender</td><td><input type="text" id="Gender" value="{{ p.Gender }}" readonly class="short"></td></tr>
-  <tr><td class="lbl">Age</td><td><input type="text" id="Age" value="{{ p.Age }}" readonly class="short"></td></tr>
+  {{ text('ApplicantName', 'Applicant Name') }}
+  {{ text('HusbandName', "Late Husband's Name") }}
+  <tr>
+    <td class="lbl"><label for="Gender">Gender</label> <span class="req">*</span></td>
+    <td><select id="Gender" name="Gender">
+      <option value="">-- Select --</option>
+      {% for g in genders %}<option value="{{ g }}" {% if v.get('Gender') == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+    </select>{{ err('Gender') }}</td>
+  </tr>
+  {{ text('Age', 'Age', 'short', 'numeric', 3) }}
 </table>
 
-<h3 class="sec">Section 2: Current Address <span class="hint">(auto-filled)</span></h3>
+<h3 class="sec">Section 2: Current Address</h3>
 <table class="form">
-  <tr><td class="lbl">Door No / Street</td><td><input type="text" id="CurDoorStreet" value="{{ p.DoorNo }}, {{ p.Street }}" readonly></td></tr>
-  <tr><td class="lbl">Village / Ward</td><td><input type="text" id="CurVillage" value="{{ p.Village }}" readonly></td></tr>
-  <tr><td class="lbl">Taluk</td><td><input type="text" id="CurTaluk" value="{{ p.Taluk }}" readonly></td></tr>
-  <tr><td class="lbl">District</td><td><input type="text" id="District" value="{{ p.DistrictName }}" readonly></td></tr>
-  <tr><td class="lbl">Pin Code</td><td><input type="text" id="CurPincode" value="{{ p.Pincode }}" readonly class="short"></td></tr>
+  {{ text('Address', 'Door No / Street', max=120) }}
+  {{ text('Village', 'Village / Ward') }}
+  {{ text('Taluk', 'Taluk') }}
+  <tr>
+    <td class="lbl"><label for="District">District</label> <span class="req">*</span></td>
+    <td><select id="District" name="District">
+      <option value="">-- Select --</option>
+      {% for key, name in districts.items() %}<option value="{{ key }}" {% if v.get('District') == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>{{ err('District') }}</td>
+  </tr>
+  {{ text('Pincode', 'Pin Code', 'short', 'numeric', 6) }}
 </table>
 
-<h3 class="sec">Section 3: Permanent Address <span class="hint">(auto-filled)</span></h3>
+<h3 class="sec">Section 3: Permanent Address</h3>
 <table class="form">
   <tr><td class="lbl">Same as current address</td><td><input type="text" id="PermSame" value="Yes" readonly class="short"></td></tr>
 </table>
 
-<h3 class="sec">Section 4: Contact Details <span class="hint">(auto-filled)</span></h3>
+<h3 class="sec">Section 4: Contact Details</h3>
 <table class="form">
-  <tr><td class="lbl">Mobile Number</td><td><input type="text" id="MobileNo" value="{{ p.MobileNo }}" readonly></td></tr>
+  {{ text('MobileNo', 'Mobile Number', '', 'numeric', 10) }}
 </table>
 
 <h3 class="sec">Section 5: Bank / Post Office Details <span class="hint">(practice portal: no account number here; attach the bank passbook on the next page)</span></h3>

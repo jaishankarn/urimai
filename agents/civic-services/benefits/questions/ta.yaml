@@ -124,9 +124,24 @@ questions:
   show_if: null
   min: 0
   max: 120
+- id: gender
+  type: choice
+  text: நீங்கள் பெண்ணா, ஆணா, அல்லது திருநங்கையா?
+  options:
+  - value: female
+    label: பெண்
+  - value: male
+    label: ஆண்
+  - value: transgender
+    label: திருநங்கை
+  - value: unknown
+    label: சொல்ல விரும்பவில்லை
+  show_if: null
+  min: null
+  max: null
 - id: widowed
   type: choice
-  text: உங்கள் கணவர் காலமானாரா?
+  text: உங்கள் கணவர் அல்லது மனைவி காலமானாரா?
   options:
   - value: 'yes'
     label: ஆம்
@@ -137,6 +152,10 @@ questions:
   show_if: null
   min: null
   max: null
+  text_by:
+    gender:
+      female: உங்கள் கணவர் காலமானாரா?
+      male: உங்கள் மனைவி காலமானாரா?
 - id: husband_death_when
   type: choice
   text: அவர் எப்போது காலமானார்?

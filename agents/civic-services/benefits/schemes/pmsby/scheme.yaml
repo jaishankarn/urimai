@@ -14,8 +14,8 @@ aliases:
 conditions:
 - id: husband_died
   text:
-    en: Your husband has passed away
-    ta: உங்கள் கணவர் காலமானார்
+    en: Your husband or wife has passed away
+    ta: உங்கள் கணவர் அல்லது மனைவி காலமானார்
   kind: checkable
   any_of:
   - - fact: widowed
@@ -25,7 +25,7 @@ conditions:
   source: pmsby_post
 - id: accident
   text:
-    en: He died in an accident
+    en: They died in an accident
     ta: அவர் விபத்தில் இறந்தார்
   kind: checkable
   any_of:
@@ -35,7 +35,7 @@ conditions:
   source: pmsby_post
 - id: enrolled
   text:
-    en: A yearly accident insurance deduction (₹20; ₹12 in earlier years) was taken from his account
+    en: A yearly accident insurance deduction (₹20; ₹12 in earlier years) was taken from their account
     ta: அவர் கணக்கிலிருந்து ஆண்டு விபத்துக் காப்பீட்டுத் தொகை (₹20; ₹12 முந்தைய ஆண்டுகளில்) பிடிக்கப்பட்டது
   kind: checkable
   any_of:
@@ -49,7 +49,7 @@ conditions:
   source: pmsby_post
 - id: husband_age_min
   text:
-    en: He was 18 or older when he died
+    en: They were 18 or older when they died
     ta: இறக்கும்போது அவர் வயது 18 அல்லது அதற்கு மேல்
   kind: checkable
   any_of:
@@ -59,7 +59,7 @@ conditions:
   source: pmsby_post_age
 - id: husband_age_max
   text:
-    en: He was 70 or younger when he died
+    en: They were 70 or younger when they died
     ta: இறக்கும்போது அவர் வயது 70 அல்லது அதற்குக் குறைவு
   kind: checkable
   any_of:
@@ -70,7 +70,7 @@ conditions:
 checks:
 - id: cover_active
   text:
-    en: The bank or insurer must confirm that the cover was active when he died.
+    en: The bank or insurer must confirm that the cover was active when they died.
     ta: அவர் இறந்தபோது காப்பீடு நடப்பில் இருந்ததை வங்கி அல்லது காப்பீட்டு நிறுவனம் உறுதிப்படுத்த வேண்டும்.
   source: null
 - id: deadline

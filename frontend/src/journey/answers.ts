@@ -26,6 +26,15 @@ export function toFacts(visible: Question[], answers: Answers): Record<string, s
   return facts
 }
 
+/** The question as the server asks it: "your husband" or "your wife" once the gender is known. */
+export function worded(question: Question, facts: Record<string, unknown> | undefined): Question {
+  for (const [fact, texts] of Object.entries(question.text_by ?? {})) {
+    const value = facts?.[fact]
+    if (typeof value === 'string' && texts[value]) return { ...question, text: texts[value] }
+  }
+  return question
+}
+
 export function answerLabel(question: Question, answer: string, dontKnow: string): string {
   if (answer === 'unknown') return dontKnow
   return question.options?.find((option) => option.value === answer)?.label ?? answer
