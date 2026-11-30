@@ -7,9 +7,9 @@ from app.main import CONTENT_DIR, create_app
 from app.forms.loader import load_forms
 
 B = "/portal/rev202"
-GOOD = dict(AccountType="Bank", AccountNo="123456789012", IfscCode="SBIN0001234", DestituteStatus="Yes", BplStatus="Yes",
-            HouseOwned="No", Remarried="No", MajorSonAtHome="No", HusbandDeathDate="05/06/2023",
-            DeathCertNo="DC/2023/4521", IncomeSelf="0", IncomeOther="0", PropertyType="House", PropertyValue="40000")
+GOOD = dict(AccountType="Bank", DestituteStatus="Yes", BplStatus="Yes", Remarried="No",
+            MajorSonAtHome="No", HusbandDeathDate="05/06/2023", IncomeSelf="0", IncomeOther="0",
+            PropertyValue="below_50000")
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 600
 
 
@@ -31,25 +31,28 @@ def test_pages_have_no_helper_script_and_pages_are_in_order(client):
     assert client.get(B + "/documents", follow_redirects=False).status_code == 303  # not before the application
 
 
-def test_application_checks_and_never_echoes_the_account_number(client):
+def test_application_checks_only_that_boxes_are_given(client):
     client.post(B + "/can", data={"CanNumber": "1234567890"})
-    bad = client.post(B + "/apply", data={**GOOD, "IfscCode": "BAD", "IncomeSelf": "abc", "Remarried": ""}).text
-    for message in ("valid IFSC", "monthly income in rupees", "remarriage status"):
+    page = client.get(B + "/apply").text
+    for gone in ("AccountNo", "IfscCode", "DateOfBirth", "DeathCertNo", "HouseOwned", "PropertyType"):
+        assert gone not in page
+    bad = client.post(B + "/apply", data={**GOOD, "IncomeSelf": "", "Remarried": ""}).text
+    for message in ("monthly income in rupees", "remarriage status"):
         assert message in bad
-    assert "123456789012" not in bad
-    assert client.post(B + "/apply", data=GOOD).url.path == B + "/documents"
+    # No format checks: an odd-looking income is the person's to fix, not the practice portal's.
+    odd = client.post(B + "/apply", data={**GOOD, "IncomeSelf": "about 500"})
+    assert odd.url.path == B + "/documents"
 
 
 def test_full_application_to_acknowledgement(client):
     client.post(B + "/can", data={"CanNumber": "1234567890"})
     client.post(B + "/apply", data=GOOD)
-    wrong = client.post(B + "/documents", files={"Photo": ("p.png", PNG, "image/png")}).text
-    assert "Attach Aadhaar Card" in wrong
-    big = {"Photo": ("p.png", b"0" * 60_000, "image/png")}
-    assert "up to 50 KB" in client.post(B + "/documents", files=big).text
-    files = {name: ("d.png", PNG, "image/png") for name in ("Photo", "AadhaarCard", "AadhaarConsent", "AddressProof",
-             "DeathCertificate", "SelfDeclaration", "WidowCertificate", "IdProof", "BankPassbook")}
-    paid = client.post(B + "/documents", files=files)
+    # Documents are not insisted on in the practice portal, so a demo can go on without files at hand, and a phone
+    # photo of a few MB is fine. Over 5 MB, or not a PDF/JPG/PNG, is refused.
+    big = {"Photo": ("p.png", PNG + b"0" * (5 * 1024 * 1024), "image/png")}
+    assert "up to 5 MB" in client.post(B + "/documents", files=big).text
+    assert "up to 5 MB" in client.post(B + "/documents", files={"WidowCertificate": ("w.txt", b"hello", "text/plain")}).text
+    paid = client.post(B + "/documents", files={"Photo": ("p.png", PNG + b"0" * 3_000_000, "image/png")})
     assert paid.url.path == B + "/payment" and "₹10" in paid.text and 'id="btnPay"' in paid.text
     done = client.post(B + "/payment")
     assert done.url.path == B + "/done" and "DEMO/REV202/" in done.text
@@ -62,13 +65,43 @@ def test_form_map_matches_the_confirmed_structure(schemes):
     assert form.agent and form.demo and form.service_code == "REV-202"
     assert [f.agent for f in registry.for_scheme("destitute-widow-pension")].count(True) == 1
     modes = {f.key: f.mode for f in form.fields}
-    # Nine documents, all the person's own; money and identity numbers never the agent's.
-    docs = [k for k in modes if k in ("photo", "aadhaar_card", "aadhaar_consent", "address_proof", "death_certificate",
-            "self_declaration", "widow_certificate", "id_proof", "bank_passbook")]
-    assert len(docs) == 9 and all(modes[k] in ("attach", "user") for k in docs)
-    assert modes["account_no"] == modes["ifsc"] == modes["can"] == "user" and modes["pay"] == "submit"
+    # Documents are all the person's own; money and identity numbers never the agent's.
+    docs = [k for k in modes if k in ("photo", "aadhaar_card", "address_proof", "death_certificate",
+            "widow_certificate", "bank_passbook")]
+    assert len(docs) == 6 and all(modes[k] in ("attach", "user") for k in docs)
+    assert modes["can"] == "user" and modes["pay"] == "submit"
+    # The CAN is the only box the person types; nothing asks for an account number.
+    assert [k for k, m in modes.items() if m == "user"] == ["can", "aadhaar_card"]
     for f in form.fields:
         if is_sensitive(f.key, f.find.selector or "", *f.find.labels):
             assert f.mode == "user", f.key
     # Things officials decide are asked, never assumed from other answers.
     assert {f.key: f.source for f in form.fields}["destitute"] == "ask"
+
+
+def test_plan_fills_from_the_conversation_only_where_the_answer_settles_it(client):
+    facts = {"age": 64, "district": "madurai", "bpl_card": "yes", "own_income": "none", "property_value": "under_50000",
+             "adult_relative_at_home": "no"}
+    plan = client.post("/api/forms/demo-destitute-widow-pension-rev202/plan", json={"facts": facts},
+                       headers={"origin": "http://testserver"}).json()
+    values = {f["key"]: f["value"] for f in plan["fields"]}
+    assert values["bpl"] == "Yes" and values["income_self"] == "0" and values["major_son"] == "No"
+    assert values["property_value"] == "Below ₹50,000 or none"
+    # A relative at home does not say it is a son or grandson, and some income is not an amount: both are asked.
+    plan = client.post("/api/forms/demo-destitute-widow-pension-rev202/plan",
+                       json={"facts": {**facts, "adult_relative_at_home": "yes", "own_income": "some"}},
+                       headers={"origin": "http://testserver"}).json()
+    values = {f["key"]: f["value"] for f in plan["fields"]}
+    assert values["major_son"] is None and values["income_self"] is None
+    assert values["destitute"] is None and values["remarried"] is None
+
+
+def test_every_result_is_offered_a_form_made_for_that_scheme(client, schemes):
+    # Filling can be tried from any result, and never opens another scheme's form in its place.
+    for scheme in schemes:
+        offered = client.get("/api/forms", params={"scheme_id": scheme.id}).json()
+        agent = [f for f in offered if f["agent"]]
+        assert len(agent) == 1 and agent[0]["demo"] and agent[0]["form_id"].startswith(f"demo-{scheme.id}"), scheme.id
+    # The pension with two ways of filling keeps both.
+    own = {f["form_id"] for f in client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()}
+    assert own == {"demo-destitute-widow-pension", "demo-destitute-widow-pension-rev202"}

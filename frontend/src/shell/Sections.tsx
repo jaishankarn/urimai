@@ -1,6 +1,7 @@
 /** The header, the home section, what Urimai covers, trust and limits, and the settings. */
 import { forwardRef } from 'react'
 import type { Content, Lang, SchemeInfo } from '../api'
+import Icon from '../journey/icons'
 import { primary } from '../journey/ui'
 import { THEMES, type TextSize, type Who } from '../look'
 import HeroScene from './HeroScene'
@@ -96,62 +97,122 @@ export function Home({ ui, lang, who, schemes, content, onTalk }: HomeProps) {
   )
 }
 
-const COVER_GROUPS = [
-  { title: 'Pensions', ids: ['destitute-widow-pension', 'national-widow-pension', 'national-old-age-pension'] },
-  { title: 'After a death in the family', ids: ['national-family-benefit', 'construction-board-death', 'drivers-board-death', 'manual-board-death'] },
-  { title: 'Insurance through a bank account', ids: ['pmjjby', 'pmsby'] },
+type IconName = Parameters<typeof Icon>[0]['name']
+
+const COVER_GROUPS: { title: string; about: string; icon: IconName; ids: string[] }[] = [
+  { title: 'Pensions', about: 'Monthly pensions for widows and older people.', icon: 'pension', ids: ['destitute-widow-pension', 'national-widow-pension', 'national-old-age-pension'] },
+  { title: 'After a death in the family', about: 'One-time help when a family loses someone who earned for it.', icon: 'family', ids: ['national-family-benefit', 'construction-board-death', 'drivers-board-death', 'manual-board-death'] },
+  { title: 'Insurance through a bank account', about: 'Low-cost life and accident cover, paid from a savings account.', icon: 'shield', ids: ['pmjjby', 'pmsby'] },
 ]
 
+/** A small label above a section heading. */
+function Eyebrow({ children }: { children: string }) {
+  return <p className="inline-flex items-center gap-2 rounded-full border border-divide bg-surface px-3 py-1 text-[0.75rem] font-semibold tracking-[0.14em] text-brand uppercase">{children}</p>
+}
+
 export function Covers({ ui, lang, schemes }: { ui: Content['ui']; lang: Lang; schemes: SchemeInfo[] }) {
+  const total = COVER_GROUPS.reduce((n, g) => n + g.ids.filter((id) => schemes.some((s) => s.id === id)).length, 0)
   return (
-    <section id="covers" className="px-(--side) py-12">
-      <h2 className="text-2xl font-bold">What Urimai covers</h2>
-      <p className="mt-1 max-w-[65ch] text-muted">Nine schemes with rules checked against the sources listed here. This is not every government benefit.</p>
-      <div className="mt-6 grid gap-6 min-[1000px]:grid-cols-3">
-        {COVER_GROUPS.map((group) => (
-          <div key={group.title}>
-            <h3 className="text-lg font-bold text-brand">{group.title}</h3>
-            <ul className="mt-2 flex flex-col gap-3">
-              {group.ids.flatMap((id) => schemes.find((s) => s.id === id) ?? []).map((scheme) => {
-                const [source] = scheme.sources
-                return (
-                  <li key={scheme.id} className="rounded-2xl border border-line bg-surface p-4">
-                    <h4 className="text-lg leading-snug font-bold" lang={lang}>{scheme.name[lang]}</h4>
-                    <a className="mt-1 inline-block break-words text-brand underline" href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
-                    <p className="text-muted">
-                      {ui.checked_on}: {source.checked_on}
-                      {scheme.sources.length > 1 && ` · ${scheme.sources.length} sources in all`}
-                    </p>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+    <section id="covers" className="covers px-(--side) py-16">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <div>
+          <Eyebrow>Schemes and sources</Eyebrow>
+          <h2 className="mt-3 text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-bold tracking-[-0.02em]">What Urimai covers</h2>
+          <p className="mt-2 max-w-[60ch] text-muted">Schemes with rules checked against the sources listed here. This is not every government benefit.</p>
+        </div>
+        {total > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {[`${total} schemes`, `${COVER_GROUPS.length} kinds of help`, 'Every source dated'].map((fact) => (
+              <li key={fact} className="flex items-center gap-2 rounded-full bg-tint px-3 py-1.5 font-semibold text-brand">
+                <Icon name="check" className="size-4" />
+                {fact}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="mt-8 grid items-start gap-6 min-[1000px]:grid-cols-3">
+        {COVER_GROUPS.map((group) => {
+          const found = group.ids.flatMap((id) => schemes.find((s) => s.id === id) ?? [])
+          return (
+            <article key={group.title} className="cover-card">
+              <header className="cover-head">
+                <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-fill text-on-fill shadow-soft">
+                  <Icon name={group.icon} className="size-6" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-lg leading-snug font-bold">{group.title}</h3>
+                  <p className="text-muted">{group.about}</p>
+                </div>
+                <span className="shrink-0 rounded-full border border-divide bg-surface px-2.5 py-0.5 font-bold text-brand" title={`${found.length} schemes`}>
+                  {found.length}
+                </span>
+              </header>
+              <ul className="flex flex-col">
+                {found.map((scheme) => {
+                  const [source] = scheme.sources
+                  return (
+                    <li key={scheme.id} className="cover-item">
+                      <h4 className="text-lg leading-snug font-bold" lang={lang}>{scheme.name[lang]}</h4>
+                      <a className="source-chip" href={source.url} target="_blank" rel="noreferrer">
+                        <span className="min-w-0 break-words">{source.title}</span>
+                        <Icon name="external" className="size-4" />
+                      </a>
+                      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Icon name="calendar" className="size-4" />
+                          {ui.checked_on}: {source.checked_on}
+                        </span>
+                        {scheme.sources.length > 1 && (
+                          <span className="rounded-full bg-tint px-2 text-[0.875rem] font-semibold text-brand">{scheme.sources.length} sources in all</span>
+                        )}
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+            </article>
+          )
+        })}
       </div>
     </section>
   )
 }
 
 export function Trust({ ui, lang }: { ui: Content['ui']; lang: Lang }) {
-  const items = [
-    { title: 'No promises', text: ui.no_guarantee, lang },
-    { title: 'Your private numbers', text: ui.safety_note, lang },
-    { title: 'Your voice', text: 'Before anything is recorded and sent, you see where it goes and choose whether to agree. You can always tap or type instead.', lang: 'en' },
-    { title: 'Your answers', text: ui.memory_note, lang },
-    { title: 'The application forms', text: 'The forms you can fill are practice copies on our practice portal, not government forms. Some follow published forms, one is only a concept, and each page says which. Urimai does not submit or track real applications.', lang: 'en' },
+  const items: { title: string; text: string; lang: Lang; icon: IconName }[] = [
+    { title: 'No promises', text: ui.no_guarantee, lang, icon: 'alert' },
+    { title: 'Your private numbers', text: ui.safety_note, lang, icon: 'lock' },
+    { title: 'Your voice', text: 'Before anything is recorded and sent, you see where it goes and choose whether to agree. You can always tap or type instead.', lang: 'en', icon: 'mic' },
+    { title: 'Your answers', text: ui.memory_note, lang, icon: 'person' },
+    { title: 'The application forms', text: 'The forms you can fill are practice copies on our practice portal, not government forms. Some follow published forms, one is only a concept, and each page says which. Urimai does not submit or track real applications.', lang: 'en', icon: 'form' },
   ]
   return (
-    <section id="trust" className="border-t border-line bg-surface px-(--side) py-12">
-      <h2 className="text-2xl font-bold">Trust and limits</h2>
-      <ul className="mt-5 grid gap-5 min-[861px]:grid-cols-3">
-        {items.map((item) => (
-          <li key={item.title} className="rounded-2xl bg-tint p-4">
-            <h3 className="text-lg font-bold">{item.title}</h3>
-            <p className="mt-1" lang={item.lang}>{item.text}</p>
-          </li>
-        ))}
-      </ul>
+    <section id="trust" className="trust px-(--side) py-16">
+      <div className="grid gap-8 min-[1000px]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] min-[1000px]:gap-12">
+        <div className="min-[1000px]:sticky min-[1000px]:top-6 min-[1000px]:self-start">
+          <Eyebrow>Plain words</Eyebrow>
+          <h2 className="mt-3 text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-bold tracking-[-0.02em]">Trust and limits</h2>
+          <p className="mt-2 text-muted">What Urimai does, what it never does, and where its help ends.</p>
+          <p className="mt-5 flex items-start gap-3 rounded-2xl border border-warn-line/60 bg-warn-tint p-4 font-semibold text-warn">
+            <Icon name="alert" className="mt-0.5 size-5" />
+            Urimai is not a government service. It finds benefits that may apply; officials decide.
+          </p>
+        </div>
+        <ul className="grid gap-4 min-[700px]:grid-cols-2">
+          {items.map((item, n) => (
+            <li key={item.title} className={`trust-card ${n === items.length - 1 && items.length % 2 === 1 ? 'min-[700px]:col-span-2' : ''}`}>
+              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-divide bg-tint text-brand">
+                <Icon name={item.icon} className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold">{item.title}</h3>
+                <p className="mt-1 text-muted" lang={item.lang}>{item.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

@@ -24,7 +24,6 @@
   <tr><td class="lbl">Applicant Name (Tamil)</td><td><input type="text" id="ApplicantNameTamil" value="{{ p.ApplicantNameTamil }}" readonly></td></tr>
   <tr><td class="lbl">Late Husband's Name</td><td><input type="text" id="HusbandName" value="{{ p.HusbandName }}" readonly></td></tr>
   <tr><td class="lbl">Gender</td><td><input type="text" id="Gender" value="{{ p.Gender }}" readonly class="short"></td></tr>
-  <tr><td class="lbl">Date of Birth</td><td><input type="text" id="DateOfBirth" value="{{ p.DateOfBirth }}" readonly class="short"></td></tr>
   <tr><td class="lbl">Age</td><td><input type="text" id="Age" value="{{ p.Age }}" readonly class="short"></td></tr>
 </table>
 
@@ -47,22 +46,14 @@
   <tr><td class="lbl">Mobile Number</td><td><input type="text" id="MobileNo" value="{{ p.MobileNo }}" readonly></td></tr>
 </table>
 
-<h3 class="sec">Section 5: Bank / Post Office Details</h3>
+<h3 class="sec">Section 5: Bank / Post Office Details <span class="hint">(practice portal: no account number here; attach the bank passbook on the next page)</span></h3>
 <table class="form">
   <tr>
-    <td class="lbl">Account Type <span class="req">*</span></td>
+    <td class="lbl">Pension paid to <span class="req">*</span></td>
     <td><select id="AccountType" name="AccountType">
       <option value="">-- Select --</option>
       {% for a in account_types %}<option value="{{ a }}" {% if v.get('AccountType') == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
     </select>{{ err('AccountType') }}</td>
-  </tr>
-  <tr>
-    <td class="lbl">Account Number <span class="req">*</span></td>
-    <td><input type="text" id="AccountNo" name="AccountNo" maxlength="18" inputmode="numeric" value="">{{ err('AccountNo') }}</td>
-  </tr>
-  <tr>
-    <td class="lbl">IFSC Code <span class="req">*</span></td>
-    <td><input type="text" id="IfscCode" name="IfscCode" maxlength="11" value="{{ v.get('IfscCode', '') }}">{{ err('IfscCode') }}</td>
   </tr>
 </table>
 
@@ -70,16 +61,11 @@
 <table class="form">
   {{ yesno('DestituteStatus', 'Destitute Widow (with a Destitute Widow Certificate)') }}
   {{ yesno('BplStatus', 'Belongs to a Below Poverty Line (BPL) family') }}
-  {{ yesno('HouseOwned', 'Owns a house') }}
   {{ yesno('Remarried', 'Remarried') }}
-  {{ yesno('MajorSonAtHome', 'Has a son or grandson above 20 years of age') }}
+  {{ yesno('MajorSonAtHome', 'A son or grandson above 20 years lives with the applicant') }}
   <tr>
     <td class="lbl">Husband's Date of Death <span class="req">*</span></td>
     <td><input type="text" id="HusbandDeathDate" name="HusbandDeathDate" readonly placeholder="dd/mm/yyyy" value="{{ v.get('HusbandDeathDate', '') }}">{{ err('HusbandDeathDate') }}</td>
-  </tr>
-  <tr>
-    <td class="lbl">Husband's Death Certificate Registration No <span class="req">*</span></td>
-    <td><input type="text" id="DeathCertNo" name="DeathCertNo" maxlength="30" value="{{ v.get('DeathCertNo', '') }}">{{ err('DeathCertNo') }}</td>
   </tr>
 </table>
 
@@ -98,15 +84,11 @@
 <h3 class="sec">Section 8: Property Details <span class="hint">(for all family members)</span></h3>
 <table class="form">
   <tr>
-    <td class="lbl">Property Type <span class="req">*</span></td>
-    <td><select id="PropertyType" name="PropertyType">
+    <td class="lbl">Estimated Value of All Property <span class="req">*</span></td>
+    <td><select id="PropertyValue" name="PropertyValue">
       <option value="">-- Select --</option>
-      {% for t in property_types %}<option value="{{ t }}" {% if v.get('PropertyType') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
-    </select>{{ err('PropertyType') }}</td>
-  </tr>
-  <tr>
-    <td class="lbl">Estimated Value of All Property (₹) <span class="req">*</span></td>
-    <td><input type="text" id="PropertyValue" name="PropertyValue" maxlength="9" inputmode="numeric" value="{{ v.get('PropertyValue', '') }}">{{ err('PropertyValue') }}</td>
+      {% for key, text in property_values.items() %}<option value="{{ key }}" {% if v.get('PropertyValue') == key %}selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>{{ err('PropertyValue') }}</td>
   </tr>
 </table>
 
@@ -117,8 +99,7 @@
 <script>
 $(function () {
   $('#HusbandDeathDate').datepicker({ dateFormat: 'dd/mm/yy', changeMonth: true, changeYear: true, yearRange: '1990:+0', maxDate: 0 });
-  $('#IfscCode').on('input', function () { this.value = this.value.toUpperCase(); });
-  $('#AccountNo, #IncomeSelf, #IncomeOther, #PropertyValue').on('keypress', function (e) { if (e.which && (e.which < 48 || e.which > 57)) e.preventDefault(); });
+  $('#IncomeSelf, #IncomeOther').on('keypress', function (e) { if (e.which && (e.which < 48 || e.which > 57)) e.preventDefault(); });
 });
 </script>
 {% endblock %}

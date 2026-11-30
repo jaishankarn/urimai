@@ -13,6 +13,7 @@
 #   - Nine mandatory documents: Applicant Photo, Aadhaar Card, Aadhaar Consent Form, Smart Card/Ration Card/Any
 #     Address Proof, Husband Death Certificate (with registration number and date), Self-Declaration of Applicant,
 #     Widow Certificate, Any Identity Proof, Bank Passbook. Photos max 50 KB, documents max 200 KB; PDF, JPEG, JPG, PNG.
+#   (The practice portal allows up to 5 MB, since phone photos of documents are larger.)
 #   - Payment of Rs 10, then an acknowledgement with an application number. No captcha is mentioned.
 # Sources: livechennai.com/detailnews.asp?nav=p&newsid=76249, kalasapakkam.com/destitute-widow-pension-scheme-rev-202/,
 #   dtnext.in explainer (21 Feb 2026). They are news and guide pages, not government pages.
@@ -20,6 +21,11 @@
 # 20" question (a guide lists it as a declaration), the Property Type list, and how income and property rows are laid
 # out (one applicant row and one "others" row instead of a row per member). Confirm against the live service before
 # any real use. Never claim this is the government's form.
+# TRIMMED FOR THE DEMO (30 Nov 2026): the practice portal leaves out the account number (the bank passbook is
+# still attached), the date of birth in section 1, the IFSC code, house ownership, the death
+# certificate number, the property type, the Aadhaar Consent Form, the Self-Declaration and the identity proof; asks for
+# the property value as a band; checks only that each box was given (no formats); and makes every document optional.
+# The real service asks for all of them.
 id: demo-destitute-widow-pension-rev202
 scheme_id: destitute-widow-pension
 service_code: REV-202
@@ -35,7 +41,7 @@ site:
   pages: [/portal/rev202/can, /portal/rev202/apply, /portal/rev202/documents, /portal/rev202/payment, /portal/rev202/done]
 finish_page: /portal/rev202/done
 fingerprint:
-  labels: [citizen access number, account number, ifsc code]
+  labels: [citizen access number, pension paid to]
   min_match: 1
 fields:
 # ---- Page 1: the Citizen Access Number ----
@@ -66,7 +72,7 @@ fields:
   label: { en: District (auto-filled from the CAN), ta: மாவட்டம் (CAN இலிருந்து) }
 - key: account_type
   page: /portal/rev202/apply
-  find: { selector: "#AccountType", labels: [account type] }
+  find: { selector: "#AccountType", labels: [pension paid to] }
   mode: fill
   kind: choice
   source: ask
@@ -75,16 +81,6 @@ fields:
     Post Office: [post office, post, அஞ்சலகம், தபால் நிலையம், thabal]
   label: { en: Account type, ta: கணக்கு வகை }
   ask: { en: "Is your account in a bank or a post office? The pension is paid into it.", ta: "உங்கள் கணக்கு வங்கியிலா அஞ்சலகத்திலா? ஓய்வூதியம் அதில் செலுத்தப்படும்." }
-- key: account_no
-  page: /portal/rev202/apply
-  find: { selector: "#AccountNo", labels: [account number] }
-  mode: user
-  say: { en: "Please type your account number in the highlighted box yourself. I will not see or store it. Say done when finished.", ta: "உங்கள் கணக்கு எண்ணை ஒளிரும் பெட்டியில் நீங்களே தட்டச்சு செய்யுங்கள். நான் அதைப் பார்க்கவோ சேமிக்கவோ மாட்டேன். முடிந்ததும் 'முடிந்தது' என்று சொல்லுங்கள்." }
-- key: ifsc
-  page: /portal/rev202/apply
-  find: { selector: "#IfscCode", labels: [ifsc code] }
-  mode: user
-  say: { en: "Please type the IFSC code from your passbook in the highlighted box yourself. Say done when finished.", ta: "வங்கிப் புத்தகத்தில் உள்ள IFSC குறியீட்டை ஒளிரும் பெட்டியில் நீங்களே தட்டச்சு செய்யுங்கள். முடிந்ததும் 'முடிந்தது' என்று சொல்லுங்கள்." }
 - key: destitute
   page: /portal/rev202/apply
   find: { selector: "input[name=DestituteStatus]", labels: [destitute widow] }
@@ -108,17 +104,6 @@ fields:
     "No": ["no", இல்லை]
   label: { en: BPL family, ta: வறுமைக் கோட்டிற்குக் கீழ் }
   ask: { en: "Is your family below the poverty line (BPL)?", ta: "உங்கள் குடும்பம் வறுமைக் கோட்டிற்குக் கீழ் உள்ளதா?" }
-- key: house_owned
-  page: /portal/rev202/apply
-  find: { selector: "input[name=HouseOwned]", labels: [owns a house] }
-  mode: fill
-  kind: choice
-  source: ask
-  aliases:
-    "Yes": ["yes", ஆம்]
-    "No": ["no", இல்லை]
-  label: { en: Owns a house, ta: சொந்த வீடு }
-  ask: { en: "Do you own a house?", ta: "உங்களுக்குச் சொந்த வீடு உள்ளதா?" }
 - key: remarried
   page: /portal/rev202/apply
   find: { selector: "input[name=Remarried]", labels: [remarried] }
@@ -135,12 +120,15 @@ fields:
   find: { selector: "input[name=MajorSonAtHome]", labels: [son or grandson] }
   mode: fill
   kind: choice
-  source: ask
+  # The conversation asked about any relative aged 18 or older living with her. "No" there means no son or grandson
+  # above 20 lives with her either; "yes" does not say which relative, so it is asked.
+  source: facts.adult_relative_at_home
+  map: { "no": "No" }
   aliases:
     "Yes": ["yes", ஆம்]
     "No": ["no", இல்லை]
-  label: { en: Son or grandson above 20 years, ta: 20 வயதுக்கு மேற்பட்ட மகன் அல்லது பேரன் }
-  ask: { en: "Do you have a son or grandson above 20 years of age?", ta: "உங்களுக்கு 20 வயதுக்கு மேற்பட்ட மகன் அல்லது பேரன் உள்ளாரா?" }
+  label: { en: Son or grandson above 20 living with you, ta: உங்களுடன் வசிக்கும் 20 வயதுக்கு மேற்பட்ட மகன் அல்லது பேரன் }
+  ask: { en: "Does a son or grandson above 20 years of age live with you?", ta: "20 வயதுக்கு மேற்பட்ட மகன் அல்லது பேரன் உங்களுடன் வசிக்கிறாரா?" }
 - key: husband_death_date
   page: /portal/rev202/apply
   find: { selector: "#HusbandDeathDate", labels: [husband's date of death] }
@@ -150,20 +138,11 @@ fields:
   source: ask
   label: { en: Husband's date of death, ta: கணவர் காலமான தேதி }
   ask: { en: "On what date did your husband pass away? It is on the death certificate. For example, 5 June 2023.", ta: "உங்கள் கணவர் எந்தத் தேதியில் காலமானார்? இறப்புச் சான்றிதழில் இருக்கும். உதாரணமாக, 5 ஜூன் 2023." }
-- key: death_cert_no
-  page: /portal/rev202/apply
-  find: { selector: "#DeathCertNo", labels: [death certificate registration] }
-  mode: fill
-  kind: text
-  format: upper
-  source: ask
-  label: { en: Death certificate registration number, ta: இறப்புச் சான்றிதழ் பதிவு எண் }
-  ask: { en: "What is the registration number on the death certificate?", ta: "இறப்புச் சான்றிதழில் உள்ள பதிவு எண் என்ன?" }
 - key: income_self
   page: /portal/rev202/apply
   find: { selector: "#IncomeSelf", labels: [applicant's monthly income] }
   mode: fill
-  kind: digits
+  kind: amount
   source: facts.own_income
   map: { none: "0" }
   label: { en: Your monthly income (rupees), ta: உங்கள் மாத வருமானம் (ரூபாய்) }
@@ -172,37 +151,29 @@ fields:
   page: /portal/rev202/apply
   find: { selector: "#IncomeOther", labels: [other family members] }
   mode: fill
-  kind: digits
+  kind: amount
   source: ask
   label: { en: Other family members' monthly income (rupees), ta: குடும்பத்தின் மற்றவர்களின் மாத வருமானம் (ரூபாய்) }
   ask: { en: "What is the total monthly income of the other people in your family, in rupees? Say 0 if none.", ta: "குடும்பத்தில் மற்றவர்களின் மொத்த மாத வருமானம் எத்தனை ரூபாய்? இல்லையென்றால் 0." }
-- key: property_type
-  page: /portal/rev202/apply
-  find: { selector: "#PropertyType", labels: [property type] }
-  mode: fill
-  kind: choice
-  source: ask
-  aliases:
-    None: [none, nothing, இல்லை]
-    House: [house, வீடு, veedu]
-    Agricultural land: [land, farm, agricultural, நிலம், விவசாய நிலம், nilam]
-    Other: [other, மற்றவை]
-  label: { en: Property type, ta: சொத்து வகை }
-  ask: { en: "What property does your family own?", ta: "உங்கள் குடும்பத்திடம் என்ன சொத்து உள்ளது?" }
 - key: property_value
   page: /portal/rev202/apply
   find: { selector: "#PropertyValue", labels: [estimated value] }
   mode: fill
-  kind: digits
-  source: ask
-  label: { en: Estimated value of all property (rupees), ta: மொத்தச் சொத்தின் மதிப்பு (ரூபாய்) }
-  ask: { en: "What is the estimated value of all the family's property, in rupees? Say 0 if none.", ta: "குடும்பத்தின் மொத்தச் சொத்தின் மதிப்பு எத்தனை ரூபாய்? இல்லையென்றால் 0." }
+  kind: choice
+  source: facts.property_value
+  map: { under_50000: "Below ₹50,000 or none", "50000_to_100000": "₹50,000 to ₹1,00,000", over_100000: "Above ₹1,00,000" }
+  aliases:
+    "Below ₹50,000 or none": [below 50000, under 50000, none, nothing, இல்லை, 50000க்கும் குறைவு]
+    "₹50,000 to ₹1,00,000": [50000 to 100000, one lakh, ஒரு லட்சம்]
+    "Above ₹1,00,000": [above one lakh, more than one lakh, over 100000, ஒரு லட்சத்திற்கு மேல்]
+  label: { en: Value of all family property, ta: குடும்பத்தின் மொத்தச் சொத்தின் மதிப்பு }
+  ask: { en: "About how much is all the family's property worth: below ₹50,000, ₹50,000 to ₹1,00,000, or more?", ta: "குடும்பத்தின் மொத்தச் சொத்தின் மதிப்பு சுமார் எவ்வளவு: ₹50,000க்கும் குறைவா, ₹50,000 முதல் ₹1,00,000 வரையா, அதற்கு மேலா?" }
 - key: save_next
   page: /portal/rev202/apply
   find: { selector: "#btnSaveNext" }
   mode: next
   say: { en: "This page is done. Please check it and press Save & Next yourself.", ta: "இந்தப் பக்கம் முடிந்தது. சரிபார்த்து, “Save & Next” பொத்தானை நீங்களே அழுத்துங்கள்." }
-# ---- Page 3: the nine documents. They are yours to attach. The agent points at them and waits; it never attaches. ----
+# ---- Page 3: the documents (six on the practice portal, none insisted on). They are yours to attach. The agent points at them and waits; it never attaches. ----
 - key: photo
   page: /portal/rev202/documents
   find: { selector: "#Photo", labels: [applicant photo] }
@@ -218,21 +189,11 @@ fields:
   find: { selector: "#DeathCertificate", labels: [death certificate] }
   mode: attach
   label: { en: "Husband's death certificate", ta: "கணவரின் இறப்புச் சான்றிதழ்" }
-- key: self_declaration
-  page: /portal/rev202/documents
-  find: { selector: "#SelfDeclaration", labels: [self-declaration] }
-  mode: attach
-  label: { en: "Self-Declaration of Applicant", ta: "விண்ணப்பதாரரின் சுய உறுதிமொழி" }
 - key: widow_certificate
   page: /portal/rev202/documents
   find: { selector: "#WidowCertificate", labels: [widow certificate] }
   mode: attach
   label: { en: "Widow Certificate", ta: "விதவைச் சான்றிதழ்" }
-- key: id_proof
-  page: /portal/rev202/documents
-  find: { selector: "#IdProof", labels: [identity proof] }
-  mode: attach
-  label: { en: "Any identity proof", ta: "ஏதேனும் அடையாளச் சான்று" }
 - key: bank_passbook
   page: /portal/rev202/documents
   find: { selector: "#BankPassbook", labels: [bank passbook] }
@@ -243,11 +204,6 @@ fields:
   find: { selector: "#AadhaarCard", labels: [aadhaar card] }
   mode: user
   say: { en: "Please attach your Aadhaar Card in the highlighted box yourself. I will not see it. Say done when it is attached.", ta: "உங்கள் ஆதார் அட்டை ஒளிரும் பெட்டியில் நீங்களே இணையுங்கள். நான் அதைப் பார்க்க மாட்டேன். இணைத்ததும் 'முடிந்தது' என்று சொல்லுங்கள்." }
-- key: aadhaar_consent
-  page: /portal/rev202/documents
-  find: { selector: "#AadhaarConsent", labels: [aadhaar consent form] }
-  mode: user
-  say: { en: "Please attach your Aadhaar Consent Form in the highlighted box yourself. I will not see it. Say done when it is attached.", ta: "உங்கள் ஆதார் ஒப்புதல் படிவம் ஒளிரும் பெட்டியில் நீங்களே இணையுங்கள். நான் அதைப் பார்க்க மாட்டேன். இணைத்ததும் 'முடிந்தது' என்று சொல்லுங்கள்." }
 - key: save_next_docs
   page: /portal/rev202/documents
   find: { selector: "#btnSaveNextDocs" }

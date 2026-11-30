@@ -125,6 +125,73 @@ def spoken_digits(text: str) -> str | None:
     return "".join(out) or None
 
 
+# ---- amounts of money: "1,000 rupees", "two thousand", "fifteen hundred", "ஆயிரத்து ஐநூறு" ----
+# Words around an amount that do not change it. Anything else ("1000 for my son") makes the reply unclear.
+AROUND_AN_AMOUNT = {
+    "rupees", "rupee", "rs", "inr", "₹", "rupaai", "rubai", "ரூபாய்", "ரூ", "ரூபா", "only", "about", "around",
+    "approximately", "roughly", "nearly", "almost", "per", "a", "month", "monthly", "every", "each", "the", "is", "its",
+    "it", "and", "income", "salary", "pay", "my", "our", "total", "சுமார்", "மாதம்", "மாசம்", "மாதத்திற்கு",
+    "மாதத்துக்கு", "வருமானம்", "சம்பளம்", "மொத்தம்", "masam", "maasam", "sumar",
+}
+NOTHING = {"nothing", "none", "nil", "no income", "no salary", "no money", "not any", "எதுவும் இல்லை", "ஒன்றும் இல்லை",
+           "வருமானம் இல்லை", "இல்லை", "illai", "ethuvum illai", "onnum illai"}
+SCALES = {"hundred": 100, "thousand": 1000, "k": 1000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000,
+          "lacs": 100_000, "crore": 10_000_000, "crores": 10_000_000, "நூறு": 100, "ஆயிரம்": 1000, "லட்சம்": 100_000,
+          "லட்சத்து": 100_000, "aayiram": 1000, "ayiram": 1000, "latcham": 100_000, "lacham": 100_000}
+# Tamil joins a number to "thousand" and "hundred" in one word.
+TAMIL_AMOUNTS = {
+    "ஆயிரத்து": 1000, "இரண்டாயிரம்": 2000, "ரெண்டாயிரம்": 2000, "இரண்டாயிரத்து": 2000, "மூவாயிரம்": 3000,
+    "மூன்றாயிரம்": 3000, "மூவாயிரத்து": 3000, "நாலாயிரம்": 4000, "நான்காயிரம்": 4000, "நாலாயிரத்து": 4000,
+    "ஐயாயிரம்": 5000, "ஐந்தாயிரம்": 5000, "அஞ்சாயிரம்": 5000, "ஐயாயிரத்து": 5000, "ஆறாயிரம்": 6000,
+    "ஆறாயிரத்து": 6000, "ஏழாயிரம்": 7000, "ஏழாயிரத்து": 7000, "எட்டாயிரம்": 8000, "எட்டாயிரத்து": 8000,
+    "ஒன்பதாயிரம்": 9000, "பத்தாயிரம்": 10_000, "பத்தாயிரத்து": 10_000, "இருநூறு": 200, "முந்நூறு": 300,
+    "முன்னூறு": 300, "நானூறு": 400, "ஐநூறு": 500, "அஞ்சூறு": 500, "அறுநூறு": 600, "எழுநூறு": 700, "எண்ணூறு": 800,
+    "தொள்ளாயிரம்": 900, "நூற்றி": 100, "ஆயிரம்ரூபாய்": 1000,
+}
+
+
+def spoken_amount(text: str) -> int | None:
+    """An amount of money, from digits or words, with a currency or "a month" around it. None if anything else is said."""
+    said = text.replace("₹", " ₹ ")
+    said = re.sub(r"(\d)\s*(k)\b", r"\1 k", said)  # "5k"
+    if said.strip() in NOTHING:
+        return 0
+    total, current, seen = 0.0, 0.0, False
+    # The kind of the last number word: two numbers side by side ("one two", "500 600") are not one amount and are
+    # left unclear, except a ten followed by a unit ("twenty five").
+    last = ""
+    for token in said.split():
+        if re.fullmatch(r"\d+(\.\d+)?", token):
+            if last:
+                return None
+            current, seen, last = current + float(token), True, "digits"
+        elif token in UNITS or token in TENS:
+            unit = token in UNITS
+            if last and not (last == "tens" and unit and 0 < UNITS[token] < 10):
+                return None
+            current, seen, last = current + (UNITS[token] if unit else TENS[token]), True, "unit" if unit else "tens"
+        elif token in SCALES:
+            last = ""
+            scale = SCALES[token]
+            if scale == 100:
+                current = (current or 1) * 100
+            else:
+                total, current = total + (current or 1) * scale, 0.0
+            seen = True
+        elif token in TAMIL_AMOUNTS:
+            last = ""
+            value = TAMIL_AMOUNTS[token]
+            if value >= 1000:
+                total, current = total + value, 0.0
+            else:
+                current += value
+            seen = True
+        elif token not in AROUND_AN_AMOUNT:
+            return None
+    amount = total + current
+    return int(round(amount)) if seen and amount == round(amount, 2) else None
+
+
 def spoken_number(text: str) -> int | None:
     """A single number such as 'fifty eight', '58', '14th' or 'twenty first'."""
     total, seen = 0, False
@@ -239,6 +306,10 @@ def normalise(field: FieldInfo, text: str) -> tuple[str | None, str | None]:
     if not text:
         return None, "not_understood"
     kind = field.kind or "text"
+    if kind == "amount":
+        # Commas inside a number group digits ("1,00,000"); elsewhere they are pauses.
+        amount = spoken_amount(_strip_fillers(clean(re.sub(r"(?<=\d),(?=\d)", "", text_in))))
+        return (str(amount), None) if amount is not None else (None, "not_understood")
     if kind in ("digits", "mobile", "pincode"):
         digits = spoken_digits(text)
         if digits is None:

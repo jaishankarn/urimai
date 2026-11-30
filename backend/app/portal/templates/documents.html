@@ -12,11 +12,11 @@
 <form id="form2" method="post" action="/portal/pension/documents" enctype="multipart/form-data">
 <table class="form">
   <tr>
-    <td class="lbl">Applicant Photo (JPG/PNG, max 500 KB) <span class="req">*</span></td>
+    <td class="lbl">Applicant Photo (JPG/PNG, max 5 MB) <span class="req">*</span></td>
     <td><input type="file" id="Photo" name="Photo" accept="image/jpeg,image/png"><span class="file-msg" id="PhotoMsg"></span>{{ err('Photo') }}</td>
   </tr>
   <tr>
-    <td class="lbl">Husband's Death Certificate (PDF/JPG/PNG, max 1 MB) <span class="req">*</span></td>
+    <td class="lbl">Husband's Death Certificate (PDF/JPG/PNG, max 5 MB) <span class="req">*</span></td>
     <td><input type="file" id="DeathCertificate" name="DeathCertificate" accept="application/pdf,image/jpeg,image/png"><span class="file-msg" id="DeathCertificateMsg"></span>{{ err('DeathCertificate') }}</td>
   </tr>
   <tr>

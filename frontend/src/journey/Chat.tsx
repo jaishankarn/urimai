@@ -9,13 +9,13 @@ type BotProps = { children: ReactNode; sub?: string; subLang?: string; badge?: s
 /** Something Urimai says, with the other language under it. */
 export function Bot({ children, sub, subLang, badge }: BotProps) {
   return (
-    <div className="max-w-[92%] shrink-0 self-start rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 shadow-soft">
+    <div className="max-w-[88%] shrink-0 self-start rounded-2xl rounded-bl-md border border-divide bg-bubble px-4 py-3 break-words shadow-[0_1px_2px_#0000000f]">
       <div>
         {children}
         {badge && <span className="ml-2 inline-block rounded-full bg-warn-tint px-2 font-semibold text-warn">{badge}</span>}
       </div>
       {sub && (
-        <p lang={subLang} className="text-muted">
+        <p lang={subLang} className="mt-1 border-t border-divide pt-1 text-muted">
           {sub}
         </p>
       )}
@@ -58,7 +58,7 @@ export default function Chat({ log, subLang, at, replies, mic, children }: Props
         <div className="mt-auto" />
         {log.map((turn, index) =>
           turn.from === 'me' ? (
-            <p key={index} className="flex max-w-[85%] shrink-0 items-center gap-2 self-end rounded-2xl rounded-br-md bg-fill px-4 py-3 break-words text-on-fill">
+            <p key={index} className="flex max-w-[85%] shrink-0 items-center gap-2 self-end rounded-2xl rounded-br-md bg-fill px-4 py-3 break-words text-on-fill shadow-[0_1px_2px_#0000001a]">
               {turn.spoken && <Icon name="mic" className="size-4" />}
               <span className="min-w-0">{turn.text}</span>
             </p>
@@ -73,8 +73,9 @@ export default function Chat({ log, subLang, at, replies, mic, children }: Props
         </div>
       </div>
       {(replies || mic) && (
-        <div className="flex flex-col gap-2 border-t border-line bg-surface p-3">
-          {replies && <div className="flex flex-wrap gap-2 *:grow">{replies}</div>}
+        <div className="flex flex-col gap-2 border-t border-divide bg-surface p-3">
+          {/* Buttons share a row evenly and wrap whole: a main button's full width would push the rest below it. */}
+          {replies && <div className="flex flex-wrap items-stretch gap-2 *:!w-auto *:grow *:basis-[9rem]">{replies}</div>}
           {mic}
         </div>
       )}

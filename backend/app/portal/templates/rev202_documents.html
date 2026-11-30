@@ -3,7 +3,7 @@
 {% macro err(name) %}{% if errors.get(name) %}<span class="err">{{ errors[name] }}</span>{% endif %}{% endmacro %}
 {% block body %}
 <h2>Destitute Widow Pension (REV-202) – Attach Documents</h2>
-<p class="note">Photos up to 50 KB, documents up to 200 KB. Formats: PDF, JPEG, JPG, PNG. All are mandatory.</p>
+<p class="note">Formats: PDF, JPEG, JPG, PNG, up to 5 MB each. Practice portal: attach what you have; files are not kept.</p>
 {% if errors %}
 <div class="summary" role="alert">
   <strong>Please correct the following:</strong>
@@ -12,9 +12,9 @@
 {% endif %}
 <form id="formDocs" method="post" action="{{ base }}/documents" enctype="multipart/form-data">
 <table class="form">
-  {% for id, label, limit in documents %}
+  {% for id, label in documents %}
   <tr>
-    <td class="lbl">{{ label }} <span class="req">*</span></td>
+    <td class="lbl">{{ label }}</td>
     <td><input type="file" id="{{ id }}" name="{{ id }}" accept="{% if id == 'Photo' %}image/jpeg,image/png{% else %}application/pdf,image/jpeg,image/png{% endif %}"><span class="file-msg" id="{{ id }}Msg"></span>{{ err(id) }}</td>
   </tr>
   {% endfor %}

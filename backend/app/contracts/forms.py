@@ -12,7 +12,7 @@ from app.contracts.scheme import Strict, Text
 
 Mode = Literal["fill", "check", "attach", "user", "next", "submit"]
 Kind = Literal["text", "name_native", "name_latin", "digits", "mobile", "pincode", "email", "date", "choice",
-               "address"]
+               "address", "amount"]
 
 # A control is sensitive if its name, id, selector or label matches this. The widget has the same detector
 # (widget/src/dom/sensitive.ts); keep the two in step. "pin code" is a postal code, not a PIN.

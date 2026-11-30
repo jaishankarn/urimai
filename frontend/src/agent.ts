@@ -32,6 +32,8 @@ export type AgentTurn = {
   first: First | null
   facts: Record<string, string | number>
   speech: string[]
+  /** The person asked to fill an application: the schemes it could be for, best first. */
+  fill: string[]
 }
 
 /** The state and what was said go in the body, so nothing personal appears in an address or a log. */
