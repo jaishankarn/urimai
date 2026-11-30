@@ -32,6 +32,8 @@ def resolve(field: FormField, facts: Facts | None) -> str | None:
     if facts is None or not field.source or not field.source.startswith("facts."):
         return None
     value = getattr(facts, field.source.removeprefix("facts."))
+    if any(str(getattr(facts, fact)) not in values for fact, values in (field.only_if or {}).items()):
+        return None
     if value is None or value == "unknown":
         return None
     value = str(value)
@@ -41,7 +43,7 @@ def resolve(field: FormField, facts: Facts | None) -> str | None:
 
 
 def plan_field(field: FormField, facts: Facts | None) -> PlanField:
-    return PlanField(**field.model_dump(exclude={"map"}),
+    return PlanField(**field.model_dump(exclude={"map", "only_if"}),
                      value=resolve(field, facts) if field.mode in ("fill", "check") else None)
 
 

@@ -113,7 +113,7 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
     runFill(plan, lang, ui, driver, {
       say: (text, badge, speak) => {
         add({ from: 'urimai', text, badge })
-        if (speak) say([text])
+        if (speak) say([typeof speak === 'string' ? { text: speak, shows: text } : text])
       },
       ask: (next) =>
         new Promise<Answer>((resolve) => {

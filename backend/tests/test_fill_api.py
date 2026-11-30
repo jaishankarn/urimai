@@ -66,3 +66,16 @@ def test_form_map_questions_and_instructions_are_speakable_but_other_text_is_not
     status = lambda lang, text: client.post("/api/voice/tts", json={"lang": lang, "text": text}).status_code
     assert status("en", ask) == 502 and status("ta", say) == 502
     assert status("en", "Say anything at all") == 403
+
+
+def test_answers_from_the_conversation_reach_the_claim_forms(client):
+    def plan(form, facts):
+        found = client.post(f"/api/forms/{form}/plan", json={"facts": facts}, headers={"origin": "http://testserver"})
+        return {f["key"]: f["value"] for f in found.json()["fields"]}
+    assert plan("demo-national-old-age-pension", {"gender": "female"})["gender"] == "Female"
+    assert plan("demo-national-family-benefit", {"gender": "male"})["claimant_gender"] == "Male"
+    assert plan("demo-pmjjby", {"gender": "female", "widowed": "yes"})["relationship"] == "Wife"
+    assert plan("demo-construction-board-death", {"gender": "male", "widowed": "yes"})["relationship"] == "Husband"
+    # Relationship follows from the gender only when it was the person's husband or wife who died.
+    assert plan("demo-pmjjby", {"gender": "female", "widowed": "unknown"})["relationship"] is None
+    assert plan("demo-pmjjby", {"gender": "transgender", "widowed": "yes"})["relationship"] is None

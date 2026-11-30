@@ -47,6 +47,9 @@ class FormField(Strict):
     # Tamil one) | carried.<key> (applicant details carried with consent; later)
     source: str | None = None
     map: dict[str, str] | None = None             # fact value -> option text; anything unmapped is asked
+    # Fill from the facts only when these other facts have these values, else ask. "Wife" follows from the gender
+    # only when it was the person's husband or wife who died.
+    only_if: dict[str, list[str]] | None = None
     aliases: dict[str, list[str]] | None = None   # option text -> spoken words in any language
     page: str                                     # path of the page this field is on
     optional: bool = False
@@ -66,6 +69,8 @@ class FormField(Strict):
             raise ValueError(f"{self.key}: a {self.mode} field needs 'say'")
         if self.mode in ("fill", "check") and not self.kind:
             raise ValueError(f"{self.key}: a {self.mode} field needs a kind")
+        if unknown := set(self.only_if or {}) - set(Facts.model_fields):
+            raise ValueError(f"{self.key}: only_if names unknown facts {sorted(unknown)}")
         if self.mode in ("user", "next", "submit") and self.source:
             raise ValueError(f"{self.key}: a {self.mode} field cannot have a source")
         if self.mode == "fill" and not self.source:

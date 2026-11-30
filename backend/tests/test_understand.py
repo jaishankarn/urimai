@@ -168,3 +168,25 @@ def test_option_codes_and_aliases_match_longer_option_text():
     assert understand(field("choice", options, aliases), "value", "M B C").value == "MBC – Most Backward Class"
     assert understand(field("choice", options, aliases), "value", "bc").value == "BC – Backward Class"
     assert understand(field("choice", options, aliases), "value", "எம் பி சி").value == "MBC – Most Backward Class"
+
+
+@pytest.mark.parametrize("kind, label, said, value", [
+    ("address", "Door number and street", "address is 12 Gandhi Street, Ramapuram, Chennai", "12 Gandhi Street, Ramapuram, Chennai"),
+    ("address", "Door number and street", "My address is 12 Gandhi Street", "12 Gandhi Street"),
+    ("text", "Late husband's name", "my husband's name was Murugan", "Murugan"),
+    ("text", "Late husband's name", "Murugan is his name", "Murugan"),
+    ("text", "Village or ward", "the village is Melur Ward 2", "Melur Ward 2"),
+    ("text", "Taluk", "taluk: Melur", "Melur"),
+    ("text", "Nature of work", "he was a mason", "mason"),
+    ("pincode", "PIN code", "the pin code is 6 0 0 0 0 1", "600001"),
+    ("digits", "Age", "my age is 64", "64"),
+    ("date", "Date of death", "the date of death is 5 June 2023", "2023-06-05"),
+    ("address", "கதவு எண், தெரு", "என் முகவரி 12 காந்தி தெரு", "12 காந்தி தெரு"),
+])
+def test_the_words_before_a_value_are_not_typed(kind, label, said, value):
+    assert understand(FieldInfo(key="f", kind=kind, label=label), "value", said).value == value
+
+
+@pytest.mark.parametrize("said", ["No. 5, Isaac Street", "Ward 2", "heart attack is what the doctor said", "Indian Bank"])
+def test_a_value_that_only_contains_is_is_kept_whole(said):
+    assert understand(FieldInfo(key="f", kind="text", label="Cause of death"), "value", said).value == said

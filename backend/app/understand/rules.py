@@ -37,7 +37,9 @@ COMMANDS: dict[str, list[str]] = {
 }
 # Leading words people add before a value ("my number is ...").
 FILLERS = ["my name is", "my number is", "my mobile number is", "the number is", "my pin code is", "it is", "its",
-           "it's", "this is", "i am", "i live in", "என் பெயர்", "என் எண்", "என் பெயர்", "பெயர்", "en peyar",
+           "it's", "this is", "i am", "i live in", "i live at", "we live in", "we live at", "i stay in", "i stay at",
+           "i am from", "im from", "i'm from", "he was a", "she was a", "he worked as a", "she worked as a", "he was", "she was", "he is", "she is", "they were", "he worked as",
+           "she worked as", "it was", "called", "it is called", "என் பெயர்", "என் எண்", "என் பெயர்", "பெயர்", "en peyar",
            "en per", "en number"]
 
 UNITS = {
@@ -87,6 +89,56 @@ def _command(text: str, prefix: bool) -> tuple[str, str] | None:
             if prefix and text.startswith(phrase + " ") and (best is None or len(phrase) > len(best[2])):
                 best = (intent, text[len(phrase) + 1:].strip(), phrase)
     return (best[0], best[1]) if best else None
+
+
+# Lead-ins such as "address is", "my husband's name was", "the pin code is" or "village: ". The words before the verb
+# are dropped only when every one of them is a possessive, a word of the field's own label or a common form noun, so
+# a value that merely contains "is" is kept whole.
+LEAD_OWNERS = {"my", "the", "our", "his", "her", "their", "your", "its", "it", "this", "that", "full", "late",
+               "என்", "எனது", "என்னுடைய", "எங்கள்", "எங்களுடைய", "அவர்", "அவருடைய", "அவரது", "en", "enga", "ennoda"}
+LEAD_NOUNS = {"name", "address", "number", "no", "mobile", "phone", "cell", "contact", "pin", "pincode", "code",
+              "postal", "post", "village", "town", "city", "ward", "taluk", "block", "district", "street", "door",
+              "house", "home", "place", "area", "locality", "panchayat", "age", "date", "birth", "death", "cause",
+              "work", "job", "occupation", "relationship", "relation", "husband", "husbands", "wife", "wifes",
+              "father", "fathers", "mother", "mothers", "of", "and", "or", "current", "permanent",
+              "பெயர்", "முகவரி", "எண்", "கைபேசி", "தொலைபேசி", "கிராமம்", "ஊர்", "வட்டம்", "மாவட்டம்", "தெரு",
+              "கதவு", "வீடு", "அஞ்சல்", "குறியீடு", "பின்கோடு", "வயது", "தேதி", "வேலை", "கணவர்", "கணவரின்",
+              "மனைவி", "மனைவியின்", "peyar", "per", "mugavari", "oor", "ooru"}
+# A verb is a whole word (Tamil letters are not all "word" characters to re, so no \b); ":" and "=" may touch.
+LEAD_VERB = r"(?:(?<!\S)(?:is|was|are|were|will be|would be|ஆகும்|என்பது)(?!\S)|[:=])"
+# A Tamil reply puts the noun first and no verb: "என் முகவரி 12 காந்தி தெரு". Without a verb, only after a possessive.
+
+
+def _lead_words(field: "FieldInfo | None") -> set[str]:
+    label = clean(field.label) if field and field.label else ""
+    return LEAD_OWNERS | LEAD_NOUNS | set(label.split())
+
+
+def strip_lead_in(text: str, field: "FieldInfo | None") -> str:
+    """'Address is 12 Gandhi Street' -> '12 Gandhi Street'. Case and punctuation of the value are kept."""
+    allowed = _lead_words(field)
+
+    def lead(words: str) -> bool:
+        said = clean(words).split()
+        return all(w in allowed for w in said)
+
+    # "address is ...", "my husband's name was ...", "taluk: ...", "is ..."
+    found = re.match(rf"^\s*(.*?)\s*{LEAD_VERB}\s*(\S.*)$", text, flags=re.I | re.S)
+    if found and lead(found.group(1)):
+        return found.group(2).strip()
+    # "Murugan is his name", "12 Gandhi Street is my address"
+    tail = re.match(rf"^(.+?)\s+(?:is|was)\s+(\S+(?:\s+\S+){{0,3}})\s*[.!]?\s*$", text, flags=re.I | re.S)
+    if tail and clean(tail.group(2)).split()[:1] and clean(tail.group(2)).split()[0] in LEAD_OWNERS and lead(tail.group(2)):
+        return tail.group(1).strip()
+    # No verb: "my address 12 Gandhi Street", "என் முகவரி 12 காந்தி தெரு"
+    words = text.split()
+    if words and clean(words[0]) in LEAD_OWNERS - {"it", "this", "that", "the"}:
+        n = 1
+        while n < len(words) - 1 and clean(words[n]) and lead(words[n]):
+            n += 1
+        if n > 1:
+            return " ".join(words[n:]).strip()
+    return text
 
 
 def _strip_fillers(text: str) -> str:
@@ -301,6 +353,7 @@ def match_option(text: str, options: list[str], aliases: dict[str, list[str]] | 
 
 def normalise(field: FieldInfo, text: str) -> tuple[str | None, str | None]:
     """(value, None) or (None, problem line key)."""
+    text = strip_lead_in(text, field)
     text_in = text.translate(TAMIL_DIGITS)
     text = _strip_fillers(clean(text))
     if not text:

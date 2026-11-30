@@ -26,8 +26,9 @@ export type Prompt = {
 export type Answer = { kind: 'text'; text: string } | { kind: 'choice'; value: string } | { kind: 'skip' } | { kind: 'stop' } | { kind: 'done' }
 
 export type Hooks = {
-  /** `speak` is for fixed lines only: the voice service refuses to say anything that is not the app's own words. */
-  say: (text: string, badge?: string, speak?: boolean) => void
+  /** `speak` is for fixed lines only: the voice service refuses to say anything that is not the app's own words.
+   * A string is a fixed line spoken in place of the shown text, which holds something the page gave (a number). */
+  say: (text: string, badge?: string, speak?: boolean | string) => void
   /** Shows a question and resolves with what the person did. */
   ask: (prompt: Prompt) => Promise<Answer>
   /** Takes the question down (used when the page moved on by itself). */
@@ -320,7 +321,8 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         const ref = driver.acknowledgement()
         driver.clear()
         if (left.length) hooks.say(L('fill_blank_at_end', { labels: left.join(', ') }))
-        hooks.say(`${L('fill_all_done', { ref })} ${L('fill_ack_note')}`)
+        // The number comes from the page, so it is shown, and a fixed line saying where to find it is spoken.
+        hooks.say(`${L('fill_all_done', { ref })} ${L('fill_ack_note')}`, undefined, L('fill_all_done_spoken'))
         hooks.status('')
         return
       }
