@@ -125,13 +125,14 @@ def test_the_portal_reports_problems_and_never_sends_private_numbers_back(client
     assert blank.text.count('class="err"') == len(required)
     bad = client.post(base + "/apply", data={**good(spec), required[0]["id"]: ""}).text
     assert "123456789012" not in bad and "SBIN0001234" not in bad
-    client.post(base + "/apply", data=good(spec))
-    nothing = client.post(base + "/documents", data={})
-    assert nothing.url.path == base + "/documents"
-    assert nothing.text.count('class="err"') == sum(1 for d in spec["documents"] if d.get("required"))
-    too_big = {**uploads(spec), spec["documents"][0]["id"]: ("big.png", b"0" * 1_000_001, "image/png")}
-    assert "up to 1 MB" in client.post(base + "/documents", files=too_big).text
-    client.post(base + "/documents", files=uploads(spec))
+    # Like the other practice forms: only "was it given", no format checks, so a demo is not held up by them.
+    loose = {**good(spec), **{f["id"]: "abc" for f in fields(spec) if f["type"] not in ("choice", "district")}}
+    assert client.post(base + "/apply", data=loose).url.path == base + "/documents"
+    # No document is insisted on, but a file that is attached is still limited in kind and size.
+    first = spec["documents"][0]["id"]
+    for wrong in (("big.png", b"0" * (5 * 1024 * 1024 + 1), "image/png"), ("a.txt", b"hello", "text/plain")):
+        assert "up to 5 MB" in client.post(base + "/documents", files={first: wrong}).text
+    assert client.post(base + "/documents", data={}).url.path == f"{base}/{final_page(spec)}"
     if not spec["charge"]:
         unticked = client.post(base + "/declaration", data={})
         assert unticked.url.path == base + "/declaration" and "Tick the declaration" in unticked.text

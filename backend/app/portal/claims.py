@@ -3,7 +3,8 @@ follows). Each form is apply -> documents -> declaration or payment -> acknowled
 page first where the real route is e-Sevai.
 
 Same rules as the other practice forms: a stand-in for a third-party site, data in memory per browser cookie, private
-numbers never sent back, everything cleared after the acknowledgement.
+numbers never sent back, everything cleared after the acknowledgement. Like the REV-202 practice form, it checks only
+that each required box was given (no formats) and insists on no document, so a demo is not held up.
 """
 import datetime as dt
 import re
@@ -16,20 +17,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.portal.data import DISTRICTS
-from app.portal.routes import DOC_TYPES, HERE, TTL, Sessions, parse_dob
+from app.portal.routes import DOC_TYPES, HERE, MAX_FILE, TTL, Sessions
 
 BASE = "/portal/claim"
 SPECS: dict[str, dict] = yaml.safe_load((HERE / "claims.yaml").read_text(encoding="utf-8"))["forms"]
 PRIVATE = ("account", "ifsc")
-LIMIT = 1_000_000  # the practice portal's own limit per file
-PATTERNS = {
-    "digits": (r"\d{1,9}", "Enter {} in digits."),
-    "mobile": (r"\d{10}", "Enter a 10-digit mobile number."),
-    "pincode": (r"\d{6}", "Enter a 6-digit PIN code."),
-    "email": (r"[^@\s]+@[^@\s]+\.[^@\s]+", "Enter a valid email address."),
-    "account": (r"\d{9,18}", "Enter a valid account number (9 to 18 digits)."),
-    "ifsc": (r"[A-Za-z]{4}0[A-Za-z0-9]{6}", "Enter a valid IFSC code (for example SBIN0001234)."),
-}
 
 
 def final_page(spec: dict) -> str:
@@ -47,7 +39,7 @@ def options(field: dict) -> list[tuple[str, str]]:
     return [(o, o) for o in field.get("options", [])]
 
 
-def check(spec: dict, values: dict[str, str], today: dt.date) -> dict[str, str]:
+def check(spec: dict, values: dict[str, str]) -> dict[str, str]:
     errors = {}
     for f in boxes(spec):
         key, label, value = f["id"], f["label"], values.get(f["id"], "")
@@ -55,18 +47,9 @@ def check(spec: dict, values: dict[str, str], today: dt.date) -> dict[str, str]:
         if not value:
             if f.get("required"):
                 errors[key] = f"{'Select' if picked else 'Enter'}: {label}."
-        elif picked:
-            if value not in dict(options(f)):
-                errors[key] = f"Select: {label}."
-        elif f["type"] == "date":
-            date = parse_dob(value)
-            if date is None or (date > today and not f.get("future")):
-                errors[key] = f"Enter a valid date (dd/mm/yyyy): {label}."
-        elif f["type"] in PATTERNS:
-            pattern, message = PATTERNS[f["type"]]
-            if not re.fullmatch(pattern, value):
-                errors[key] = message.format(label)
-        elif len(value) > 200:
+        elif picked and value not in dict(options(f)):
+            errors[key] = f"Select: {label}."
+        elif len(value) > 200:  # a safety limit on what is held in memory, not a format rule
             errors[key] = f"Keep to 200 letters: {label}."
     return errors
 
@@ -147,7 +130,7 @@ def router() -> APIRouter:
             return go(back, data)
         form = await request.form()
         values = {f["id"]: str(form.get(f["id"], "")).strip() for f in boxes(spec)}
-        errors = check(spec, values, dt.date.today())
+        errors = check(spec, values)
         shown = {**values, **{f["id"]: "" for f in boxes(spec) if f["type"] in PRIVATE}}
         if errors:
             return apply_page(request, spec, data, shown, errors)
@@ -171,12 +154,9 @@ def router() -> APIRouter:
         for doc in spec["documents"]:
             upload = form.get(doc["id"])
             # one byte past the limit is enough to know it is too big
-            content = await upload.read(LIMIT + 1) if hasattr(upload, "read") else b""
-            if not content:
-                if doc.get("required"):
-                    errors[doc["id"]] = f"Attach: {doc['label']}."
-            elif upload.content_type not in DOC_TYPES or len(content) > LIMIT:
-                errors[doc["id"]] = f"Wrong file for {doc['label']}. Use PDF, JPG or PNG up to 1 MB."
+            content = await upload.read(MAX_FILE + 1) if hasattr(upload, "read") else b""
+            if content and (upload.content_type not in DOC_TYPES or len(content) > MAX_FILE):
+                errors[doc["id"]] = f"Wrong file for {doc['label']}. Use PDF, JPG or PNG up to 5 MB."
         if errors:
             return page(request, "claim_documents.html", spec, data, errors=errors)
         data["docs"] = True  # the files themselves are not kept

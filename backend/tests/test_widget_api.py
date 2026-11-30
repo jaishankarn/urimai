@@ -76,9 +76,11 @@ def test_forms_are_listed_by_scheme(client):
     listed = client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()
     # The widget's form, and the one the website's own agent fills (flagged, so each button finds its own).
     assert {f["form_id"]: f["agent"] for f in listed} == {FORM: False, "demo-destitute-widow-pension-rev202": True}
-    # Every scheme has a form of its own, so each is offered that one and never another scheme's.
+    # A scheme with a form of its own is offered that one.
     assert [f["form_id"] for f in client.get("/api/forms", params={"scheme_id": "pmsby"}).json()] == ["demo-pmsby"]
-    assert client.get("/api/forms", params={"scheme_id": "nope"}).json() == []
+    # A scheme with no form of its own is offered the practice form the agent fills; never the widget's form.
+    assert [f["form_id"] for f in client.get("/api/forms", params={"scheme_id": "nope"}).json()] == [
+        "demo-destitute-widow-pension-rev202"]
 
 
 def test_handoff_url_points_at_the_form_with_a_fragment(client):

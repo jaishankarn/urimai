@@ -67,7 +67,7 @@ Every one of the nine schemes has a practice form that Urimai fills beside the c
 | Construction board death | Form D of the 1994 scheme, from a summary of an unofficial copy |
 | Drivers' board death | A concept: no drivers' form could be read, so it borrows Form IX's questions |
 
-Aadhaar, PAN, ration card, voter ID and BPL ID number boxes are left out on purpose. Account numbers, documents, declarations, payments and the final button are always the person's own, and nothing is sent anywhere. The forms are in `backend/app/portal/claims.yaml`; what Urimai asks is in `backend/app/content/forms/`.
+Aadhaar, PAN, ration card, voter ID and BPL ID number boxes are left out on purpose. Account numbers, documents, declarations, payments and the final button are always the person's own, and nothing is sent anywhere. So that a demo is not held up, the practice forms only check that required boxes are filled and insist on no document; real offices will ask for more. The forms are in `backend/app/portal/claims.yaml`; what Urimai asks is in `backend/app/content/forms/`.
 
 ## Run with Docker
 

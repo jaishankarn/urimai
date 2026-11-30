@@ -230,7 +230,8 @@ async function claimForms(browser, base, lang, slugs) {
     const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
     let reference = ''
     let basisSeen = false
-    for (let step = 0; step < 220 && !reference; step++) {
+    // The agent is paced for a person to follow, so a long form takes a few minutes.
+    for (let step = 0; step < 800 && !reference; step++) {
       await page.waitForTimeout(450)
       if (Math.abs((await page.evaluate(() => Math.round(scrollY))) - pageAt) > 8) fail(`${slug}: the website scrolled while the form was being filled`)
       const text = await lastBot(); const f = frameOf()

@@ -63,13 +63,13 @@ forms:
       - Disability details (only for the disability pension)
       - Signature or thumb impression, and the verification officer’s counter-signature
     documents:
-      - {id: Photo, label: Applicant photo, required: true}
-      - {id: AadhaarCard, label: Aadhaar card, required: true}
-      - {id: AadhaarConsent, label: Aadhaar consent form, required: true}
-      - {id: AddressProof, label: "Smart card, ration card or any address proof", required: true}
-      - {id: SelfDeclaration, label: Self-declaration, required: true}
-      - {id: IdProof, label: "Any identity proof (voter ID, passport, PAN or driving licence)", required: true}
-      - {id: BankPassbook, label: Bank passbook, required: true}
+      - {id: Photo, label: Applicant photo}
+      - {id: AadhaarCard, label: Aadhaar card}
+      - {id: AadhaarConsent, label: Aadhaar consent form}
+      - {id: AddressProof, label: "Smart card, ration card or any address proof"}
+      - {id: SelfDeclaration, label: Self-declaration}
+      - {id: IdProof, label: "Any identity proof (voter ID, passport, PAN or driving licence)"}
+      - {id: BankPassbook, label: Bank passbook}
     documents_note: This is the e-Sevai document list for this pension.
 
   national-widow-pension:
@@ -86,9 +86,9 @@ forms:
     sections: *nsap_pension
     left_out: *nsap_pension_left
     documents:
-      - {id: CardCopy, label: Copy of ration card or Aadhaar card, required: true}
-      - {id: AgeProof, label: Proof of age, required: true}
-      - {id: DeathCertificate, label: Husband’s death certificate, required: true}
+      - {id: CardCopy, label: Copy of ration card or Aadhaar card}
+      - {id: AgeProof, label: Proof of age}
+      - {id: DeathCertificate, label: Husband’s death certificate}
       - {id: Photo, label: Photo (optional on the specimen form)}
     documents_note: The first three are the documents listed for this pension in Tamil Nadu.
     declaration: &nsap_declaration >-
@@ -140,8 +140,8 @@ forms:
       - BPL family ID and member ID numbers
       - Signature or thumb impression, and the verification officer’s counter-signature
     documents:
-      - {id: DeathCertificate, label: Death certificate of the person who died, required: true}
-      - {id: DobProof, label: Proof of your date of birth, required: true}
+      - {id: DeathCertificate, label: Death certificate of the person who died}
+      - {id: DobProof, label: Proof of your date of birth}
       - {id: BplProof, label: Proof of being a BPL family}
     documents_note: This document list is the practice portal’s own. The real list is not confirmed.
     declaration: *nsap_declaration
@@ -202,10 +202,10 @@ forms:
       - Part 3, which the bank or post office fills in
       - Signatures of the claimant, a witness and the bank official
     documents:
-      - {id: DeathProof, label: Proof of death, required: true}
+      - {id: DeathProof, label: Proof of death}
       - {id: AccidentProof, label: "FIR or panchnama and post mortem report (death by accident within 30 days of joining)"}
-      - {id: KycProof, label: KYC document of the nominee as proof of identity, required: true}
-      - {id: Passbook, label: "First two pages of passbook, account statement or cancelled cheque", required: true}
+      - {id: KycProof, label: KYC document of the nominee as proof of identity}
+      - {id: Passbook, label: "First two pages of passbook, account statement or cancelled cheque"}
       - {id: NomineeDeathProof, label: Proof of death of the nominee (only if the nominee died first)}
       - {id: LegalHeirProof, label: Proof of being the legal heir (only if the claimant is not the nominee)}
       - {id: Receipt, label: Signed advance receipt (a paper page of the official form)}
@@ -252,11 +252,11 @@ forms:
       - *pay_account
     left_out: *insurance_left
     documents:
-      - {id: DeathProof, label: Proof of death or of permanent disability, required: true}
+      - {id: DeathProof, label: Proof of death or of permanent disability}
       - {id: PoliceReport, label: FIR or panchnama (unless a Magistrate’s certificate or hospital record is used)}
       - {id: PostMortem, label: Post mortem report (unless a Magistrate’s certificate or hospital record is used)}
-      - {id: KycProof, label: KYC document of the claimant as proof of identity, required: true}
-      - {id: Passbook, label: "First two pages of passbook, account statement or cancelled cheque", required: true}
+      - {id: KycProof, label: KYC document of the claimant as proof of identity}
+      - {id: Passbook, label: "First two pages of passbook, account statement or cancelled cheque"}
       - {id: NomineeDeathProof, label: Proof of death of the nominee (only if the nominee died first)}
       - {id: LegalHeirProof, label: Proof of being the legal heir (only if the claimant is not the nominee)}
       - {id: Receipt, label: Signed advance receipt (a paper page of the official form)}
@@ -291,7 +291,7 @@ forms:
           - {id: RegistrationNo, label: 5(a) Registration number, type: text, required: true}
           - {id: RegistrationDate, label: 5(a) Date of first registration, type: date, required: true}
           - {id: RenewalDate, label: 5(b) Date of last renewal, type: date}
-          - {id: RenewedUpTo, label: 5(b) Renewed up to, type: date, future: true}
+          - {id: RenewedUpTo, label: 5(b) Renewed up to, type: date}
       - title: 6. The death
         fields:
           - {id: PlaceOfDeath, label: 6(a) Place of death, type: text, required: true}
@@ -317,8 +317,8 @@ forms:
       - Signature or thumb impression
       - The sanction and acknowledgement sections, which the office fills in
     documents: &form_ix_documents
-      - {id: IdentityCard, label: Original identity (registration) card of the worker, required: true}
-      - {id: DeathCertificate, label: Original death certificate, required: true}
+      - {id: IdentityCard, label: Original identity (registration) card of the worker}
+      - {id: DeathCertificate, label: Original death certificate}
       - {id: LegalHeir, label: Legal heir certificate (only if there is no nominee)}
       - {id: FamilyCard, label: Copy of the family card}
       - {id: BankPage, label: First page of the bank passbook}

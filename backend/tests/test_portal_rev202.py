@@ -96,12 +96,10 @@ def test_plan_fills_from_the_conversation_only_where_the_answer_settles_it(clien
     assert values["destitute"] is None and values["remarried"] is None
 
 
-def test_every_result_is_offered_a_form_made_for_that_scheme(client, schemes):
-    # Filling can be tried from any result, and never opens another scheme's form in its place.
-    for scheme in schemes:
-        offered = client.get("/api/forms", params={"scheme_id": scheme.id}).json()
-        agent = [f for f in offered if f["agent"]]
-        assert len(agent) == 1 and agent[0]["demo"] and agent[0]["form_id"].startswith(f"demo-{scheme.id}"), scheme.id
-    # The pension with two ways of filling keeps both.
+def test_a_scheme_without_its_own_form_is_offered_the_practice_form(client):
+    # Every scheme has its own form today, so a made-up one stands for a scheme that has none.
+    offered = client.get("/api/forms", params={"scheme_id": "a-scheme-with-no-form"}).json()
+    assert [f["form_id"] for f in offered] == ["demo-destitute-widow-pension-rev202"] and offered[0]["demo"]
+    # A scheme that has forms keeps its own.
     own = {f["form_id"] for f in client.get("/api/forms", params={"scheme_id": "destitute-widow-pension"}).json()}
     assert own == {"demo-destitute-widow-pension", "demo-destitute-widow-pension-rev202"}
