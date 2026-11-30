@@ -1,4 +1,5 @@
 import type { Lang } from './api'
+import { follow } from './speaking'
 
 /** What was said, and the language it was said in (which can differ from the page's). */
 export async function transcribe(audio: Blob, lang: Lang): Promise<{ text: string; lang: Lang }> {
@@ -67,23 +68,31 @@ async function speech(text: string, lang: Lang): Promise<Blob | null> {
   }
 }
 
+/** A line to say. Give `shows` when the message on screen is worded differently from what is spoken. */
+export type Part = string | { text: string; shows: string }
+
 /** Speak saved lines one after another. Silently gives up if voice fails: the same text is on screen. */
-export async function say(parts: string[], lang: Lang): Promise<void> {
+export async function say(parts: Part[], lang: Lang): Promise<void> {
   hush()
   const mine = turn
   setTalking(true)
   try {
+    const lines = parts.map((part) => (typeof part === 'string' ? { text: part, shows: part } : part))
     // Ask for every part at once, so there is no long silence between them.
-    const prepared = parts.map((text) => speech(text, lang))
-    for (const next of prepared) {
+    const prepared = lines.map((line) => speech(line.text, lang))
+    for (const [index, next] of prepared.entries()) {
       const audio = await next
       if (!audio || mine !== turn) return
       const url = URL.createObjectURL(audio)
+      let unfollow = () => {}
       await new Promise<void>((done) => {
         player.onended = player.onerror = player.onpause = () => done()
         player.src = url
+        // After the new sound is set, so the last clip's position is never read as this one's.
+        unfollow = follow(player, lines[index].shows, lines[index].shows === lines[index].text)
         player.play().catch(() => done())
       })
+      unfollow()
       URL.revokeObjectURL(url)
       if (mine !== turn) return
     }
