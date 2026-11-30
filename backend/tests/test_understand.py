@@ -182,6 +182,20 @@ def test_option_codes_and_aliases_match_longer_option_text():
     ("digits", "Age", "my age is 64", "64"),
     ("date", "Date of death", "the date of death is 5 June 2023", "2023-06-05"),
     ("address", "கதவு எண், தெரு", "என் முகவரி 12 காந்தி தெரு", "12 காந்தி தெரு"),
+    ("address", "Address", "okay my address is 12 Gandhi Street", "12 Gandhi Street"),
+    ("text", "Applicant name", "yes my name is Selvi", "Selvi"),
+    ("text", "Applicant name", "my name is Selvi, that's it", "Selvi"),
+    ("text", "Applicant name", "Selvi only", "Selvi"),
+    ("text", "Applicant name", "my name is A Murugan", "A Murugan"),
+    ("text", "Village or locality", "we are from Melur", "Melur"),
+    ("text", "Nature of work", "he was working as a mason", "mason"),
+    ("text", "Cause of death", "it was a heart attack", "heart attack"),
+    ("digits", "Age", "I am 64 years old", "64"),
+    ("digits", "Age of the nominee", "age 64", "64"),
+    ("pincode", "PIN code", "pin code 625106", "625106"),
+    ("date", "Date of death", "he died on 5 June 2023", "2023-06-05"),
+    ("date", "Date of birth", "I was born on 14 March 1962", "1962-03-14"),
+    ("text", "பெயர்", "என் பெயர் செல்வி ஆகும்", "செல்வி"),
 ])
 def test_the_words_before_a_value_are_not_typed(kind, label, said, value):
     assert understand(FieldInfo(key="f", kind=kind, label=label), "value", said).value == value
