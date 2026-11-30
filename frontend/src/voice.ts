@@ -3,10 +3,15 @@ import { follow, LEVEL_STEP_S, levelsOf } from './speaking'
 
 /** What was said, and the language it was said in (which can differ from the page's). */
 export async function transcribe(audio: Blob, lang: Lang): Promise<{ text: string; lang: Lang }> {
-  const response = await fetch(`/api/voice/stt?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': audio.type }, body: audio })
-  if (!response.ok) throw new Error(`speech to text returned ${response.status}`)
-  const heard = await response.json()
-  return { text: heard.text, lang: heard.lang === 'ta' || heard.lang === 'en' ? heard.lang : lang }
+  writingDown.set(true)
+  try {
+    const response = await fetch(`/api/voice/stt?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': audio.type }, body: audio })
+    if (!response.ok) throw new Error(`speech to text returned ${response.status}`)
+    const heard = await response.json()
+    return { text: heard.text, lang: heard.lang === 'ta' || heard.lang === 'en' ? heard.lang : lang }
+  } finally {
+    writingDown.set(false)
+  }
 }
 
 // ---- hands-free and mute ----
@@ -29,6 +34,8 @@ function setting(start: boolean) {
 }
 export const handsFree = setting(true)
 export const muted = setting(false)
+/** On while what the person said is being turned into words, so the chat can hold their place at once. */
+export const writingDown = setting(false)
 
 // ---- speaking ----
 const player = new Audio()

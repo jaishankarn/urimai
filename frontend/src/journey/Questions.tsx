@@ -21,10 +21,12 @@ type Props = {
   subLang: string
   /** The microphone, when the person is talking. */
   mic?: ReactNode
+  /** The answer just given, while Urimai works on the reply. */
+  sending?: Turn
 }
 
 /** One question at a time. Render with key={question.id} so typed input resets between questions. */
-export default function Questions({ ui, question, position, total, answer, onAnswer, onBack, onText, onReplay, log, sub, subLang, mic }: Props) {
+export default function Questions({ ui, question, position, total, answer, onAnswer, onBack, onText, onReplay, log, sub, subLang, mic, sending }: Props) {
   const [typed, setTyped] = useState(answer && answer !== 'unknown' ? answer : '')
   const [invalid, setInvalid] = useState(false)
   const speaking = useSpeaking()
@@ -112,7 +114,7 @@ export default function Questions({ ui, question, position, total, answer, onAns
   )
 
   return (
-    <Chat log={log} subLang={subLang} at={question.id} replies={replies} mic={mic} current={question.text}>
+    <Chat log={log} subLang={subLang} at={question.id} replies={replies} mic={mic} current={question.text} sending={sending}>
       {total > 0 && <p className="text-muted">{ui.question_of.replace('{n}', String(position)).replace('{total}', String(total))}</p>}
       <Bot sub={sub} subLang={subLang} speaking={asked !== null}>
         <h2 id="question" className="text-xl leading-snug font-bold">

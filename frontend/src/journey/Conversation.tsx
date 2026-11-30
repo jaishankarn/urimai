@@ -42,6 +42,8 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   const [log, setLog] = useState<Turn[]>([])
   const [turn, setTurn] = useState<AgentTurn | null>(null)
   const [busy, setBusy] = useState(false)
+  // The person's latest message, shown while the reply is on its way. The reply puts it into the log, in order.
+  const [sending, setSending] = useState<Turn | undefined>()
   const [outcome, setOutcome] = useState<Pick<AgentTurn, 'results' | 'first' | 'facts'> | null>(null)
   const [found, setFound] = useState<{ id: number; reply: Reply } | null>(null)
   const [panel, setPanel] = useState<PanelName>('benefits')
@@ -126,6 +128,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
     setBusy(true)
     const before = pending.current
     const me: Turn[] = mine ? [{ from: 'me', ...mine }] : []
+    setSending(me[0])
     try {
       // Agreeing to voice is also what lets typed words go to the speech and AI service.
       const next = await agentTurn(speak, turn?.state ?? null, input, voice === 'on')
@@ -136,6 +139,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
       pending.current = asking && lines.at(-1)?.text === asking.text ? lines.pop()! : asking ? before : null
       const keptWaiting = pending.current === before
       setLog((earlier) => [...earlier, ...(before && !keptWaiting ? [before] : []), ...me, ...lines])
+      setSending(undefined)
       setTurn(next)
       setDocuments(null)
       if (next.results) setOutcome({ results: next.results, first: next.first, facts: next.facts })
@@ -153,7 +157,10 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
       if (spoke.current) say(next.speech, speak)
       if (next.fill?.length) void fillAsked(next.fill, next.facts, current)
     } catch {
-      if (current === run.current) setLog((earlier) => [...earlier, ...me, { from: 'urimai', text: ui.error_check }])
+      if (current === run.current) {
+        setLog((earlier) => [...earlier, ...me, { from: 'urimai', text: ui.error_check }])
+        setSending(undefined)
+      }
     } finally {
       if (current === run.current) {
         waiting.current = false
@@ -331,14 +338,16 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           sub={other.questions.find((q) => q.id === question.id)!.text}
           subLang={otherLang}
           mic={mic}
+          sending={sending}
         />
       )
     }
     return (
-      <Chat log={log} subLang={otherLang} at={`${stage}-${log.length}`} replies={quick.length > 0 && quick.length <= FEW ? replies(chip) : undefined} mic={mic}>
+      <Chat log={log} subLang={otherLang} at={`${stage}-${log.length}`} replies={quick.length > 0 && quick.length <= FEW ? replies(chip) : undefined} mic={mic} sending={sending}>
         {quick.length > FEW && <div className="flex flex-wrap gap-2">{replies(pill)}</div>}
+        {/* The dots under the person's message show the wait; this says so to someone who cannot see them. */}
         {busy && (
-          <p role="status" className="text-muted">
+          <p role="status" className="sr-only">
             {ui.chat_searching}
           </p>
         )}

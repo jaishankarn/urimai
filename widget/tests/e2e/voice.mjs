@@ -221,6 +221,76 @@ async function muting(browser, base) {
   return 'silent at once, silent until unmuted'
 }
 
+/** What the person says is in the chat at once, below the question it answers; the reply comes after. */
+async function seesOwnWords(browser, base) {
+  const { page, content, hear, close } = await voicePage(browser, base, { said: 'yes', clip: spokenWav(0.4, 0) })
+  await page.locator('button[data-quick]').first().click()
+  await page.locator('#question').waitFor()
+  await page.locator('[data-voice]').click()
+  await dialog(page).locator('[data-accept]').click()
+  await page.locator('[data-hands-free]').click()
+  await until(page, (s) => s.state === 'ready', 8000, 'not ready to talk')
+  // Turning speech into text takes a while, and so does the reply.
+  hear({ delay: 1500 })
+  let replyDelay = 2000
+  let replyFails = false
+  await page.route('**/api/agent/turn', async (route) => {
+    await new Promise((r) => setTimeout(r, replyDelay))
+    return replyFails ? route.fulfill({ status: 500, body: '' }) : route.continue()
+  })
+  const chat = () => page.evaluate(() => {
+    const column = document.querySelector('[data-column=chat]')
+    const view = column.querySelector('.overflow-y-auto')
+    const inView = (e) => { if (!e) return false; const a = e.getBoundingClientRect(); const v = view.getBoundingClientRect(); return a.top >= v.top - 2 && a.bottom <= v.bottom + 2 }
+    const mine = [...column.querySelectorAll('[data-mine]')]
+    const pending = column.querySelector('[data-mine=pending]')
+    const question = document.getElementById('question')
+    return {
+      mine: mine.map((e) => e.innerText.trim()), pending: pending ? pending.innerText.trim() : null, seen: inView(pending),
+      belowQuestion: pending && question ? Boolean(question.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+      thinking: Boolean(column.querySelector('[data-thinking]')), question: question?.innerText ?? '',
+    }
+  })
+  const speak = async () => {
+    await page.locator('[data-mic]').click()
+    await until(page, (s) => s.state === 'listening', 4000, 'not listening')
+    await page.waitForTimeout(500)
+    await page.locator('[data-mic]').click()
+  }
+  const before = await chat()
+  await speak()
+  await page.waitForTimeout(500) // the words are not back yet
+  const first = await chat()
+  if (first.pending === null) fail('nothing of mine showed when I stopped talking')
+  if (first.pending !== '' || !first.seen || !first.belowQuestion || first.thinking) fail(`while my words are being written down: ${JSON.stringify(first)}`)
+  await page.waitForTimeout(1500) // words back, reply still on its way
+  const second = await chat()
+  if (second.pending !== 'yes' || !second.seen || !second.belowQuestion || !second.thinking) fail(`before the reply, I should see my words and that Urimai is thinking: ${JSON.stringify(second)}`)
+  if (second.question !== before.question) fail('the question changed before the reply arrived')
+  await page.waitForFunction((q) => document.getElementById('question')?.innerText !== q, before.question, { timeout: 8000 })
+  const after = await chat()
+  if (after.pending !== null || after.thinking) fail(`something was left waiting after the reply: ${JSON.stringify(after)}`)
+  if (after.mine.filter((t) => t === 'yes').length !== 1 || after.mine.length !== before.mine.length + 1) fail(`my words should be in the chat once: ${after.mine.join(' | ')}`)
+  // Speech that could not be written down leaves no empty bubble behind.
+  hear({ status: 502 })
+  await speak()
+  await until(page, (s) => s.state === 'problem', 6000, 'no problem was reported')
+  const failed = await chat()
+  if (failed.pending !== null || failed.mine.length !== after.mine.length || failed.thinking) fail(`after speech failed: ${JSON.stringify(failed)}`)
+  // A typed message shows at once too, and stays if the reply fails.
+  replyFails = true
+  await page.locator('[data-column=chat] input:visible').first().fill('What is this?')
+  await page.locator('[data-column=chat] input:visible').first().press('Enter')
+  await page.waitForTimeout(400)
+  const typed = await chat()
+  if (typed.pending !== 'What is this?' || !typed.thinking) fail(`a typed message did not show at once: ${JSON.stringify(typed)}`)
+  await page.getByText(content.ui.error_check).waitFor({ timeout: 8000 })
+  const kept = await chat()
+  if (kept.pending !== null || kept.thinking || !kept.mine.includes('What is this?')) fail(`after the reply failed: ${JSON.stringify(kept)}`)
+  await close()
+  return 'a bubble at once, then my words, then the reply'
+}
+
 async function calm(browser, base) {
   const { page, close } = await voicePage(browser, base, { still: true, clip: spokenWav(2, 0) })
   await page.locator('[data-voice]').click()
@@ -244,4 +314,5 @@ run('Voice controls', [
   ['accepting partway through', midway],
   ['mute', muting],
   ['reduced motion', calm],
+  ['I see my own words before the reply', seesOwnWords],
 ])

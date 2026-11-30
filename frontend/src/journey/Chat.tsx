@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { onSpeaking, speakingNow, type Speaking } from '../speaking'
+import { writingDown } from '../voice'
 import Icon from './icons'
 
 /** `sub` is the same line in the other language. `badge` marks what Urimai noted down. */
@@ -59,13 +60,43 @@ type Props = {
   mic?: ReactNode
   /** The text of the message shown in `children`, so reading it aloud marks that one and not an earlier copy. */
   current?: string
+  /** What the person has just said or tapped, while Urimai works on the reply. It joins `log` with the reply. */
+  sending?: Turn
   children: ReactNode
 }
 
+/** A message from the person. */
+function Mine({ turn, pending }: { turn: Turn; pending?: boolean }) {
+  return (
+    <p data-mine={pending ? 'pending' : ''} className="flex max-w-[85%] shrink-0 items-center gap-2 self-end rounded-2xl rounded-br-md bg-fill px-4 py-3 break-words text-on-fill shadow-[0_1px_2px_#0000001a]">
+      {turn.spoken && <Icon name="mic" className="size-4" />}
+      <span className="min-w-0">{turn.text || <Dots />}</span>
+    </p>
+  )
+}
+
+/** Three dots that rise in turn: something is on its way. */
+const Dots = () => (
+  <span aria-hidden="true" className="dots">
+    <b />
+    <b />
+    <b />
+  </span>
+)
+
 /** The conversation: what has been said, what is being asked now, and the ways to answer. */
-export default function Chat({ log, subLang, at, replies, mic, current, children }: Props) {
+export default function Chat({ log, subLang, at, replies, mic, current, sending, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const now = useRef<HTMLDivElement>(null)
+
+  // The person's own message is shown the moment they stop talking: first an empty bubble while their speech is
+  // turned into words, then the words, while Urimai works on its reply. Below the question it answers.
+  const writing = useSyncExternalStore(writingDown.on, writingDown.get)
+  const mine: Turn | undefined = sending ?? (writing ? { from: 'me', text: '', spoken: true } : undefined)
+  const waiting = mine ? (sending ? 'reply' : 'words') : ''
+  useEffect(() => {
+    if (waiting && box.current) box.current.scrollTo({ top: box.current.scrollHeight })
+  }, [waiting])
 
   const speaking = useSpeaking()
   // The latest message with those words: the same line may have been said before.
@@ -103,10 +134,7 @@ export default function Chat({ log, subLang, at, replies, mic, current, children
         <div className="mt-auto" />
         {log.map((turn, index) =>
           turn.from === 'me' ? (
-            <p key={index} className="flex max-w-[85%] shrink-0 items-center gap-2 self-end rounded-2xl rounded-br-md bg-fill px-4 py-3 break-words text-on-fill shadow-[0_1px_2px_#0000001a]">
-              {turn.spoken && <Icon name="mic" className="size-4" />}
-              <span className="min-w-0">{turn.text}</span>
-            </p>
+            <Mine key={index} turn={turn} />
           ) : (
             <Bot key={index} sub={turn.sub} subLang={subLang} badge={turn.badge} speaking={index === lit}>
               <Said text={turn.text} said={index === lit ? speaking : null} />
@@ -115,6 +143,12 @@ export default function Chat({ log, subLang, at, replies, mic, current, children
         )}
         <div ref={now} className="flex shrink-0 flex-col gap-3">
           {children}
+          {mine && <Mine turn={mine} pending />}
+          {sending && (
+            <div data-thinking aria-hidden="true" className="shrink-0 self-start rounded-2xl rounded-bl-md border border-divide bg-bubble px-4 py-3 text-muted">
+              <Dots />
+            </div>
+          )}
         </div>
       </div>
       {(replies || mic) && (
