@@ -11,8 +11,8 @@ usual problems.
 | Project | `urimai-demo` |
 | VM | `urimai-vm`, e2-standard-2 (2 vCPU, 8 GB), Ubuntu 24.04, 30 GB disk |
 | Zone | `asia-south1-a` (Mumbai) |
-| Static IP | `34.93.135.58`, reserved as `urimai-ip` (region `asia-south1`) |
-| Domain | `34-93-135-58.sslip.io`: sslip.io resolves this name to the IP itself, so no DNS setup is needed |
+| Static IP | reserved as `urimai-ip` (region `asia-south1`). The address is not written here; see `gcloud compute addresses describe urimai-ip --region=asia-south1 --project=urimai-demo`. |
+| Domain | `<IP with dashes>.sslip.io`, kept as `SITE_ADDRESS` in the VM's `.env`: sslip.io resolves this name to the IP itself, so no DNS setup is needed |
 | Firewall | rule `allow-web`: TCP 80 and 443 and UDP 443, to VMs tagged `web`. Postgres and port 3000 are not reachable from outside. |
 | App folder on the VM | `/opt/urimai`, a clone of `https://github.com/jaishankarn/urimai.git` |
 | Secrets on the VM | `/opt/urimai/.env` (mode 600): `SARVAM_API_KEY`, `POSTGRES_PASSWORD`, `SITE_ADDRESS` |
@@ -111,17 +111,15 @@ Return to normal later with `git checkout main && git pull` and the same `up -d 
 
 ## Check that it works
 
-From any computer:
+On the VM, ask the live site for its health. The address comes from the VM's own `.env`:
 
 ```bash
-curl https://34-93-135-58.sslip.io/api/health
+cd /opt/urimai
+curl -s "https://$(grep '^SITE_ADDRESS=' .env | cut -d= -f2)/api/health"
 ```
 
-A healthy answer has all of these:
-
-```json
-{"status":"ok","sarvam_configured":true,"database":true,"semantic_search":true,"ai":"sarvam","voice_ready":true}
-```
+A healthy answer has `"status":"ok"`, and `sarvam_configured`, `database`, `semantic_search` and `voice_ready` all
+`true`.
 
 - `sarvam_configured: false` means the key is missing from `/opt/urimai/.env`. See the next section.
 - `database: false` for more than about two minutes: look at the logs.
@@ -249,7 +247,7 @@ chmod 600 .env
 sudo docker compose -f docker-compose.yml -f deploy/gcp/docker-compose.gcp.yml up -d --build
 ```
 
-A new IP means a new link: change `SITE_ADDRESS`, and the live link above.
+A new IP means a new link: change `SITE_ADDRESS` in the VM's `.env`.
 
 Budget alert (the billing account is in INR):
 
@@ -262,7 +260,7 @@ gcloud billing budgets create --billing-account=<BILLING_ACCOUNT_ID> --display-n
 
 ## Using your own domain later
 
-1. At the registrar, add an A record from the domain (for example `urimai.example.org`) to `34.93.135.58`.
+1. At the registrar, add an A record from the domain (for example `urimai.example.org`) to the static IP.
 2. Wait until `nslookup urimai.example.org` returns that IP.
 3. On the VM, set `SITE_ADDRESS=urimai.example.org` in `/opt/urimai/.env`, then run
    `sudo docker compose -f docker-compose.yml -f deploy/gcp/docker-compose.gcp.yml up -d`.

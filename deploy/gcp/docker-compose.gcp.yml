@@ -15,7 +15,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS, for example 34-93-135-58.sslip.io}
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env, for example <IP with dashes>.sslip.io}
     volumes:
       - ./deploy/gcp/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
