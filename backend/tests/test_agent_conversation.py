@@ -67,7 +67,7 @@ def outcomes(turn):
 def test_start_welcomes_and_asks_the_name_before_offering_shortcuts(client):
     p = Person(client)
     p.send("start")
-    assert p.turn["messages"][0]["text"] == "Hello, welcome. I am Urimai. What is your name?"
+    assert p.turn["messages"][0]["text"] == "Hello, and welcome. I am Urimai. What is your name?"
     assert p.turn["quick"] == [] and p.state["stage"] == "name"
 
 

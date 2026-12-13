@@ -42,7 +42,7 @@
   chat_followup_unknown: "Which benefit do you mean? For example: widow pension, old age pension or PMJJBY."
   chat_outside: "I don't have that in my official documents. I can help with widow, old age and disability pensions, family benefit, welfare board death benefits, and PMJJBY and PMSBY insurance."
   chat_unavailable: "Search is not available right now. You can still check what you may get."
-  agent_greeting: "Hello, welcome. I am Urimai. What is your name?"
+  agent_greeting: "Hello, and welcome. I am Urimai. What is your name?"
   agent_name_reply: "Nice to meet you, {name}. I can check which government benefits you may get, or check one scheme."
   agent_name_skip: "All right. I can check which government benefits you may get, or check one scheme."
   agent_passed: "All right, we will leave that one for now."
