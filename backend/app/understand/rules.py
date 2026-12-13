@@ -108,7 +108,10 @@ LEAD_NOUNS = {"name", "address", "number", "no", "mobile", "phone", "cell", "con
               "கதவு", "வீடு", "அஞ்சல்", "குறியீடு", "பின்கோடு", "வயது", "தேதி", "வேலை", "கணவர்", "கணவரின்",
               "மனைவி", "மனைவியின்", "peyar", "per", "mugavari", "oor", "ooru"}
 # A verb is a whole word (Tamil letters are not all "word" characters to re, so no \b); ":" and "=" may touch.
-LEAD_VERB = r"(?:(?<!\S)(?:is|was|are|were|will be|would be|ஆகும்|என்பது)(?!\S)|[:=])"
+LEAD_VERB = r"(?:(?<!\S)(?:is|was|are|were|will be|would be|ஆகும்|என்பது)(?=[\s,:;.\-]|$)|[:=]|(?<=\s)-(?=\s))"
+# Talk that may come before the field word or the verb ("I want to say my address is ..."; "the address I gave is ...").
+TALK_WORDS = {"i", "want", "to", "say", "have", "gave", "that", "the", "so", "it", "will", "be", "now", "please", "just",
+              "also", "this", "and", "which", "you", "we", "need", "like", "tell", "give", "is", "was"}
 # A Tamil reply puts the noun first and no verb: "என் முகவரி 12 காந்தி தெரு". Without a verb, only after a possessive.
 
 
@@ -150,10 +153,15 @@ def strip_lead_in(text: str, field: "FieldInfo | None") -> str:
         said = clean(words).split()
         return all(w in allowed for w in said)
 
+    def talk(words: str) -> bool:
+        """Talk around the field word: only talk words, and at least one word that names the field."""
+        said = clean(words).split()
+        return bool(said) and all(w in allowed or w in TALK_WORDS for w in said) and any(w in allowed for w in said)
+
     # "address is ...", "my husband's name was ...", "taluk: ...", "is ..."
     found = re.match(rf"^\s*(.*?)\s*{LEAD_VERB}\s*(\S.*)$", text, flags=re.I | re.S)
-    if found and lead(found.group(1)):
-        rest = found.group(2).strip()
+    if found and (lead(found.group(1)) or talk(found.group(1))):
+        rest = re.sub(r"^[\s:,;.=\-]+", "", found.group(2)).strip()  # "is: ..." and "is, ..." leave the separator behind
         # "it was a heart attack": the article goes too, but only here, since a name may begin with the initial A.
         if clean(found.group(1)) in ("it", "this", "that"):
             rest = re.sub(r"^(?:a|an)\s+(?=\S)", "", rest, flags=re.I)

@@ -97,11 +97,11 @@ export type FillPlan = {
 }
 
 /** The form's fields in order, with the values already known from the confirmed details. */
-export const getFillPlan = (formId: string, facts: Record<string, string | number>) =>
+export const getFillPlan = (formId: string, facts: Record<string, string | number>, name?: string | null) =>
   json<FillPlan>(`/api/forms/${encodeURIComponent(formId)}/plan`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ facts }),
+    body: JSON.stringify({ facts, name: name ?? null }),
   })
 
 export type Understood = { intent: 'yes' | 'no' | 'value' | 'done' | 'repeat' | 'skip' | 'stop' | 'back' | 'help' | 'unclear'; value: string | null; problem: string | null }

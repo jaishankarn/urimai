@@ -53,7 +53,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   const [documents, setDocuments] = useState<string | null>(null)
   // The application the agent is filling beside the conversation, once the person has asked for it.
   const backFromForm = useRef(false)
-  const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number> } | null>(null)
+  const [filling, setFilling] = useState<{ form: FormSummary; facts: Record<string, string | number>; name: string | null } | null>(null)
   const [formHost, setFormHost] = useState<HTMLDivElement | null>(null)
   // Nothing recorded is sent anywhere until the person has read where it goes and agreed. `joining`: they agreed,
   // and the browser is asking about the microphone.
@@ -74,7 +74,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
   /** Opens the application beside the conversation. The form still asks first before anything is typed. */
   function openForm(form: FormSummary, facts: Record<string, string | number>) {
     markUsed()
-    setFilling({ form, facts })
+    setFilling({ form, facts, name: turn?.state?.name ?? null })
     setPanel('form')
     setOnChat(true)
   }
@@ -314,6 +314,7 @@ export default function Conversation({ ui, other, content, lang, voiceReady, sch
           lang={lang}
           form={filling.form}
           facts={filling.facts}
+          name={filling.name}
           history={log}
           renderMic={renderMic}
           say={(parts) => { if (spoke.current) say(parts, lang) }}

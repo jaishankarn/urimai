@@ -205,6 +205,13 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     if (again && f.value !== null) return
     let value = again ? null : f.value
     let known = value !== null
+    if (known && value !== null && f.kind === 'name_latin' && !/^[\x00-\x7f]*$/.test(value)) {
+      // A name given in the conversation in Tamil letters: written in English letters and read back, or else asked.
+      await driver.point(found)
+      const latin = await english(f, value)
+      value = latin === null ? null : await confirmed(f, latin)
+      known = false
+    }
     let tries = 0
     for (;;) {
       if (value === null) {

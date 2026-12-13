@@ -64,8 +64,34 @@ def outcomes(turn):
     return {r["scheme_id"]: r["outcome"] for r in turn["results"]}
 
 
-def test_start_offers_the_two_shortcuts(person):
-    assert [q["input"]["type"] for q in person.turn["quick"]] == ["find", "choose"]
+def test_start_welcomes_and_asks_the_name_before_offering_shortcuts(client):
+    p = Person(client)
+    p.send("start")
+    assert p.turn["messages"][0]["text"] == "Hello, and welcome. I am Urimai. What is your name?"
+    assert p.turn["quick"] == [] and p.state["stage"] == "name"
+
+
+def test_the_name_is_thanked_then_the_shortcuts_come(client):
+    p = Person(client)
+    p.send("start")
+    p.say("Lakshmi")
+    assert p.state["stage"] == "idle"
+    assert "Nice to meet you, Lakshmi." in p.text
+    assert [q["input"]["type"] for q in p.turn["quick"]] == ["find", "choose"]
+
+
+def test_a_request_instead_of_a_name_is_answered_as_a_request(client):
+    p = Person(client)
+    p.send("start")
+    p.say("I am a widow, what can I get?")
+    assert "Nice to meet you" not in p.text and p.state["stage"] != "name"
+
+
+def test_a_yes_or_no_instead_of_a_name_is_let_go(client):
+    p = Person(client)
+    p.send("start")
+    p.say("no")
+    assert "All right." in p.text and p.state["stage"] == "idle"
 
 
 def test_the_users_example_asks_the_family_benefit_questions(person):
@@ -329,18 +355,112 @@ def test_nothing_from_the_conversation_is_logged(client, caplog):
     assert "zebra42" not in caplog.text
 
 
-@pytest.mark.parametrize("reply", ["yes", "ok", "ஆம்"])
-def test_a_yes_to_the_greeting_starts_the_check(person, reply):
-    assert "Shall we look" in person.text
-    person.say(reply)
+def test_the_find_shortcut_after_the_name_starts_the_check(person):
+    person.say("Lakshmi")
+    person.send("find")
     assert person.state["stage"] == "asking" and len(person.state["checking"]) == 9
 
 
-def test_a_no_to_the_greeting_waits_and_a_question_is_still_answered(person):
+@pytest.mark.parametrize("reply", ["yes", "ok", "ஆம்"])
+def test_a_yes_to_the_welcome_does_not_start_the_check(person, reply):
+    person.say(reply)  # the welcome asks for a name, so a yes is not a request to check anything
+    assert person.state["stage"] == "idle" and person.state["checking"] == []
+
+
+def test_continue_leaves_the_waiting_question_and_asks_the_next_one(person):
+    person.say("Lakshmi")
+    person.send("find")
+    first = person.state["asking"]
+    person.say("continue")
+    assert person.state["stage"] == "asking" and person.state["asking"] != first
+    assert first in person.state["skipped"]
+
+
+def test_continue_with_nothing_in_progress_offers_the_two_ways_in(client):
+    p = Person(client)
+    p.send("start")
+    p.say("Lakshmi")
+    p.say("continue")
+    assert "Nothing to continue yet" in p.text
+    assert [q["input"]["type"] for q in p.turn["quick"]] == ["find", "choose"]
+
+
+def test_a_request_right_after_the_welcome_is_not_taken_for_a_name(client):
+    p = Person(client)
+    p.send("start")
+    p.say("check some scheme")
+    assert "Nice to meet you" not in p.text and p.state["stage"] != "name"
+
+
+def test_a_no_to_the_name_question_is_let_go_and_a_later_yes_is_not_a_request(person):
     person.say("no")
-    assert person.state["stage"] == "idle" and "whenever you are ready" in person.text
-    person.say("yes")  # the offer was turned down, so a later yes is not taken for it
+    assert person.state["stage"] == "idle" and "check one scheme" in person.text
+    person.say("yes")
     assert person.state["stage"] != "asking"
+
+
+def test_a_question_is_read_once_with_its_choices(person):
+    person.send("find")
+    speech = person.turn["speech"]
+    assert person.state["stage"] == "asking"
+    assert len(speech) == len(person.turn["messages"])  # one spoken line for each line shown
+    assert not any("You can say" in line for line in speech)  # no lead-in before the choices
+    assert speech[-1] == person.turn["messages"][-1]["text"]  # what is said is the question, choices included
+
+
+@pytest.mark.parametrize("reply, name", [
+    ("My name is Revathi.", "Revathi"),
+    ("my name is Revathi", "Revathi"),
+    ("I am Revathi", "Revathi"),
+    ("Revathi", "Revathi"),
+    ("என் பெயர் ரேவதி", "ரேவதி"),
+])
+def test_a_name_is_recognised_however_it_is_introduced(client, reply, name):
+    p = Person(client)
+    p.send("start")
+    p.say(reply)
+    assert f"Nice to meet you, {name}." in p.text and p.state["stage"] == "idle"
+
+
+def test_an_introduction_to_a_request_is_not_taken_for_a_name(client):
+    p = Person(client)
+    p.send("start")
+    p.say("my name is a widow and I want to check")
+    assert "Nice to meet you" not in p.text
+
+
+def test_a_personal_request_that_searches_to_the_benefit_list_starts_the_questions(monkeypatch):
+    """Phrased in any words, "which benefits can I get" finds the list of benefits in search; the questions start
+    instead, with no list and no shortcut buttons."""
+    from pathlib import Path
+
+    from app.agent_pack.loader import AGENT_DIR, load_agent
+    from app.api.content import load_lines
+    from app.brain.conversation import Tools, step
+    from app.chat.answer import load_topics
+    from app.contracts.chat import Reply
+    from app.contracts.conversation import Input, State
+    from app.main import CONTENT_DIR
+    from app.scheme_library.loader import load_schemes
+    from app.understand.rules import understand
+
+    list_reply = Reply(kind="benefits", text="Here are the 9 benefits I have checked rules for.", speech="x")
+    tools = Tools(load_agent(AGENT_DIR), load_schemes(AGENT_DIR), load_topics(AGENT_DIR), load_lines(CONTENT_DIR, AGENT_DIR),
+                  understand, search=lambda lang, text, about: list_reply, match=None)
+    for phrase in ["check which government benefits I can get", "let's check what benefits I may apply for"]:
+        turn = step(tools, "en", State(stage="idle"), Input(type="message", text=phrase))
+        assert turn.state.stage == "asking" and len(turn.state.checking) == 9, phrase
+        assert "Here are the 9" not in " ".join(m.text for m in turn.messages), phrase
+        assert turn.quick == [], phrase
+
+
+def test_the_name_is_spoken_as_oorimai_and_written_as_urimai():
+    from app.brain.speakable import pronounced
+
+    assert pronounced("Hello, and welcome. I am Urimai. What is your name?", "en") == \
+        "Hello, and welcome. I am Oorimai. What is your name?"
+    assert pronounced("Urimai", "ta") == "Urimai"  # Tamil lines are not changed
+    assert pronounced("Urimaiyal", "en") == "Urimaiyal"  # only the whole name
 
 
 @pytest.mark.parametrize("message", ["मुझे पेंशन चाहिए", "నాకు పెన్షన్ కావాలి", "ನನಗೆ ಪಿಂಚಣಿ ಬೇಕು", "PMJJBY के बारे में बताइए"])
@@ -363,3 +483,19 @@ def test_another_language_keeps_the_pending_question(person):
 def test_tamil_and_english_are_not_turned_away(person, message):
     person.say(message)
     assert "only Tamil and English" not in person.text
+
+
+@pytest.mark.parametrize("approval", ["everything looks okay", "looks good to me", "all correct", "that's right", "ok, proceed"])
+def test_an_approval_at_the_confirm_step_shows_the_results(person, approval):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    assert person.state["stage"] == "confirm"
+    person.say(approval)
+    assert person.state["stage"] == "results" and person.turn["results"]
+
+
+def test_a_correction_at_the_confirm_step_is_not_an_approval(person):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say("everything looks okay but my age is wrong")
+    assert person.state["stage"] == "confirm"

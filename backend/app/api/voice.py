@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.brain.speakable import Speakable
+from app.brain.speakable import Speakable, pronounced
 from app.voice.limit import PaidCalls
 from app.voice.local import LocalJourney
 from app.voice.sarvam import EXTENSIONS, configured_key, make_client
@@ -98,7 +98,7 @@ def router(speakable: Speakable, calls: PaidCalls, local: LocalJourney | None = 
             raise HTTPException(403, "only the app's own lines can be spoken")
         key = (body.lang, body.text)
         if key not in audio_cache:  # saved lines repeat, so do not pay for them twice
-            audio_cache[key] = paid(lambda: sarvam.speak(body.text, body.lang))
+            audio_cache[key] = paid(lambda: sarvam.speak(pronounced(body.text, body.lang), body.lang))
             if len(audio_cache) > CACHED_LINES:
                 audio_cache.popitem(last=False)
         return Response(audio_cache[key], media_type="audio/wav")

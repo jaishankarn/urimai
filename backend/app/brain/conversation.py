@@ -5,6 +5,7 @@ the reviewed rules and the person's own answers. Outcomes come from the rules en
 confirms. Nothing here names a scheme: what the agent knows comes from its folder.
 """
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
@@ -25,6 +26,20 @@ OPTIONS_READ = 6  # at most this many choices are read out after a question
 SHORT_REPLY = 7  # "say that again" and "what are the options" count only in a reply this short
 
 SUMMARY_ABOVE = 3  # more schemes than this are summed up, not listed one by one
+FIRST_PERSON = {"i", "me", "my", "we", "our", "us", "myself", "im"}  # words that talk about the person
+NAME_WORDS = 3  # a reply to "What is your name?" is at most this many words
+
+
+def looks_like_name(text: str, avoid: set[str]) -> bool:
+    """A short reply of letters, spaces, dots, apostrophes and hyphens (Tamil vowel signs count as letters), with no
+    word the agent knows from its own requests ("check", "scheme"...), so a request is never taken for a name."""
+    said = text.strip()
+    if not said or len(said) > 40 or len(said.split()) > NAME_WORDS:
+        return False
+    if any(word in avoid for word in tidy(said).split()):
+        return False
+    return any(ch.isalpha() for ch in said) and all(
+        ch.isalpha() or unicodedata.category(ch).startswith("M") or ch in " .'-" for ch in said)
 
 
 @dataclass
@@ -80,8 +95,7 @@ class Conversation:
         s = self.state
         known = [x.id for x in self.t.schemes]
         s.checking = [i for i in known if i in s.checking]
-        numbers = {q.id for q in self.content.questions if q.type == "number"}
-        s.skipped = [i for i in s.skipped if i in numbers]
+        s.skipped = [i for i in dict.fromkeys(s.skipped) if i in self.questions]
         s.answered = list(dict.fromkeys(i for i in s.answered if i in self.questions))
         if s.asking not in self.questions:
             s.asking = None
@@ -120,20 +134,21 @@ class Conversation:
         self.state.stage, self.state.asking = "asking", question_id
         other = next(q for q in self.other.questions if q.id == question_id)
         facts = self.facts().model_dump(exclude_none=True)
+        # The choices are part of the question's own wording, so nothing is added to what is said.
         self.say(self.questions[question_id].worded(facts), sub=other.worded(facts))
-        self.read_options(question_id, shown=False)
 
-    def read_options(self, question_id: str, shown: bool) -> None:
-        """The choices, so someone who is listening, not looking, knows what to say. Read out after the question;
-        shown as well when asked for. A long list (the districts) is not read: it is a list to pick from."""
+    def choices_text(self, question_id: str) -> str | None:
+        """"You can say: yes, no." A long list (the districts) is not read: it is a list to pick from."""
         options = self.questions[question_id].options or []
         if self.questions[question_id].type != "choice" or not 1 < len(options) <= OPTIONS_READ:
-            return
-        text = self.ui["say_options"].format(options=", ".join(o.label for o in options))
-        if shown:
+            return None
+        return self.ui["say_options"].format(options=", ".join(o.label for o in options))
+
+    def read_options(self, question_id: str) -> None:
+        """Asked for ("what are the options"): the choices are shown and read out."""
+        text = self.choices_text(question_id)
+        if text:
             self.say(text)
-        else:
-            self.turn.speech.append(text)
 
     # ---- moving on ----
     def advance(self) -> None:
@@ -259,13 +274,56 @@ class Conversation:
     def meaning(self, text: str) -> Meaning | None:
         return meaning(text, self.t.agent, self.t.topics, self.t.match, self.state.about)
 
+    def name(self, text: str) -> None:
+        """The reply to the welcome's "What is your name?". A name is thanked and not kept; a yes or no is let go;
+        anything else (a request, a question, a story) is answered as it would be at any other time."""
+        self.state.stage = "idle"
+        if self.meaning(text) is not None or self.is_asking(text) or self.is_next(text):
+            return self.message(text)
+        name = self.name_of(text)
+        if self.agreed(text) is not None:
+            self.line("agent_name_skip")
+        elif name:
+            self.state.name = name
+            self.say(self.ui["agent_name_reply"].format(name=name))
+        else:
+            return self.message(text)
+        self.shortcuts()
+
+    def name_of(self, text: str) -> str | None:
+        """The name in a reply: the whole reply, or what follows an introduction such as "my name is" (any language
+        the agent's phrase list gives). None when it does not read as a name."""
+        said = text.strip()
+        leads = sorted(self.t.agent.phrases.name_lead, key=len, reverse=True)
+        if leads:
+            pattern = r"^(?:" + "|".join(re.escape(lead) for lead in leads) + r")(?=\s|$)[\s:,.\-]*"
+            said = re.sub(pattern, "", said, count=1, flags=re.IGNORECASE).strip()
+        return said if said and looks_like_name(said, self.request_words()) else None
+
+    def request_words(self) -> set[str]:
+        """Every word the agent's own phrases use, so a request is not read as a name."""
+        p = self.t.agent.phrases
+        lists = (p.check, p.find, p.how, p.filler, p.all, p.dont_know, p.about_me, p.asking, p.results, p.apply,
+                 p.repeat, p.options, p.next, p.approve, p.correction)
+        return {word for phrases in lists for phrase in phrases for word in tidy(phrase).split()}
+
+    def is_next(self, text: str) -> bool:
+        """"Continue" or "next": a short reply that asks to move on."""
+        return len(tidy(text).split()) <= SHORT_REPLY and has(self.t.agent.phrases.next, tidy(text))
+
     def message(self, text: str) -> None:
         state = self.state
         if other_language(text):  # nothing is read from it; a waiting question is asked again
             self.line("agent_other_language")
             return self.ask(state.asking) if state.stage == "asking" else None
+        if state.stage == "name":
+            return self.name(text)
         if state.stage == "asking":
             return self.reply_to_question(text)
+        if self.is_next(text) and state.stage in ("idle", "which"):
+            # Nothing is waiting to be continued: say so and offer the two ways in.
+            self.line("agent_nothing_next")
+            return self.shortcuts()
         agreed = self.agreed(text)
         if state.stage == "confirm" and agreed is not None:
             return self.confirm() if agreed else self.line("agent_change_hint")
@@ -305,6 +363,11 @@ class Conversation:
             self.turn.quick = [q for q in self.turn.quick if q.input.type != "find"]
             self.turn.quick.insert(0, Quick(label=self.ui["agent_find"], input=Input(type="find")))
 
+    def is_personal(self, text: str) -> bool:
+        """The person talks about themselves ("I", "my", "me", or a phrase such as "I am"), so a request is theirs."""
+        said = tidy(text)
+        return bool(FIRST_PERSON & set(said.split())) or has(self.t.agent.phrases.about_me, said)
+
     def wants(self, phrases: list[str], text: str) -> bool:
         """A request in the person's words. Not one that opens as a question about how ("how do I apply?")."""
         said = tidy(text)
@@ -327,6 +390,8 @@ class Conversation:
     def said_at_confirm(self, text: str, found: Meaning | None) -> None:
         """Waiting for the person to confirm. A question is answered; anything else is most likely a correction,
         which is made with Change. The confirm button stays either way."""
+        if self.approves(text):  # "everything looks okay": the answers are right, so the results come
+            return self.confirm()
         if found or self.is_asking(text):
             self.request(text, found, pending=True)
         else:
@@ -334,6 +399,12 @@ class Conversation:
         if self.state.stage == "confirm" and not any(q.input.type == "confirm" for q in self.turn.quick):
             self.turn.quick = []
             self.offer("agent_confirm_button", "confirm")
+
+    def approves(self, text: str) -> bool:
+        """An approval in the person's own words, with no correction in the same reply."""
+        said = tidy(text)
+        phrases = self.t.agent.phrases
+        return has(phrases.approve, said) and not has(phrases.correction, said)
 
     def worth_asking_ai(self, text: str, found: Meaning | None) -> bool:
         """Only when the rules cannot tell what was meant, or the message tells something about the person."""
@@ -383,9 +454,15 @@ class Conversation:
         if len(said.split()) <= SHORT_REPLY:
             if has(self.t.agent.phrases.options, said):
                 self.ask(pending)
-                return self.read_options(pending, shown=True)
+                return self.read_options(pending)
             if has(self.t.agent.phrases.repeat, said):
                 return self.ask(pending)
+        if self.is_next(text):
+            # "Continue": the question waiting is left for now, and the next one is asked.
+            if pending not in self.state.skipped:
+                self.state.skipped.append(pending)
+            self.line("agent_passed")
+            return self.advance()
         word = answers.command(text, self.t.understand)
         if word in ("repeat", "help"):
             return self.ask(pending)
@@ -423,6 +500,9 @@ class Conversation:
             if not pending:
                 self.shortcuts()
             return
+        if not pending and reply.kind == "benefits" and self.is_personal(text):
+            # "Which benefits can I get?" in any words, said about themselves: the questions start, not the list.
+            return self.find()
         if pending and reply.kind in ("outside", "followup_unknown") and not text.rstrip().endswith(("?", "？")):
             return self.say(self.ui["not_caught"])  # most likely a muddled answer
         self.state.about = reply.about
@@ -451,10 +531,8 @@ class Conversation:
     # ---- one step ----
     def run(self, given: Input) -> Turn:
         if given.type == "start":
-            self.state = self.turn.state = State()
-            self.line("agent_greeting")
-            self.state.offered = True  # the greeting asks "shall we look?", so a plain yes starts the check
-            self.shortcuts()
+            self.state = self.turn.state = State(stage="name")
+            self.line("agent_greeting")  # no shortcuts yet: the reply to the name brings them
         elif given.type == "message" and (given.text or "").strip():
             self.message(given.text.strip())
         elif given.type == "answer" and given.question_id and given.value is not None:

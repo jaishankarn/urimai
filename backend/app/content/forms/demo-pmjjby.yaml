@@ -6,7 +6,7 @@ id: demo-pmjjby
 scheme_id: pmjjby
 demo: true
 agent: true
-title: {en: Life insurance through his bank account (PMJJBY) (practice form), ta: வங்கிக் கணக்கு வழி ஆயுள் காப்பீடு (PMJJBY) (பயிற்சிப் படிவம்)}
+title: {en: Life insurance through a bank account (PMJJBY) (practice form), ta: வங்கிக் கணக்கு வழி ஆயுள் காப்பீடு (PMJJBY) (பயிற்சிப் படிவம்)}
 site:
   key: urimai-practice-pmjjby
   origins: [self]

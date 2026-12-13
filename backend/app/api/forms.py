@@ -3,6 +3,7 @@ import unicodedata
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import Field
 from fastapi.responses import RedirectResponse
 from pydantic import Field
 
@@ -32,6 +33,7 @@ def same_origin(request: Request) -> bool:
 
 class FillPlanRequest(Strict):
     facts: Facts  # the confirmed answers; Facts hold no identity details
+    name: str | None = Field(None, max_length=40)  # the name the person gave; kept in the browser, never stored
 
 
 class FillPlan(Strict):
@@ -132,7 +134,7 @@ def router(registry: FormRegistry, store: Store, lines: dict[str, Content], spea
             raise HTTPException(404, "unknown form")
         return FillPlan(form_id=form.id, title=form.title, demo=form.demo, start_url=form.site.start_url,
                         pages=form.site.pages, finish_page=form.finish_page,
-                        fields=[plan_field(f, body.facts) for f in form.fields])
+                        fields=[plan_field(f, body.facts, body.name) for f in form.fields])
 
     # Rules only: words to values (digits, dates, options). It never judges whether a value is acceptable.
     @api.post("/api/forms/understand")

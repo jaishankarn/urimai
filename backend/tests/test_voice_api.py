@@ -117,7 +117,7 @@ def test_text_to_speech_refuses_words_the_app_did_not_write(fake, client, text):
 
 @pytest.mark.parametrize("lang, text", [
     ("en", "How old are you?"), ("en", "How old are you? 58."), ("en", "How old are you? I don't know."),
-    ("en", "Do you live in Tamil Nadu? Yes."), ("en", "Noted: 54."), ("en", "Noted: Construction work."),
+    ("en", "Do you live in Tamil Nadu? Yes, no, or I don't know?"), ("en", "Noted: 54."), ("en", "Noted: Construction work."),
     ("ta", "உங்களுக்கு எத்தனை வயது?"), ("ta", "பதிவு செய்தேன்: ஆம்.")])
 def test_text_to_speech_speaks_saved_lines_and_read_backs(fake, client, lang, text):
     assert tts(client, text, lang).status_code == 200

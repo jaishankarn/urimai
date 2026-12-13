@@ -80,14 +80,15 @@ class FormField(Strict):
             raise ValueError(f"{self.key}: a fill field needs a source")
         if self.source:
             where, _, name = self.source.partition(".")
-            if self.source != "ask" and (where not in ("facts", "field", "carried") or not name):
+            # "name" is the name the person gave at the welcome, not a fact; "ask" is asked in the conversation.
+            if self.source not in ("ask", "name") and (where not in ("facts", "field", "carried") or not name):
                 raise ValueError(f"{self.key}: bad source {self.source!r}")
             if where == "facts" and name not in Facts.model_fields:
                 raise ValueError(f"{self.key}: unknown fact {name!r}")
         if self.mode == "fill" and self.source == "ask" and not self.ask:
             raise ValueError(f"{self.key}: a field the widget asks for needs 'ask'")
-        if self.confirm and not (self.mode == "fill" and self.source == "ask"):
-            raise ValueError(f"{self.key}: only an asked fill field is read back")
+        if self.confirm and not (self.mode == "fill" and self.source in ("ask", "name")):
+            raise ValueError(f"{self.key}: only a fill field the person answers is read back")
         hints = [self.key, self.find.selector or "", *self.find.labels]
         if self.mode != "user" and is_sensitive(*hints):
             raise ValueError(f"{self.key}: looks sensitive, so its mode must be 'user'")

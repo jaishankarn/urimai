@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.brain.speakable import pronounced
 from app.contracts.facts import Facts
 from app.contracts.forms import FormField, FormMap
 from app.contracts.handoff import (Plan, PlanField, SessionRequest, SpeakRequest, TransliterateRequest,
@@ -27,8 +28,10 @@ def error(status: int, code: str) -> JSONResponse:
     return JSONResponse({"error": code}, status_code=status)
 
 
-def resolve(field: FormField, facts: Facts | None) -> str | None:
-    """A value known from the confirmed facts, or None to ask. Unknown and unmapped values are asked."""
+def resolve(field: FormField, facts: Facts | None, name: str | None = None) -> str | None:
+    """A value known from the confirmed facts or the name given, or None to ask. Unknown and unmapped values are asked."""
+    if field.source == "name":
+        return name or None
     if facts is None or not field.source or not field.source.startswith("facts."):
         return None
     value = getattr(facts, field.source.removeprefix("facts."))
@@ -42,9 +45,9 @@ def resolve(field: FormField, facts: Facts | None) -> str | None:
     return value
 
 
-def plan_field(field: FormField, facts: Facts | None) -> PlanField:
+def plan_field(field: FormField, facts: Facts | None, name: str | None = None) -> PlanField:
     return PlanField(**field.model_dump(exclude={"map", "only_if"}),
-                     value=resolve(field, facts) if field.mode in ("fill", "check") else None)
+                     value=resolve(field, facts, name) if field.mode in ("fill", "check") else None)
 
 
 def allowed(form: FormMap, origin: str | None, host: str | None) -> bool:
@@ -155,7 +158,7 @@ def router(registry: FormRegistry, store: Store, voice: Voice, session_limit: Ra
             return found
         if cached is None:
             try:
-                cached = voice.speak(body.text, body.lang)
+                cached = voice.speak(pronounced(body.text, body.lang), body.lang)
             except VoiceError as e:
                 return voice_error(e)
             speech_cache[key] = cached

@@ -6,7 +6,7 @@ id: demo-pmsby
 scheme_id: pmsby
 demo: true
 agent: true
-title: {en: Accident insurance through his bank account (PMSBY) (practice form), ta: வங்கிக் கணக்கு வழி விபத்துக் காப்பீடு (PMSBY) (பயிற்சிப் படிவம்)}
+title: {en: Accident insurance through a bank account (PMSBY) (practice form), ta: வங்கிக் கணக்கு வழி விபத்துக் காப்பீடு (PMSBY) (பயிற்சிப் படிவம்)}
 site:
   key: urimai-practice-pmsby
   origins: [self]
