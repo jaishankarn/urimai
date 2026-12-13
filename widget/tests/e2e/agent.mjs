@@ -59,7 +59,8 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   let askedOwn = false
   for (let i = 0; i < 25 && !(await page.locator('button[data-form]').count()); i++) {
     await page.waitForTimeout(600)
-    const text = await lastBot(); const q = content.questions.find((x) => text.includes(x.text))
+    // A question may be worded by gender (text_by), so every wording counts.
+    const text = await lastBot(); const q = content.questions.find((x) => [x.text, ...Object.values(x.text_by ?? {}).flatMap(Object.values)].some((w) => text.includes(w)))
     if (!q) { const c = page.locator('button[data-quick=confirm]'); if (await c.count()) await c.first().click(); continue }
     const a = answers[q.id]
     if (q.type === 'number') {
@@ -78,7 +79,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
     else if (q.type === 'select') { await page.locator('select:visible').first().selectOption(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
     else { await page.locator('input:visible').first().fill(a); await page.getByRole('button', { name: content.ui.next, exact: true }).click() }
   }
-  if (!(await page.locator('button[data-form]').count())) fail('never reached the results')
+  if (!(await page.locator('button[data-form]').count())) fail(`never reached the results; last message: ${(await lastBot()).slice(0, 160)}`)
 
   // Nothing opens before consent.
   await page.locator(OWN).click()
@@ -108,7 +109,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
 
   const typed = {
     applicant_name: 'Selvi Murugan', husband_name: 'Murugan', address: '12 Gandhi Street', village: 'Melur Ward 2',
-    taluk: 'Melur', pincode: '625106', mobile: '9876543210',
+    taluk: 'Melur', district: 'Madurai', pincode: '625106', mobile: '9876543210',
     husband_death_date: t ? '5 ஜூன் 2023' : '5 June 2023', income_self: '0', income_other: '0' }
   const chips = { account_type: 'Bank', destitute: 'Yes', bpl: 'Yes', remarried: 'No', major_son: 'No' }
   const files = ['Photo', 'AddressProof', 'DeathCertificate', 'WidowCertificate', 'BankPassbook']
@@ -116,6 +117,8 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   let privateTyped = 0
   const mine = new Set() // private boxes the test (standing in for the person) has filled itself
   let rejected = false
+  let corrected = false
+  let husbandTyped = ''
   const allBot = async () => (await page.locator('section[aria-label] div.self-start').allInnerTexts()).join('\n')
   // The person presses a form button without pressing Done: the chat must move on by itself.
   const pressEarly = async (button, stale) => {
@@ -165,6 +168,18 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
       else if (await f.locator('#Photo').count()) for (const id of files) await f.setInputFiles('#' + id, png)
       await done.first().click(); continue
     }
+    // A name or mobile number is read back before it is filled. The husband's name is corrected once, spelt out.
+    if (text.startsWith(content.ui.fill_readback.split('{value}')[0])) {
+      const reply = page.locator('input[placeholder="Type your answer"], input[placeholder="உங்கள் பதிலைத் தட்டச்சு செய்யுங்கள்"]')
+      if (!corrected && text.includes('M, U, R, U, G, A, N.') && !text.includes('S, E, L, V, I')) {
+        corrected = true
+        await reply.first().fill('no, K A N N A N'); await reply.first().press('Enter'); continue
+      }
+      const yes = page.locator('section[aria-label] button:visible').filter({ hasText: new RegExp('^' + content.ui.fill_readback_yes + '$') }).first()
+      if (await yes.count()) { await yes.click(); continue }
+    }
+    // The latest value: the agent types a name character by character.
+    if (f && await f.locator('#HusbandName').count()) husbandTyped = (await f.locator('#HusbandName').inputValue().catch(() => '')) || husbandTyped
     const key = Object.keys(asks).find((k) => text.includes(asks[k]))
     if (key && chips[key]) { const b = page.locator('section[aria-label] button:visible').filter({ hasText: new RegExp('^' + chips[key] + '$') }).first(); if (await b.count()) { await b.click(); continue } }
     const input = page.locator('input[placeholder="Type your answer"], input[placeholder="உங்கள் பதிலைத் தட்டச்சு செய்யுங்கள்"]')
@@ -173,6 +188,11 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
     if (hold) await hold.click()
   }
   if (!reference) fail(`did not reach the acknowledgement; last message: ${(await lastBot()).slice(0, 100)}`)
+  const said = await allBot()
+  for (const spelt of ['S, E, L, V, I; M, U, R, U, G, A, N', 'K, A, N, N, A, N', '9 8 7 6 5, 4 3 2 1 0'])
+    if (!said.includes(spelt)) fail(`not read back: ${spelt}`)
+  if (!corrected) fail("the husband's name was never read back")
+  if (husbandTyped !== 'KANNAN') fail(`the corrected name was not the one filled: ${husbandTyped || '(empty)'}`)
   const never = await page.evaluate(() => window.__never)
   const framed = await frameOf()?.evaluate(() => window.__never ?? []).catch(() => [])
   if ([...never, ...(framed ?? [])].length) fail(`the agent pressed a button: ${[...never, ...(framed ?? [])].join('; ')}`)

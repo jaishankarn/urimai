@@ -1,4 +1,4 @@
-import { understandReply, type FillField, type FillPlan, type Lang } from '../api'
+import { readBack, understandReply, type FillField, type FillPlan, type Lang } from '../api'
 import { FrameDriver, isSelect, sleep, type Found } from './frame'
 
 /**
@@ -79,6 +79,44 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     return winner
   }
 
+  const info = (f: FillField) => ({ key: f.key, kind: f.kind, label: label(f), options: [], aliases: f.aliases })
+
+  /** Reads a risky value back (a name spelt out, a number digit by digit) and waits for a yes. A value said instead
+   * of yes or no is read back in turn. Returns what to fill, or null to ask the question again. */
+  async function confirmed(f: FillField, value: string): Promise<string | null> {
+    for (;;) {
+      let back = { text: fill(ui.fill_readback ?? '{value}', { value }), value }
+      try {
+        back = await readBack(plan.form_id, f.key, value, lang) // worded by the server, so it may be spoken
+      } catch {
+        /* shown as built here; the voice service will not say it */
+      }
+      live()
+      const answer = await question({
+        text: back.text,
+        choices: [
+          { label: L('fill_readback_yes'), value: 'yes' },
+          { label: L('fill_readback_no'), value: 'no' },
+        ],
+      })
+      if (answer.kind === 'choice') return answer.value === 'yes' ? back.value : null
+      if (answer.kind !== 'text') continue
+      let u
+      try {
+        u = await understandReply(info(f), 'confirm', answer.text, lang)
+      } catch {
+        hooks.say(L('error_check'))
+        continue
+      }
+      live()
+      if (u.intent === 'yes') return back.value
+      if (u.intent === 'stop') throw new Stopped()
+      if (u.intent === 'no' && u.value) value = u.value
+      else if (u.intent === 'no') return null
+      else hooks.say(L('fill_not_understood'), undefined, true)
+    }
+  }
+
   /** Asks and understands, until there is a value, a skip or a stop. */
   async function ask(f: FillField, found: Found | null): Promise<string | null> {
     const options = found ? driver.choices(found).map((c) => c.text) : []
@@ -101,7 +139,13 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         continue
       }
       live()
-      if (u.intent === 'value' && u.value) return u.value
+      if (u.intent === 'value' && u.value) {
+        if (!f.confirm) return u.value
+        const right = await confirmed(f, u.value)
+        if (right !== null) return right
+        hooks.say(L('fill_say_again'), undefined, true)
+        continue
+      }
       if (u.intent === 'skip') return null
       if (u.intent === 'stop') throw new Stopped()
       if (u.intent === 'help' && f.help) {

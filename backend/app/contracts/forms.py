@@ -59,6 +59,9 @@ class FormField(Strict):
     ask: Text | None = None
     say: Text | None = None
     help: Text | None = None
+    # Read the value back (names spelt out, numbers digit by digit) and fill it only after a yes. For the few asked
+    # fields where a misheard value does most harm.
+    confirm: bool = False
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -83,6 +86,8 @@ class FormField(Strict):
                 raise ValueError(f"{self.key}: unknown fact {name!r}")
         if self.mode == "fill" and self.source == "ask" and not self.ask:
             raise ValueError(f"{self.key}: a field the widget asks for needs 'ask'")
+        if self.confirm and not (self.mode == "fill" and self.source == "ask"):
+            raise ValueError(f"{self.key}: only an asked fill field is read back")
         hints = [self.key, self.find.selector or "", *self.find.labels]
         if self.mode != "user" and is_sensitive(*hints):
             raise ValueError(f"{self.key}: looks sensitive, so its mode must be 'user'")

@@ -42,6 +42,7 @@ class PlanField(Strict):
     format: str | None
     source: str | None
     value: str | None  # resolved from facts; never for user, next or submit fields
+    confirm: bool = False
     aliases: dict[str, list[str]] | None
     page: str
     optional: bool

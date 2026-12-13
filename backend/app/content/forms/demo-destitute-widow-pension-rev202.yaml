@@ -64,6 +64,7 @@ fields:
   mode: fill
   kind: text
   source: ask
+  confirm: true  # read back before it is filled: a misheard name or number does most harm
   label: { en: Applicant name, ta: விண்ணப்பதாரர் பெயர் }
   ask: { en: "What is your full name, as on your ration card or Aadhaar card?", ta: "உங்கள் ரேஷன் அட்டை அல்லது ஆதார் அட்டையில் உள்ளபடி உங்கள் முழுப் பெயர் என்ன?" }
 - key: husband_name
@@ -72,6 +73,7 @@ fields:
   mode: fill
   kind: text
   source: ask
+  confirm: true  # read back before it is filled: a misheard name or number does most harm
   label: { en: Late husband's name, ta: காலமான கணவரின் பெயர் }
   ask: { en: "What was your late husband's name?", ta: "காலமான உங்கள் கணவரின் பெயர் என்ன?" }
 - key: gender
@@ -141,6 +143,7 @@ fields:
   mode: fill
   kind: mobile
   source: ask
+  confirm: true  # read back before it is filled: a misheard name or number does most harm
   label: { en: Mobile number, ta: கைபேசி எண் }
   ask: { en: "What is your mobile number?", ta: "உங்கள் கைபேசி எண் என்ன?" }
 - key: account_type
