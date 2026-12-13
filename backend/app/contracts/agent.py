@@ -35,6 +35,9 @@ class Phrases(Strict):
     next: list[str] = []
     # How someone introduces their name: "my name is", "I am". The name is what follows.
     name_lead: list[str] = []
+    # At the confirm step: an approval moves on, unless the same reply corrects something.
+    approve: list[str] = []
+    correction: list[str] = []
 
 
 class Agent(Strict):

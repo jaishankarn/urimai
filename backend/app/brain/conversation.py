@@ -303,7 +303,7 @@ class Conversation:
         """Every word the agent's own phrases use, so a request is not read as a name."""
         p = self.t.agent.phrases
         lists = (p.check, p.find, p.how, p.filler, p.all, p.dont_know, p.about_me, p.asking, p.results, p.apply,
-                 p.repeat, p.options, p.next)
+                 p.repeat, p.options, p.next, p.approve, p.correction)
         return {word for phrases in lists for phrase in phrases for word in tidy(phrase).split()}
 
     def is_next(self, text: str) -> bool:
@@ -389,6 +389,8 @@ class Conversation:
     def said_at_confirm(self, text: str, found: Meaning | None) -> None:
         """Waiting for the person to confirm. A question is answered; anything else is most likely a correction,
         which is made with Change. The confirm button stays either way."""
+        if self.approves(text):  # "everything looks okay": the answers are right, so the results come
+            return self.confirm()
         if found or self.is_asking(text):
             self.request(text, found, pending=True)
         else:
@@ -396,6 +398,12 @@ class Conversation:
         if self.state.stage == "confirm" and not any(q.input.type == "confirm" for q in self.turn.quick):
             self.turn.quick = []
             self.offer("agent_confirm_button", "confirm")
+
+    def approves(self, text: str) -> bool:
+        """An approval in the person's own words, with no correction in the same reply."""
+        said = tidy(text)
+        phrases = self.t.agent.phrases
+        return has(phrases.approve, said) and not has(phrases.correction, said)
 
     def worth_asking_ai(self, text: str, found: Meaning | None) -> bool:
         """Only when the rules cannot tell what was meant, or the message tells something about the person."""

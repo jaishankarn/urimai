@@ -78,6 +78,17 @@ phrases:
   # "Continue" means the next question: the one waiting is left for now, and the next one is asked.
   next: ["continue", "next", "next question", "go on", "carry on", "move on", "skip", "skip this", "skip it",
          "தொடரவும்", "தொடருங்கள்", "அடுத்தது", "அடுத்த கேள்வி", "thodarungal", "thodarung", "adutha"]
+  # At the confirm step: "everything looks okay" is a yes to the answers shown and moves on to the results.
+  approve: ["looks okay", "looks ok", "looks good", "looks right", "looks fine", "all okay", "all ok", "all good",
+            "all correct", "all right", "everything is correct", "everything correct", "everything is right",
+            "everything right", "everything is ok", "everything is okay", "everything looks", "that is correct",
+            "that's correct", "thats correct", "that is right", "that's right", "thats right", "it is correct",
+            "it's correct", "it is right", "yes correct", "correct", "right", "fine", "perfect", "sounds good",
+            "go ahead", "proceed", "show the result", "show my result", "show me the result", "show result",
+            "சரி", "சரியாக உள்ளது", "சரியாக இருக்கிறது", "எல்லாம் சரி", "ஆம் சரி"]
+  # A correction at the confirm step: "everything is okay, but my age is wrong" is not an approval.
+  correction: ["wrong", "incorrect", "not", "no", "change", "mistake", "error", "fix", "edit", "but", "actually",
+               "missing", "தவறு", "மாற்ற", "இல்லை", "ஆனால்"]
   # How someone introduces their name, before it: "my name is Revathi" is read as the name "Revathi".
   name_lead: ["my name is", "my name's", "name is", "the name is", "call me", "they call me", "this is", "it is",
               "i am", "i'm", "im", "myself", "i have a name", "நான்", "என் பெயர்", "என் பெயர் ", "பெயர்", "en peyar",

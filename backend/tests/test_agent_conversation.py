@@ -483,3 +483,19 @@ def test_another_language_keeps_the_pending_question(person):
 def test_tamil_and_english_are_not_turned_away(person, message):
     person.say(message)
     assert "only Tamil and English" not in person.text
+
+
+@pytest.mark.parametrize("approval", ["everything looks okay", "looks good to me", "all correct", "that's right", "ok, proceed"])
+def test_an_approval_at_the_confirm_step_shows_the_results(person, approval):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    assert person.state["stage"] == "confirm"
+    person.say(approval)
+    assert person.state["stage"] == "results" and person.turn["results"]
+
+
+def test_a_correction_at_the_confirm_step_is_not_an_approval(person):
+    person.say("check my eligibility for family benefit")
+    person.answer_all(DEMO_FACTS)
+    person.say("everything looks okay but my age is wrong")
+    assert person.state["stage"] == "confirm"
