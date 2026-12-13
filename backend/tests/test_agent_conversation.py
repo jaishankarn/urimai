@@ -452,3 +452,12 @@ def test_a_personal_request_that_searches_to_the_benefit_list_starts_the_questio
         assert turn.state.stage == "asking" and len(turn.state.checking) == 9, phrase
         assert "Here are the 9" not in " ".join(m.text for m in turn.messages), phrase
         assert turn.quick == [], phrase
+
+
+def test_the_name_is_spoken_as_oorimai_and_written_as_urimai():
+    from app.brain.speakable import pronounced
+
+    assert pronounced("Hello, and welcome. I am Urimai. What is your name?", "en") == \
+        "Hello, and welcome. I am Oorimai. What is your name?"
+    assert pronounced("Urimai", "ta") == "Urimai"  # Tamil lines are not changed
+    assert pronounced("Urimaiyal", "en") == "Urimaiyal"  # only the whole name
