@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { getFillPlan, understandReply, type Content, type FillPlan, type FormSummary, type Lang } from '../api'
+import { getFillPlan, type Content, type FillPlan, type FormSummary, type Lang } from '../api'
 import Chat, { Bot, type Turn } from '../journey/Chat'
 import { chip, pill, primary } from '../journey/ui'
 import type { Part } from '../voice'
@@ -29,15 +29,15 @@ type Props = {
   onClose: () => void
 }
 
-type Phase = 'consent' | 'starting' | 'running' | 'ended'
+type Phase = 'starting' | 'running' | 'ended'
 
 /**
- * Filling an application with the agent: asks first, then opens the real form in the dock and fills it while
- * talking in the same conversation. Nothing happens in the form until the person agrees.
+ * Filling an application with the agent: opens the real form in the dock and fills it while
+ * talking in the same conversation. Choosing the application is the yes, so filling starts at once.
  */
 export default function FillSession({ ui, lang, form, facts, history, renderMic, say, heard, host, onResults, onShowForm, onClose }: Props) {
-  const [turns, setTurns] = useState<Turn[]>([{ from: 'urimai', text: ui.fill_consent }])
-  const [phase, setPhase] = useState<Phase>('consent')
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [phase, setPhase] = useState<Phase>('starting')
   const [plan, setPlan] = useState<FillPlan | null>(null)
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [status, setStatus] = useState('')
@@ -47,9 +47,16 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
 
   const add = useCallback((...more: Turn[]) => setTurns((earlier) => [...earlier, ...more]), [])
 
-  // The question about starting is read aloud to someone who has been talking.
+  // Choosing this application is the yes: filling starts at once, and the opening is read aloud.
   useEffect(() => {
-    say([ui.fill_consent])
+    add({ from: 'urimai', text: ui.fill_opening })
+    say([ui.fill_opening])
+    getFillPlan(form.form_id, facts)
+      .then(setPlan)
+      .catch(() => {
+        add({ from: 'urimai', text: ui.fill_error_plan })
+        setPhase('ended')
+      })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new one each time this is set up: in development React sets up, cleans up and sets up again, and a
@@ -66,41 +73,6 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
     setPrompt(null)
     resolver.current?.(answer)
     resolver.current = null
-  }
-
-  async function agree(said?: string, spoken = false) {
-    add({ from: 'me', text: said ?? ui.fill_consent_yes, spoken }, { from: 'urimai', text: ui.fill_opening })
-    say([ui.fill_opening])
-    setPhase('starting')
-    try {
-      setPlan(await getFillPlan(form.form_id, facts))
-    } catch {
-      add({ from: 'urimai', text: ui.fill_error_plan })
-      setPhase('ended')
-    }
-  }
-
-  function decline() {
-    add({ from: 'me', text: ui.fill_consent_no })
-    onClose()
-  }
-
-  /** "Yes" or "no" to starting, said or typed. Anything else asks again; the buttons stay. */
-  async function consentSaid(text: string, spoken: boolean) {
-    if (spoken) heard()
-    let intent = ''
-    try {
-      intent = (await understandReply({ key: 'agree', kind: null, label: '', options: [], aliases: null }, 'done', text, lang)).intent
-    } catch {
-      intent = ''
-    }
-    if (intent === 'done' || intent === 'yes') return agree(text, spoken)
-    if (intent === 'no' || intent === 'stop') {
-      add({ from: 'me', text, spoken })
-      return onClose()
-    }
-    add({ from: 'me', text, spoken }, { from: 'urimai', text: ui.fill_consent_again })
-    say([ui.fill_consent_again])
   }
 
   // Once the form is on screen, hand it to the agent.
@@ -149,18 +121,7 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
   )
 
   let replies = null
-  if (phase === 'consent') {
-    replies = (
-      <>
-        <button type="button" className={primary} onClick={() => agree()} data-fill="agree">
-          {ui.fill_consent_yes}
-        </button>
-        <button type="button" className={chip} onClick={decline}>
-          {ui.fill_consent_no}
-        </button>
-      </>
-    )
-  } else if (phase === 'ended') {
+  if (phase === 'ended') {
     replies = (
       <button type="button" className={chip} onClick={onClose}>
         {ui.back_to_results}
@@ -216,11 +177,7 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
           ) : undefined
         }
         mic={
-          phase === 'consent' ? (
-            renderMic('fill-consent', ui.fill_typed_answer, (text, spoken) => void consentSaid(text, spoken))
-          ) : typing ? (
-            renderMic(prompt.text, ui.fill_typed_answer, (text, spoken) => reply({ kind: 'text', text }, text, spoken))
-          ) : undefined
+          typing ? renderMic(prompt.text, ui.fill_typed_answer, (text, spoken) => reply({ kind: 'text', text }, text, spoken)) : undefined
         }
       >
         {phase === 'running' && !prompt && status && (
