@@ -61,6 +61,7 @@ ui:
   fill_waiting_you: "Waiting for you"
   fill_badge: "Filled"
   fill_known: "You already told me this: {label} is {value}. Filling it in."
+  fill_known_spoken: "I already have that from earlier, so I am filling it in now."
   why_details: "Why and details"
   amounts_in_details: "{count} amounts listed in the details"
   fill_consent_again: "Please say yes to start filling the form, or no to go back."

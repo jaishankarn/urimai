@@ -230,7 +230,8 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         // Answered earlier in the conversation: the agent stops at the box, says so, and fills it where it can be
         // seen, instead of filling it quietly and only showing what is left.
         hooks.status(L('fill_known_status', { label: label(f) }))
-        hooks.say(L('fill_known', { label: label(f), value: f.kind === 'date' ? FrameDriver.formatDate(value, f.format) : value }), L('fill_badge_known'))
+        // Spoken as a fixed line (no value in it, so it cannot be misheard); the box shows the value.
+        hooks.say(L('fill_known', { label: label(f), value: f.kind === 'date' ? FrameDriver.formatDate(value, f.format) : value }), L('fill_badge_known'), L('fill_known_spoken'))
         await sleep(PACE.known)
         live()
       } else hooks.status(L('fill_working', { label: label(f) }))
