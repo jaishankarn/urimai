@@ -33,6 +33,8 @@ class Phrases(Strict):
     options: list[str] = []
     # While a question is waiting: "continue" leaves it for now and asks the next one.
     next: list[str] = []
+    # How someone introduces their name: "my name is", "I am". The name is what follows.
+    name_lead: list[str] = []
 
 
 class Agent(Strict):

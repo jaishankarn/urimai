@@ -406,3 +406,24 @@ def test_a_question_is_read_once_with_its_choices(person):
     assert len(speech) == len(person.turn["messages"])  # one spoken line for each line shown
     assert sum("You can say" in line for line in speech) == 1  # the choices are read once, not after the question
     assert person.turn["messages"][-1]["text"] in speech[-1]  # and in the same line as the question
+
+
+@pytest.mark.parametrize("reply, name", [
+    ("My name is Revathi.", "Revathi"),
+    ("my name is Revathi", "Revathi"),
+    ("I am Revathi", "Revathi"),
+    ("Revathi", "Revathi"),
+    ("என் பெயர் ரேவதி", "ரேவதி"),
+])
+def test_a_name_is_recognised_however_it_is_introduced(client, reply, name):
+    p = Person(client)
+    p.send("start")
+    p.say(reply)
+    assert f"Nice to meet you, {name}." in p.text and p.state["stage"] == "idle"
+
+
+def test_an_introduction_to_a_request_is_not_taken_for_a_name(client):
+    p = Person(client)
+    p.send("start")
+    p.say("my name is a widow and I want to check")
+    assert "Nice to meet you" not in p.text

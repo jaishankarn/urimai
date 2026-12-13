@@ -4,6 +4,7 @@
 the reviewed rules and the person's own answers. Outcomes come from the rules engine, and only after the person
 confirms. Nothing here names a scheme: what the agent knows comes from its folder.
 """
+import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Callable
@@ -274,13 +275,24 @@ class Conversation:
         self.state.stage = "idle"
         if self.meaning(text) is not None or self.is_asking(text) or self.is_next(text):
             return self.message(text)
+        name = self.name_of(text)
         if self.agreed(text) is not None:
             self.line("agent_name_skip")
-        elif looks_like_name(text, self.request_words()):
-            self.say(self.ui["agent_name_reply"].format(name=text.strip()))
+        elif name:
+            self.say(self.ui["agent_name_reply"].format(name=name))
         else:
             return self.message(text)
         self.shortcuts()
+
+    def name_of(self, text: str) -> str | None:
+        """The name in a reply: the whole reply, or what follows an introduction such as "my name is" (any language
+        the agent's phrase list gives). None when it does not read as a name."""
+        said = text.strip()
+        leads = sorted(self.t.agent.phrases.name_lead, key=len, reverse=True)
+        if leads:
+            pattern = r"^(?:" + "|".join(re.escape(lead) for lead in leads) + r")(?=\s|$)[\s:,.\-]*"
+            said = re.sub(pattern, "", said, count=1, flags=re.IGNORECASE).strip()
+        return said if said and looks_like_name(said, self.request_words()) else None
 
     def request_words(self) -> set[str]:
         """Every word the agent's own phrases use, so a request is not read as a name."""
