@@ -2,7 +2,7 @@ import type { Lang, Reply, Result } from './api'
 
 /** What the browser keeps between turns. The server checks it each time and stores none of it. */
 export type AgentState = {
-  stage: 'idle' | 'which' | 'asking' | 'confirm' | 'results'
+  stage: 'name' | 'idle' | 'which' | 'asking' | 'confirm' | 'results'
   checking: string[]
   facts: Record<string, string | number | null>
   skipped: string[]

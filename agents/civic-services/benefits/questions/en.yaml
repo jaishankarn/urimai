@@ -2,7 +2,7 @@
 questions:
 - id: lives_in_tn
   type: choice
-  text: Do you live in Tamil Nadu?
+  text: "Do you live in Tamil Nadu? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'
@@ -103,7 +103,7 @@ questions:
   max: null
 - id: area
   type: choice
-  text: Do you live in a village, or in a town or city?
+  text: "Do you live in a village, a town or a city, or I don't know?"
   options:
   - value: village
     label: Village
@@ -126,7 +126,7 @@ questions:
   max: 120
 - id: gender
   type: choice
-  text: Are you a woman, a man, or transgender?
+  text: "Are you a woman, a man, or transgender, or would you rather not say?"
   options:
   - value: female
     label: Woman
@@ -141,7 +141,7 @@ questions:
   max: null
 - id: widowed
   type: choice
-  text: Has your husband or wife passed away?
+  text: "Has your husband or wife passed away? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'
@@ -154,11 +154,11 @@ questions:
   max: null
   text_by:
     gender:
-      female: Has your husband passed away?
-      male: Has your wife passed away?
+      female: "Has your husband passed away? Yes, no, or I don't know?"
+      male: "Has your wife passed away? Yes, no, or I don't know?"
 - id: husband_death_when
   type: choice
-  text: When did they pass away?
+  text: "When did they pass away? Within the last year, one to two years ago, more than two years ago, or I don't know?"
   options:
   - value: within_1_year
     label: Within the last year
@@ -175,8 +175,8 @@ questions:
   max: null
   text_by:
     gender:
-      female: When did he pass away?
-      male: When did she pass away?
+      female: "When did he pass away? Within the last year, one to two years ago, more than two years ago, or I don't know?"
+      male: "When did she pass away? Within the last year, one to two years ago, more than two years ago, or I don't know?"
 - id: husband_age_at_death
   type: number
   text: How old were they when they passed away?
@@ -192,7 +192,7 @@ questions:
       male: How old was she when she passed away?
 - id: death_cause
   type: choice
-  text: Was it a natural death or an accident?
+  text: "Was it a natural death or illness, or an accident, or I don't know?"
   options:
   - value: natural
     label: Natural death or illness
@@ -207,7 +207,7 @@ questions:
   max: null
 - id: death_at_work
   type: choice
-  text: Did the accident happen while they were working?
+  text: "Did the accident happen while they were working? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'
@@ -222,11 +222,11 @@ questions:
   max: null
   text_by:
     gender:
-      female: Did the accident happen while he was working?
-      male: Did the accident happen while she was working?
+      female: "Did the accident happen while he was working? Yes, no, or I don't know?"
+      male: "Did the accident happen while she was working? Yes, no, or I don't know?"
 - id: husband_main_earner
   type: choice
-  text: Were they the main earner in your family?
+  text: "Were they the main earner in your family? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'
@@ -241,11 +241,11 @@ questions:
   max: null
   text_by:
     gender:
-      female: Was he the main earner in your family?
-      male: Was she the main earner in your family?
+      female: "Was he the main earner in your family? Yes, no, or I don't know?"
+      male: "Was she the main earner in your family? Yes, no, or I don't know?"
 - id: husband_work
   type: choice
-  text: What work did they do?
+  text: "What work did they do? Construction work, driver or vehicle work, other manual work, farm labour, own farming, salaried job, government job, something else, or I don't know?"
   options:
   - value: construction
     label: Construction work
@@ -272,11 +272,11 @@ questions:
   max: null
   text_by:
     gender:
-      female: What work did he do?
-      male: What work did she do?
+      female: "What work did he do? Construction work, driver or vehicle work, other manual work, farm labour, own farming, salaried job, government job, something else, or I don't know?"
+      male: "What work did she do? Construction work, driver or vehicle work, other manual work, farm labour, own farming, salaried job, government job, something else, or I don't know?"
 - id: husband_board_registered
   type: choice
-  text: Were they registered with a workers' welfare board?
+  text: "Were they registered with a workers' welfare board? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'
@@ -296,11 +296,11 @@ questions:
   max: null
   text_by:
     gender:
-      female: Was he registered with a workers' welfare board?
-      male: Was she registered with a workers' welfare board?
+      female: "Was he registered with a workers' welfare board? Yes, no, or I don't know?"
+      male: "Was she registered with a workers' welfare board? Yes, no, or I don't know?"
 - id: insurance_deduction
   type: choice
-  text: In their bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
+  text: "In their bank passbook, did you see a yearly insurance deduction? Do not tell us the account number. Life insurance, ₹436 or ₹330 in earlier years; accident insurance, ₹20 or ₹12 in earlier years; both; I did not see these amounts; or I don't know?"
   options:
   - value: life
     label: ₹436, or ₹330 in earlier years (life insurance)
@@ -319,11 +319,11 @@ questions:
   max: null
   text_by:
     gender:
-      female: In his bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
-      male: In her bank passbook, did you see a yearly insurance deduction? Do not tell us the account number.
+      female: "In his bank passbook, did you see a yearly insurance deduction? Do not tell us the account number. Life insurance, ₹436 or ₹330 in earlier years; accident insurance, ₹20 or ₹12 in earlier years; both; I did not see these amounts; or I don't know?"
+      male: "In her bank passbook, did you see a yearly insurance deduction? Do not tell us the account number. Life insurance, ₹436 or ₹330 in earlier years; accident insurance, ₹20 or ₹12 in earlier years; both; I did not see these amounts; or I don't know?"
 - id: own_income
   type: choice
-  text: Do you have a regular income of your own?
+  text: "Do you have a regular income of your own: no regular income, yes some, or I don't know?"
   options:
   - value: none
     label: No regular income
@@ -336,7 +336,7 @@ questions:
   max: null
 - id: property_value
   type: choice
-  text: About how much is your house or land worth?
+  text: "About how much is your house or land worth: under ₹50,000 or none, ₹50,000 to ₹1,00,000, more than ₹1,00,000, or I don't know?"
   options:
   - value: under_50000
     label: Under ₹50,000, or none
@@ -351,7 +351,7 @@ questions:
   max: null
 - id: adult_relative_at_home
   type: choice
-  text: Does a son, grandson or other relative aged 18 or older live with you?
+  text: "Does a son, grandson or other relative aged 18 or older live with you? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'
@@ -364,7 +364,7 @@ questions:
   max: null
 - id: bpl_card
   type: choice
-  text: Does your household have a below-poverty-line card or number?
+  text: "Does your household have a below-poverty-line card or number? Yes, no, or I don't know?"
   options:
   - value: 'yes'
     label: 'Yes'

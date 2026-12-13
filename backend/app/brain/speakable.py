@@ -2,11 +2,22 @@
 
 Without this, anyone with a public link could use the project's key to speak any text.
 """
+import re
 from collections import OrderedDict
 
 from app.contracts.content import Content
 
 REMEMBERED = 600
+
+# The name is written "Urimai" on screen, but the English voice says it wrong ("Orimai", "Murimai") and "Oorimai" comes
+# out right. Only what is spoken changes; the screen and the saved lines keep the written name.
+SPOKEN_AS = {"en": (re.compile(r"\bUrimai\b"), "Oorimai")}
+
+
+def pronounced(text: str, lang: str) -> str:
+    """The words as the voice should say them."""
+    pattern, spoken = SPOKEN_AS.get(lang, (None, ""))
+    return pattern.sub(spoken, text) if pattern else text
 
 
 def _saved(content: Content) -> set[str]:

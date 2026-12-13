@@ -16,10 +16,10 @@ Ids = list[str]
 
 
 class State(Strict):
-    stage: Literal["idle", "which", "asking", "confirm", "results"] = "idle"
+    stage: Literal["name", "idle", "which", "asking", "confirm", "results"] = "idle"
     checking: Ids = Field([], max_length=30)  # the schemes being checked
     facts: Facts = Facts()
-    skipped: Ids = Field([], max_length=30)  # number questions answered "I don't know"
+    skipped: Ids = Field([], max_length=30)  # questions left for now: "I don't know", or "continue" past them
     answered: Ids = Field([], max_length=40)  # in the order answered, so Back can step through them
     asking: str | None = Field(None, max_length=50)
     about: str | None = Field(None, max_length=50)  # the topic of the last answer
@@ -47,6 +47,7 @@ class Line(BaseModel):
     text: str
     sub: str | None = None  # the same line in the other language
     badge: str | None = None  # marks an answer Urimai noted down
+    spoken: str | None = None  # what is read aloud, when more than the line: a question with its choices
 
 
 class Quick(BaseModel):

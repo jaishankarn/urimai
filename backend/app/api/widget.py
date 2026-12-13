@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.brain.speakable import pronounced
 from app.contracts.facts import Facts
 from app.contracts.forms import FormField, FormMap
 from app.contracts.handoff import (Plan, PlanField, SessionRequest, SpeakRequest, TransliterateRequest,
@@ -155,7 +156,7 @@ def router(registry: FormRegistry, store: Store, voice: Voice, session_limit: Ra
             return found
         if cached is None:
             try:
-                cached = voice.speak(body.text, body.lang)
+                cached = voice.speak(pronounced(body.text, body.lang), body.lang)
             except VoiceError as e:
                 return voice_error(e)
             speech_cache[key] = cached
