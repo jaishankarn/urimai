@@ -79,7 +79,7 @@ def asking(client, until=None, answers=None):  # noqa: F811
 
 def test_the_choices_are_read_out_once_with_the_question_and_not_shown(client):  # noqa: F811
     p = asking(client)
-    assert p.turn["speech"][-1] == "Do you live in Tamil Nadu? Yes, No or I don't know."
+    assert p.turn["speech"][-1] == "Do you live in Tamil Nadu? Yes, no, or I don't know?"
     assert "You can say" not in p.text
 
 
@@ -94,7 +94,7 @@ def test_a_question_without_a_few_choices_reads_none(client):  # noqa: F811
 def test_asking_to_hear_the_question_again(client, words):  # noqa: F811
     p = asking(client)
     p.say(words)
-    assert p.state["asking"] == "lives_in_tn" and p.text == "Do you live in Tamil Nadu?"
+    assert p.state["asking"] == "lives_in_tn" and p.text == "Do you live in Tamil Nadu? Yes, no, or I don't know?"
 
 
 @pytest.mark.parametrize("words", ["what are the options", "tell me the choices", "options?", "என்ன தேர்வுகள்"])

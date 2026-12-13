@@ -45,23 +45,23 @@ def test_questions_follow_the_gender(client, gender, spouse, pronoun):
     p = start(client)
     facts = {**DEMO_FACTS, "gender": gender, "husband_work": "construction"}
     walk_to(p, "widowed", facts)
-    assert p.turn["messages"][-1]["text"] == f"Has your {spouse} passed away?"
+    assert p.turn["messages"][-1]["text"] == f"Has your {spouse} passed away? Yes, no, or I don't know?"
     p.tap("yes")
     walk_to(p, "husband_work", facts)
-    assert p.turn["messages"][-1]["text"] == f"What work did {pronoun} do?"
+    assert p.turn["messages"][-1]["text"].startswith(f"What work did {pronoun} do? Construction work")
 
 
 @pytest.mark.parametrize("gender", ["transgender", "unknown"])
 def test_other_answers_get_words_that_suit_everyone(client, gender):
     p = start(client)
     walk_to(p, "widowed", {**DEMO_FACTS, "gender": gender})
-    assert p.turn["messages"][-1]["text"] == "Has your husband or wife passed away?"
+    assert p.turn["messages"][-1]["text"] == "Has your husband or wife passed away? Yes, no, or I don't know?"
 
 
 def test_tamil_wording_follows_the_gender(client):
     p = start(client, "ta")
     walk_to(p, "widowed", {**DEMO_FACTS, "gender": "male"})
-    assert p.turn["messages"][-1]["text"] == "உங்கள் மனைவி காலமானாரா?"
+    assert p.turn["messages"][-1]["text"] == "உங்கள் மனைவி காலமானாரா? ஆம், இல்லை, அல்லது எனக்குத் தெரியாது?"
 
 
 def test_an_old_age_check_does_not_ask_gender(client):
