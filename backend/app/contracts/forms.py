@@ -77,7 +77,8 @@ class FormField(Strict):
             raise ValueError(f"{self.key}: a fill field needs a source")
         if self.source:
             where, _, name = self.source.partition(".")
-            if self.source != "ask" and (where not in ("facts", "field", "carried") or not name):
+            # "name" is the name the person gave at the welcome, not a fact; "ask" is asked in the conversation.
+            if self.source not in ("ask", "name") and (where not in ("facts", "field", "carried") or not name):
                 raise ValueError(f"{self.key}: bad source {self.source!r}")
             if where == "facts" and name not in Facts.model_fields:
                 raise ValueError(f"{self.key}: unknown fact {name!r}")

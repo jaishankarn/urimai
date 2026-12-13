@@ -284,6 +284,7 @@ class Conversation:
         if self.agreed(text) is not None:
             self.line("agent_name_skip")
         elif name:
+            self.state.name = name
             self.say(self.ui["agent_name_reply"].format(name=name))
         else:
             return self.message(text)

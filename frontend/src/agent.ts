@@ -4,6 +4,8 @@ import type { Lang, Reply, Result } from './api'
 export type AgentState = {
   stage: 'name' | 'idle' | 'which' | 'asking' | 'confirm' | 'results'
   checking: string[]
+  /** The name the person gave; kept here only, sent back each turn. */
+  name?: string | null
   facts: Record<string, string | number | null>
   skipped: string[]
   answered: string[]

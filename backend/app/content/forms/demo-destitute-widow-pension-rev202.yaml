@@ -63,7 +63,7 @@ fields:
   find: { selector: "#ApplicantName", labels: [applicant name] }
   mode: fill
   kind: text
-  source: ask
+  source: name
   label: { en: Applicant name, ta: விண்ணப்பதாரர் பெயர் }
   ask: { en: "What is your full name, as on your ration card or Aadhaar card?", ta: "உங்கள் ரேஷன் அட்டை அல்லது ஆதார் அட்டையில் உள்ளபடி உங்கள் முழுப் பெயர் என்ன?" }
 - key: husband_name
