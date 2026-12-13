@@ -57,6 +57,16 @@ class Tools:
     ai: Callable[[], interpret.Chat | None] = lambda: None
 
 
+# Other Indian scripts (Devanagari to Odia, Telugu to Sinhala) and Arabic (Urdu). Tamil is U+0B80-U+0BFF, between them.
+OTHER_SCRIPTS = re.compile(r"[\u0900-\u0B7F\u0C00-\u0DFF\u0600-\u06FF]")
+TAMIL_OR_LATIN = re.compile(r"[A-Za-z\u0B80-\u0BFF]")
+
+
+def other_language(text: str) -> bool:
+    """Written mostly in a language Urimai does not speak. Romanised Hindi ("mujhe pension chahiye") is not caught."""
+    return len(OTHER_SCRIPTS.findall(text)) > len(TAMIL_OR_LATIN.findall(text))
+
+
 def visible(questions: list[Question], facts: dict) -> list[Question]:
     """Questions whose conditions are met by answers to questions that are themselves shown."""
     shown: set[str] = set()
@@ -302,6 +312,9 @@ class Conversation:
 
     def message(self, text: str) -> None:
         state = self.state
+        if other_language(text):  # nothing is read from it; a waiting question is asked again
+            self.line("agent_other_language")
+            return self.ask(state.asking) if state.stage == "asking" else None
         if state.stage == "name":
             return self.name(text)
         if state.stage == "asking":

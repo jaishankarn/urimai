@@ -48,6 +48,7 @@
   agent_passed: "All right, we will leave that one for now."
   agent_nothing_next: "Nothing to continue yet. You can ask what you may get, or check one scheme."
   agent_greeting_no: "All right. Ask me anything about benefits whenever you are ready."
+  agent_other_language: "Sorry, I can speak only Tamil and English for now. Please speak or type in Tamil or English."
   agent_find: "What can I get?"
   agent_choose: "Check one scheme"
   agent_which: "Which one shall I check?"

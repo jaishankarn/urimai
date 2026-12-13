@@ -461,3 +461,25 @@ def test_the_name_is_spoken_as_oorimai_and_written_as_urimai():
         "Hello, and welcome. I am Oorimai. What is your name?"
     assert pronounced("Urimai", "ta") == "Urimai"  # Tamil lines are not changed
     assert pronounced("Urimaiyal", "en") == "Urimaiyal"  # only the whole name
+
+
+@pytest.mark.parametrize("message", ["मुझे पेंशन चाहिए", "నాకు పెన్షన్ కావాలి", "ನನಗೆ ಪಿಂಚಣಿ ಬೇಕು", "PMJJBY के बारे में बताइए"])
+def test_another_language_is_told_only_tamil_and_english(person, message):
+    person.say(message)
+    assert "only Tamil and English" in person.text
+    assert "official documents" not in person.text
+
+
+def test_another_language_keeps_the_pending_question(person):
+    person.say("check my eligibility for family benefit")
+    person.tap("female")
+    before = dict(person.state["facts"])
+    person.say("हाँ, मेरे पति की मृत्यु हो गई")
+    assert person.state["facts"] == before and person.state["asking"] == "widowed"
+    assert "only Tamil and English" in person.text and "husband" in person.turn["messages"][-1]["text"].lower()
+
+
+@pytest.mark.parametrize("message", ["எனக்கு 58 வயது", "what is the old age pension?", "PMJJBY பற்றி சொல்லுங்கள்"])
+def test_tamil_and_english_are_not_turned_away(person, message):
+    person.say(message)
+    assert "only Tamil and English" not in person.text
