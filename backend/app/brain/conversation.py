@@ -4,6 +4,7 @@
 the reviewed rules and the person's own answers. Outcomes come from the rules engine, and only after the person
 confirms. Nothing here names a scheme: what the agent knows comes from its folder.
 """
+import re
 from dataclasses import dataclass
 from typing import Callable
 
@@ -39,6 +40,16 @@ class Tools:
     match: Callable[[str], object] | None = None  # the chat's topic for a message; None without the search model
     # The AI, when one can be used now: `ai()` gives a chat function or None. Used only with the person's consent.
     ai: Callable[[], interpret.Chat | None] = lambda: None
+
+
+# Other Indian scripts (Devanagari to Odia, Telugu to Sinhala) and Arabic (Urdu). Tamil is U+0B80-U+0BFF, between them.
+OTHER_SCRIPTS = re.compile(r"[\u0900-\u0B7F\u0C00-\u0DFF\u0600-\u06FF]")
+TAMIL_OR_LATIN = re.compile(r"[A-Za-z\u0B80-\u0BFF]")
+
+
+def other_language(text: str) -> bool:
+    """Written mostly in a language Urimai does not speak. Romanised Hindi ("mujhe pension chahiye") is not caught."""
+    return len(OTHER_SCRIPTS.findall(text)) > len(TAMIL_OR_LATIN.findall(text))
 
 
 def visible(questions: list[Question], facts: dict) -> list[Question]:
@@ -250,6 +261,9 @@ class Conversation:
 
     def message(self, text: str) -> None:
         state = self.state
+        if other_language(text):  # nothing is read from it; a waiting question is asked again
+            self.line("agent_other_language")
+            return self.ask(state.asking) if state.stage == "asking" else None
         if state.stage == "asking":
             return self.reply_to_question(text)
         agreed = self.agreed(text)
