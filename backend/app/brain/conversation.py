@@ -141,7 +141,8 @@ class Conversation:
         options = self.questions[question_id].options or []
         if self.questions[question_id].type != "choice" or not 1 < len(options) <= OPTIONS_READ:
             return ""
-        return " " + ", ".join(o.label for o in options) + "."
+        *first, last = [o.label for o in options]
+        return " " + ", ".join(first) + f" {self.ui['say_or']} " + last + "."
 
     def read_options(self, question_id: str) -> None:
         """Asked for ("what are the options"): the choices are shown and read out."""

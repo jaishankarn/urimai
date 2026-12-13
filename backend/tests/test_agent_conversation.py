@@ -406,7 +406,7 @@ def test_a_question_is_read_once_with_its_choices(person):
     assert len(speech) == len(person.turn["messages"])  # one spoken line for each line shown
     assert not any("You can say" in line for line in speech)  # no lead-in before the choices
     assert person.turn["messages"][-1]["text"] in speech[-1]  # the choices are in the question's own line
-    assert speech[-1].endswith("Yes, No, I don't know.")
+    assert speech[-1].endswith("Yes, No or I don't know.")
 
 
 @pytest.mark.parametrize("reply, name", [
