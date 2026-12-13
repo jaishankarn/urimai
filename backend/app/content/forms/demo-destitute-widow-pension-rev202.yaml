@@ -62,7 +62,7 @@ fields:
   page: /portal/rev202/apply
   find: { selector: "#ApplicantName", labels: [applicant name] }
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
   confirm: true  # read back before it is filled: a misheard name or number does most harm
   label: { en: Applicant name, ta: விண்ணப்பதாரர் பெயர் }
@@ -71,7 +71,7 @@ fields:
   page: /portal/rev202/apply
   find: { selector: "#HusbandName", labels: ["late husband's name"] }
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
   confirm: true  # read back before it is filled: a misheard name or number does most harm
   label: { en: Late husband's name, ta: காலமான கணவரின் பெயர் }

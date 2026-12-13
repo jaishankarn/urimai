@@ -106,7 +106,7 @@ def test_a_name_is_spelt_and_a_mobile_read_digit_by_digit(client):
 def test_a_read_back_holds_only_what_a_name_or_number_can(client):
     # Whatever is sent, only letters reach the voice, and what is filled is what was read back.
     found = read_back(client, "applicant_name", "Rani! Visit http://x.example 123").json()
-    assert found["value"] == "Rani Visit httpx.example"
+    assert found["value"] == "Rani Visit Httpx.Example"  # an English-letter name is written in title case
     assert read_back(client, "mobile", "call 98400 abc 12345").json()["value"] == "9840012345"
     assert len(read_back(client, "applicant_name", "a" * 200).json()["value"]) == 60
     assert read_back(client, "applicant_name", "!!! 123").status_code == 422
@@ -138,3 +138,57 @@ def test_a_value_must_be_asked_to_be_read_back():
     assert FormField(**base, source="ask").confirm
     with pytest.raises(ValueError):
         FormField(**base, source="facts.age")
+
+
+class StandInVoice:
+    """Writes any name as "Murugan Sambandam" and remembers what it was asked. Never calls Sarvam."""
+
+    def __init__(self, reply="murugan sambandam"):
+        self.reply, self.asked = reply, []
+
+    def transliterate(self, text, lang):
+        self.asked.append((text, lang))
+        return self.reply
+
+
+def english(client, form, key, text, **kw):
+    return client.post(f"/api/forms/{form}/english", json={"key": key, "text": text, "lang": "en"}, **kw)
+
+
+def test_every_persons_name_on_the_agents_forms_is_in_english_letters_and_read_back(client):
+    for form in ("demo-destitute-widow-pension-rev202", "demo-pmjjby", "demo-national-old-age-pension", "demo-manual-board-death"):
+        fields = client.post(f"/api/forms/{form}/plan", json={"facts": {}}).json()["fields"]
+        names = [f for f in fields if f["key"].endswith("_name") and f["key"] != "bank_name"]
+        assert names and all(f["kind"] == "name_latin" and f["confirm"] for f in names), form
+
+
+def test_a_tamil_name_is_written_in_english_letters(tmp_path):
+    voice = StandInVoice()
+    client = TestClient(create_app(tmp_path / "missing", widget_voice=voice))
+    found = english(client, REV202, "husband_name", "முருகன் சம்பந்தம்")
+    assert found.json() == {"text": "Murugan Sambandam"}
+    assert voice.asked == [("முருகன் சம்பந்தம்", "ta")]  # Tamil letters are converted from Tamil, whatever the page
+    # Read back in English letters, spelt out.
+    assert "M, U, R, U, G, A, N; S, A, M, B" in read_back(client, "husband_name", "Murugan Sambandam").json()["text"]
+
+
+def test_only_a_forms_english_name_fields_are_converted(tmp_path):
+    voice = StandInVoice()
+    client = TestClient(create_app(tmp_path / "missing", widget_voice=voice))
+    assert english(client, REV202, "mobile", "முருகன்").status_code == 404
+    assert english(client, REV202, "village", "மேலூர்").status_code == 404
+    assert english(client, "nope", "husband_name", "முருகன்").status_code == 404
+    assert english(client, REV202, "husband_name", "முருகன்", headers={"Origin": "https://evil.example"}).status_code == 403
+    assert voice.asked == []
+
+
+def test_nothing_but_a_name_comes_back(tmp_path):
+    client = TestClient(create_app(tmp_path / "missing", widget_voice=StandInVoice("முருகன்")))
+    assert english(client, REV202, "husband_name", "முருகன்").status_code == 502  # still not English letters
+    client = TestClient(create_app(tmp_path / "missing", widget_voice=StandInVoice("Murugan! http://x 42")))
+    assert english(client, REV202, "husband_name", "முருகன்").json() == {"text": "Murugan Httpx"}
+
+
+def test_without_a_key_a_name_is_not_converted(client, monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "")  # the real adapter, no key: it stops before any call
+    assert english(client, REV202, "husband_name", "முருகன்").status_code == 503

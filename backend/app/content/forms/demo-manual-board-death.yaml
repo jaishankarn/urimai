@@ -23,8 +23,9 @@ fields:
     selector: '#WorkerName'
     labels: [1. name of the registered worker]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Name of the worker who died, ta: காலமான தொழிலாளியின் பெயர்}
   ask: {en: 'What was the name of the registered worker who died?', ta: 'காலமான பதிவுபெற்ற தொழிலாளியின் பெயர் என்ன?'}
 - key: worker_address
@@ -140,8 +141,9 @@ fields:
     selector: '#NomineeName'
     labels: [7(a) name of the nominee]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Name of the nominee, ta: நியமனதாரரின் பெயர்}
   ask: {en: 'What is the name of the nominee?', ta: 'நியமனதாரரின் (nominee) பெயர் என்ன?'}
 - key: nominee_age
