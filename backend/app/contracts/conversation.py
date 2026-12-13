@@ -19,6 +19,8 @@ class State(Strict):
     stage: Literal["name", "idle", "which", "asking", "confirm", "results"] = "idle"
     checking: Ids = Field([], max_length=30)  # the schemes being checked
     facts: Facts = Facts()
+    # The name the person gave at the welcome. Kept only in the browser, sent back each turn, and used to fill a name box.
+    name: str | None = Field(None, max_length=40)
     skipped: Ids = Field([], max_length=30)  # questions left for now: "I don't know", or "continue" past them
     answered: Ids = Field([], max_length=40)  # in the order answered, so Back can step through them
     asking: str | None = Field(None, max_length=50)

@@ -12,6 +12,8 @@ type Props = {
   lang: Lang
   form: FormSummary
   facts: Record<string, string | number>
+  /** The name the person gave, to fill a name box. */
+  name: string | null
   /** The conversation so far, kept above the form-filling. */
   history: Turn[]
   /** The microphone and typing box, with the person's voice choice. Anything said or typed comes back through `onSaid`. */
@@ -35,7 +37,7 @@ type Phase = 'starting' | 'running' | 'ended'
  * Filling an application with the agent: opens the real form in the dock and fills it while
  * talking in the same conversation. Choosing the application is the yes, so filling starts at once.
  */
-export default function FillSession({ ui, lang, form, facts, history, renderMic, say, heard, host, onResults, onShowForm, onClose }: Props) {
+export default function FillSession({ ui, lang, form, facts, name, history, renderMic, say, heard, host, onResults, onShowForm, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [phase, setPhase] = useState<Phase>('starting')
   const [plan, setPlan] = useState<FillPlan | null>(null)
@@ -51,7 +53,7 @@ export default function FillSession({ ui, lang, form, facts, history, renderMic,
   useEffect(() => {
     add({ from: 'urimai', text: ui.fill_opening })
     say([ui.fill_opening])
-    getFillPlan(form.form_id, facts)
+    getFillPlan(form.form_id, facts, name)
       .then(setPlan)
       .catch(() => {
         add({ from: 'urimai', text: ui.fill_error_plan })
