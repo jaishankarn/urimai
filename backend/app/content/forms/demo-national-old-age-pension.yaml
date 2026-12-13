@@ -36,8 +36,9 @@ fields:
     selector: '#PensionerName'
     labels: [name of pensioner]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Name of pensioner, ta: ஓய்வூதியம் பெறுபவரின் பெயர்}
   ask: {en: 'What is the name of the person who will receive the pension?', ta: 'ஓய்வூதியம் பெறப்போகிறவரின் பெயர் என்ன?'}
 - key: relative_name
@@ -46,8 +47,9 @@ fields:
     selector: '#RelativeName'
     labels: [father’s / mother’s or husband’s / wife’s name]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: 'Father''s, mother''s, husband''s or wife''s name', ta: 'தந்தை, தாய், கணவர் அல்லது மனைவியின் பெயர்'}
   ask: {en: 'What is your father''s, mother''s, husband''s or wife''s name?', ta: 'உங்கள் தந்தை, தாய், கணவர் அல்லது மனைவியின் பெயர் என்ன?'}
 - key: gender

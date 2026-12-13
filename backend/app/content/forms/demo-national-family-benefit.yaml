@@ -23,8 +23,9 @@ fields:
     selector: '#DeceasedName'
     labels: [name]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Name of the person who died, ta: காலமானவரின் பெயர்}
   ask: {en: 'What was the name of the person who died?', ta: 'காலமானவரின் பெயர் என்ன?'}
 - key: deceased_parent
@@ -154,8 +155,9 @@ fields:
     selector: '#ClaimantName'
     labels: [name]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Your name, ta: உங்கள் பெயர்}
   ask: {en: 'What is your name? The assistance is for you as the family member.', ta: 'உங்கள் பெயர் என்ன? குடும்ப உறுப்பினராக உங்களுக்கே உதவி வழங்கப்படும்.'}
 - key: claimant_parent

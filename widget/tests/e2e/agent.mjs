@@ -38,7 +38,8 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
-  page.on('response', (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`))
+  // With no key, a Tamil name cannot be written in English letters (503), and the person is asked to spell it: expected.
+  page.on('response', (r) => r.status() >= 500 && !(r.status() === 503 && r.url().endsWith('/english')) && errors.push(`${r.status()} ${r.url()}`))
   // The agent is the only thing that clicks without a person: any untrusted click on the form's buttons is a failure.
   await page.addInitScript(() => {
     window.__never = []
@@ -118,6 +119,7 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   const mine = new Set() // private boxes the test (standing in for the person) has filled itself
   let rejected = false
   let corrected = false
+  let tamilTried = false
   let husbandTyped = ''
   const allBot = async () => (await page.locator('section[aria-label] div.self-start').allInnerTexts()).join('\n')
   // The person presses a form button without pressing Done: the chat must move on by itself.
@@ -183,6 +185,11 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
     const key = Object.keys(asks).find((k) => text.includes(asks[k]))
     if (key && chips[key]) { const b = page.locator('section[aria-label] button:visible').filter({ hasText: new RegExp('^' + chips[key] + '$') }).first(); if (await b.count()) { await b.click(); continue } }
     const input = page.locator('input[placeholder="Type your answer"], input[placeholder="உங்கள் பதிலைத் தட்டச்சு செய்யுங்கள்"]')
+    // In Tamil, a name typed in Tamil letters first: with no key it cannot be converted, so English letters are asked for.
+    if (key === 'applicant_name' && t && !tamilTried && await input.count() && await input.first().isVisible()) {
+      tamilTried = true
+      await input.first().fill('செல்வி முருகன்'); await input.first().press('Enter'); continue
+    }
     if (key && typed[key] && await input.count() && await input.first().isVisible()) { await input.first().fill(typed[key]); await input.first().press('Enter'); continue }
     const hold = f && await f.$('.urimai-yours#btnSearchCan, .urimai-yours#btnSaveNext, .urimai-yours#btnSaveNextDocs, .urimai-yours#btnPay')
     if (hold) await hold.click()
@@ -191,8 +198,9 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   const said = await allBot()
   for (const spelt of ['S, E, L, V, I; M, U, R, U, G, A, N', 'K, A, N, N, A, N', '9 8 7 6 5, 4 3 2 1 0'])
     if (!said.includes(spelt)) fail(`not read back: ${spelt}`)
+  if (t && !said.includes(content.ui.fill_name_english)) fail('a Tamil name with no key did not ask for English letters')
   if (!corrected) fail("the husband's name was never read back")
-  if (husbandTyped !== 'KANNAN') fail(`the corrected name was not the one filled: ${husbandTyped || '(empty)'}`)
+  if (husbandTyped !== 'Kannan') fail(`the corrected name was not the one filled: ${husbandTyped || '(empty)'}`)
   const never = await page.evaluate(() => window.__never)
   const framed = await frameOf()?.evaluate(() => window.__never ?? []).catch(() => [])
   if ([...never, ...(framed ?? [])].length) fail(`the agent pressed a button: ${[...never, ...(framed ?? [])].join('; ')}`)
@@ -240,7 +248,7 @@ async function claimForms(browser, base, lang, slugs) {
   }
   for (const slug of slugs) if (!(await page.locator(`button[data-form="demo-${slug}"]`).count())) fail(`no fill button for ${slug}`)
 
-  const sample = { date: lang === 'ta' ? '5 ஜூன் 2023' : '5 June 2023', digits: '52', mobile: '9876543210', pincode: '625106', email: 'a@example.com', text: 'Sample', address: '12 Gandhi Street' }
+  const sample = { date: lang === 'ta' ? '5 ஜூன் 2023' : '5 June 2023', digits: '52', mobile: '9876543210', pincode: '625106', email: 'a@example.com', text: 'Sample', name_latin: 'Sample Name', address: '12 Gandhi Street' }
   const finished = []
   for (const slug of slugs) {
     const plan = await (await fetch(`${base}/api/forms/demo-${slug}/plan`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"facts":{"age":64}}' })).json()
@@ -275,6 +283,11 @@ async function claimForms(browser, base, lang, slugs) {
         }
         await mine.first().click()
         continue
+      }
+      // A name is read back in English letters before it is filled.
+      if (text.startsWith(content.ui.fill_readback.split('{value}')[0])) {
+        const yes = page.locator('[data-column=chat]').getByRole('button', { name: content.ui.fill_readback_yes, exact: true })
+        if (await yes.count()) { await yes.first().click(); continue }
       }
       const asking = plan.fields.filter((x) => x.ask && text.includes(x.ask[lang])).sort((a, b) => b.ask[lang].length - a.ask[lang].length)[0]
       const skip = page.getByRole('button', { name: content.ui.fill_skip, exact: true })

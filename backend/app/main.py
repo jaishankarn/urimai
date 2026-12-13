@@ -129,8 +129,9 @@ def create_app(static_dir: Path = STATIC_DIR, content_dir: Path = CONTENT_DIR, w
 
     # Voice form widget, its handoff, and the practice portal.
     store = store or Store()
-    app.include_router(forms.router(registry, store, lines, speakable))
-    app.include_router(widget.router(registry, store, widget_voice or local or SarvamVoice()))
+    widget_voice = widget_voice or local or SarvamVoice()
+    app.include_router(forms.router(registry, store, lines, speakable, widget_voice, paid))
+    app.include_router(widget.router(registry, store, widget_voice))
     app.add_middleware(widget.WidgetCors, origins={o for f in registry.forms.values() for o in f.site.origins if o != "self"})
     app.include_router(portal_router(test_hooks=portal_test_hooks))
     app.include_router(rev202_router())

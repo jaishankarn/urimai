@@ -17,6 +17,8 @@ from app.forms.loader import FormRegistry
 from app.handoff.demo import SAMPLE_FACTS
 from app.handoff.store import Store
 from app.understand.rules import understand
+from app.voice.base import Voice, VoiceError
+from app.voice.limit import PaidCalls
 
 
 PRACTICE_FORM = "demo-destitute-widow-pension-rev202"  # stands in for a scheme that has no form of its own
@@ -49,6 +51,12 @@ class ReadBackRequest(Strict):
     lang: Lang
 
 
+class ToEnglish(Strict):
+    key: str = Field(max_length=60)
+    text: str = Field(min_length=1, max_length=120)
+    lang: Lang
+
+
 class ReadBack(Strict):
     text: str   # shown and spoken
     value: str  # what is filled: exactly what was read back
@@ -64,7 +72,9 @@ def cleaned(kind: str | None, value: str) -> str:
         return "".join(c for c in value if c.isdigit())[:LONGEST["number"]]
     # Letters and marks of any script (Tamil vowel signs are marks), spaces, and . ' - inside names.
     kept = "".join(c for c in value if unicodedata.category(c)[0] in "LM" or c in " .'-")
-    return " ".join(kept.split())[:LONGEST["name"]].strip(" .'-")
+    name = " ".join(kept.split())[:LONGEST["name"]].strip(" .'-")
+    # A name in English letters is written as names are ("Rani Murugan"); the rules hand it over in small letters.
+    return name.title() if kind == "name_latin" and name.isascii() else name
 
 
 def spoken_digits(digits: str) -> str:
@@ -87,7 +97,8 @@ def read_back(kind: str | None, value: str, ui: dict[str, str]) -> str:
     return ui["fill_readback_spelt"].format(value=value, spelled=letters) if letters else ui["fill_readback"].format(value=value)
 
 
-def router(registry: FormRegistry, store: Store, lines: dict[str, Content], speakable: Speakable) -> APIRouter:
+def router(registry: FormRegistry, store: Store, lines: dict[str, Content], speakable: Speakable, voice: Voice,
+           paid: PaidCalls) -> APIRouter:
     api = APIRouter()
 
     def start_url(form_id: str, code: str) -> str:
@@ -148,6 +159,28 @@ def router(registry: FormRegistry, store: Store, lines: dict[str, Content], spea
         text = read_back(field.kind, value, lines[body.lang].ui)
         speakable.remember(body.lang, [text])
         return ReadBack(text=text, value=value)
+
+    # A name said or typed in Tamil letters, for a box that takes English letters: the voice service writes it in
+    # English letters. Only for a form's English-letter name fields; it is then read back and confirmed.
+    @api.post("/api/forms/{form_id}/english")
+    def fill_english(form_id: str, body: ToEnglish, request: Request) -> dict[str, str]:
+        if not same_origin(request):
+            raise HTTPException(403, "cross-origin request refused")
+        form = registry.forms.get(form_id)
+        field = next((f for f in form.fields if f.key == body.key), None) if form else None
+        if field is None or field.kind != "name_latin":
+            raise HTTPException(404, "no name field to convert")
+        if not paid.allow():
+            raise HTTPException(429, "too many voice requests; wait a minute")
+        source = "ta" if any("\u0b80" <= c <= "\u0bff" for c in body.text) else body.lang
+        try:
+            text = voice.transliterate(body.text, source)
+        except VoiceError as error:
+            raise HTTPException(503 if error.kind in ("key_not_set", "quota") else 502, error.kind) from None
+        name = cleaned("name_latin", text)
+        if not name or not name.isascii():
+            raise HTTPException(502, "no English letters came back")
+        return {"text": name}
 
     @api.get("/api/demo/handoff")
     def demo_handoff(form_id: str, lang: str = "ta") -> RedirectResponse:

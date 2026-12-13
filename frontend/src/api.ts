@@ -127,6 +127,14 @@ export const readBack = (formId: string, key: string, value: string, lang: Lang)
     body: JSON.stringify({ key, value, lang }),
   })
 
+/** A name in Tamil letters written in English letters, for a form's English-letter name box. */
+export const toEnglish = (formId: string, key: string, text: string, lang: Lang) =>
+  json<{ text: string }>(`/api/forms/${encodeURIComponent(formId)}/english`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, text, lang }),
+  })
+
 /** A scheme as the screen may show it before anything is confirmed: no rules, so it cannot judge. */
 export type SchemeInfo = { id: string; name: Text; reviewed: boolean; facts: string[]; sources: Source[] }
 
