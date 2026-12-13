@@ -122,20 +122,27 @@ class Conversation:
         self.state.stage, self.state.asking = "asking", question_id
         other = next(q for q in self.other.questions if q.id == question_id)
         facts = self.facts().model_dump(exclude_none=True)
-        self.say(self.questions[question_id].worded(facts), sub=other.worded(facts))
-        self.read_options(question_id, shown=False)
+        # Read out once, as one line: the question with its choices. The screen shows the choices as buttons.
+        spoken = self.questions[question_id].worded(facts) + self.choices_spoken(question_id)
+        self.say(self.questions[question_id].worded(facts), sub=other.worded(facts), spoken=spoken)
 
-    def read_options(self, question_id: str, shown: bool) -> None:
-        """The choices, so someone who is listening, not looking, knows what to say. Read out after the question;
-        shown as well when asked for. A long list (the districts) is not read: it is a list to pick from."""
+    def choices_text(self, question_id: str) -> str | None:
+        """"You can say: yes, no." A long list (the districts) is not read: it is a list to pick from."""
         options = self.questions[question_id].options or []
         if self.questions[question_id].type != "choice" or not 1 < len(options) <= OPTIONS_READ:
-            return
-        text = self.ui["say_options"].format(options=", ".join(o.label for o in options))
-        if shown:
+            return None
+        return self.ui["say_options"].format(options=", ".join(o.label for o in options))
+
+    def choices_spoken(self, question_id: str) -> str:
+        """The choices as the end of the question's own spoken line, so they are not read out a second time."""
+        text = self.choices_text(question_id)
+        return f" {text}" if text else ""
+
+    def read_options(self, question_id: str) -> None:
+        """Asked for ("what are the options"): the choices are shown and read out."""
+        text = self.choices_text(question_id)
+        if text:
             self.say(text)
-        else:
-            self.turn.speech.append(text)
 
     # ---- moving on ----
     def advance(self) -> None:
@@ -413,7 +420,7 @@ class Conversation:
         if len(said.split()) <= SHORT_REPLY:
             if has(self.t.agent.phrases.options, said):
                 self.ask(pending)
-                return self.read_options(pending, shown=True)
+                return self.read_options(pending)
             if has(self.t.agent.phrases.repeat, said):
                 return self.ask(pending)
         if self.is_next(text):

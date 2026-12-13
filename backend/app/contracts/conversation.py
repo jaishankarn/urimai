@@ -47,6 +47,7 @@ class Line(BaseModel):
     text: str
     sub: str | None = None  # the same line in the other language
     badge: str | None = None  # marks an answer Urimai noted down
+    spoken: str | None = None  # what is read aloud, when more than the line: a question with its choices
 
 
 class Quick(BaseModel):

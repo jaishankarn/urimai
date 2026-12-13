@@ -397,3 +397,12 @@ def test_a_no_to_the_name_question_is_let_go_and_a_later_yes_is_not_a_request(pe
     assert person.state["stage"] == "idle" and "check one scheme" in person.text
     person.say("yes")
     assert person.state["stage"] != "asking"
+
+
+def test_a_question_is_read_once_with_its_choices(person):
+    person.send("find")
+    speech = person.turn["speech"]
+    assert person.state["stage"] == "asking"
+    assert len(speech) == len(person.turn["messages"])  # one spoken line for each line shown
+    assert sum("You can say" in line for line in speech) == 1  # the choices are read once, not after the question
+    assert person.turn["messages"][-1]["text"] in speech[-1]  # and in the same line as the question
