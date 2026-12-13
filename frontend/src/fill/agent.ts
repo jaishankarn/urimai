@@ -1,4 +1,4 @@
-import { understandReply, type FillField, type FillPlan, type Lang } from '../api'
+import { readBack, toEnglish, understandReply, type FillField, type FillPlan, type Lang } from '../api'
 import { FrameDriver, isSelect, sleep, type Found } from './frame'
 
 /**
@@ -79,6 +79,60 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     return winner
   }
 
+  const info = (f: FillField) => ({ key: f.key, kind: f.kind, label: label(f), options: [], aliases: f.aliases })
+
+  /** A name in Tamil (or any non-English) letters, for a box that takes English letters: converted by the voice
+   * service. Null when that is not possible (no key, no answer), so the person is asked to spell or type it. */
+  async function english(f: FillField, value: string): Promise<string | null> {
+    if (f.kind !== 'name_latin' || /^[\x00-\x7f]*$/.test(value)) return value
+    try {
+      return (await toEnglish(plan.form_id, f.key, value, lang)).text
+    } catch {
+      return null
+    } finally {
+      live()
+    }
+  }
+
+  /** Reads a risky value back (a name spelt out, a number digit by digit) and waits for a yes. A value said instead
+   * of yes or no is read back in turn. Returns what to fill, or null to ask the question again. */
+  async function confirmed(f: FillField, value: string): Promise<string | null> {
+    for (;;) {
+      let back = { text: fill(ui.fill_readback ?? '{value}', { value }), value }
+      try {
+        back = await readBack(plan.form_id, f.key, value, lang) // worded by the server, so it may be spoken
+      } catch {
+        /* shown as built here; the voice service will not say it */
+      }
+      live()
+      const answer = await question({
+        text: back.text,
+        choices: [
+          { label: L('fill_readback_yes'), value: 'yes' },
+          { label: L('fill_readback_no'), value: 'no' },
+        ],
+      })
+      if (answer.kind === 'choice') return answer.value === 'yes' ? back.value : null
+      if (answer.kind !== 'text') continue
+      let u
+      try {
+        u = await understandReply(info(f), 'confirm', answer.text, lang)
+      } catch {
+        hooks.say(L('error_check'))
+        continue
+      }
+      live()
+      if (u.intent === 'yes') return back.value
+      if (u.intent === 'stop') throw new Stopped()
+      if (u.intent === 'no' && u.value) {
+        const latin = await english(f, u.value)
+        if (latin === null) return null
+        value = latin
+      } else if (u.intent === 'no') return null
+      else hooks.say(L('fill_not_understood'), undefined, true)
+    }
+  }
+
   /** Asks and understands, until there is a value, a skip or a stop. */
   async function ask(f: FillField, found: Found | null): Promise<string | null> {
     const options = found ? driver.choices(found).map((c) => c.text) : []
@@ -101,7 +155,18 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
         continue
       }
       live()
-      if (u.intent === 'value' && u.value) return u.value
+      if (u.intent === 'value' && u.value) {
+        const value = await english(f, u.value)
+        if (value === null) {
+          hooks.say(L('fill_name_english'), undefined, true)
+          continue
+        }
+        if (!f.confirm) return value
+        const right = await confirmed(f, value)
+        if (right !== null) return right
+        hooks.say(L('fill_say_again'), undefined, true)
+        continue
+      }
       if (u.intent === 'skip') return null
       if (u.intent === 'stop') throw new Stopped()
       if (u.intent === 'help' && f.help) {
@@ -140,6 +205,13 @@ export async function runFill(plan: FillPlan, lang: Lang, ui: Record<string, str
     if (again && f.value !== null) return
     let value = again ? null : f.value
     let known = value !== null
+    if (known && value !== null && f.kind === 'name_latin' && !/^[\x00-\x7f]*$/.test(value)) {
+      // A name given in the conversation in Tamil letters: written in English letters and read back, or else asked.
+      await driver.point(found)
+      const latin = await english(f, value)
+      value = latin === null ? null : await confirmed(f, latin)
+      known = false
+    }
     let tries = 0
     for (;;) {
       if (value === null) {
