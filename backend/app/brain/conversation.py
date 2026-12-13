@@ -26,6 +26,7 @@ OPTIONS_READ = 6  # at most this many choices are read out after a question
 SHORT_REPLY = 7  # "say that again" and "what are the options" count only in a reply this short
 
 SUMMARY_ABOVE = 3  # more schemes than this are summed up, not listed one by one
+FIRST_PERSON = {"i", "me", "my", "we", "our", "us", "myself", "im"}  # words that talk about the person
 NAME_WORDS = 3  # a reply to "What is your name?" is at most this many words
 
 
@@ -354,6 +355,11 @@ class Conversation:
             self.turn.quick = [q for q in self.turn.quick if q.input.type != "find"]
             self.turn.quick.insert(0, Quick(label=self.ui["agent_find"], input=Input(type="find")))
 
+    def is_personal(self, text: str) -> bool:
+        """The person talks about themselves ("I", "my", "me", or a phrase such as "I am"), so a request is theirs."""
+        said = tidy(text)
+        return bool(FIRST_PERSON & set(said.split())) or has(self.t.agent.phrases.about_me, said)
+
     def wants(self, phrases: list[str], text: str) -> bool:
         """A request in the person's words. Not one that opens as a question about how ("how do I apply?")."""
         said = tidy(text)
@@ -478,6 +484,9 @@ class Conversation:
             if not pending:
                 self.shortcuts()
             return
+        if not pending and reply.kind == "benefits" and self.is_personal(text):
+            # "Which benefits can I get?" in any words, said about themselves: the questions start, not the list.
+            return self.find()
         if pending and reply.kind in ("outside", "followup_unknown") and not text.rstrip().endswith(("?", "？")):
             return self.say(self.ui["not_caught"])  # most likely a muddled answer
         self.state.about = reply.about

@@ -427,3 +427,28 @@ def test_an_introduction_to_a_request_is_not_taken_for_a_name(client):
     p.send("start")
     p.say("my name is a widow and I want to check")
     assert "Nice to meet you" not in p.text
+
+
+def test_a_personal_request_that_searches_to_the_benefit_list_starts_the_questions(monkeypatch):
+    """Phrased in any words, "which benefits can I get" finds the list of benefits in search; the questions start
+    instead, with no list and no shortcut buttons."""
+    from pathlib import Path
+
+    from app.agent_pack.loader import AGENT_DIR, load_agent
+    from app.api.content import load_lines
+    from app.brain.conversation import Tools, step
+    from app.chat.answer import load_topics
+    from app.contracts.chat import Reply
+    from app.contracts.conversation import Input, State
+    from app.main import CONTENT_DIR
+    from app.scheme_library.loader import load_schemes
+    from app.understand.rules import understand
+
+    list_reply = Reply(kind="benefits", text="Here are the 9 benefits I have checked rules for.", speech="x")
+    tools = Tools(load_agent(AGENT_DIR), load_schemes(AGENT_DIR), load_topics(AGENT_DIR), load_lines(CONTENT_DIR, AGENT_DIR),
+                  understand, search=lambda lang, text, about: list_reply, match=None)
+    for phrase in ["check which government benefits I can get", "let's check what benefits I may apply for"]:
+        turn = step(tools, "en", State(stage="idle"), Input(type="message", text=phrase))
+        assert turn.state.stage == "asking" and len(turn.state.checking) == 9, phrase
+        assert "Here are the 9" not in " ".join(m.text for m in turn.messages), phrase
+        assert turn.quick == [], phrase
