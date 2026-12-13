@@ -75,6 +75,9 @@ phrases:
             "what can i say", "what can i choose", "என்ன தேர்வுகள்", "தேர்வுகள்", "என்ன சொல்லலாம்", "options enna"]
   dont_know: ["i dont know", "i do not know", "dont know", "not sure", "no idea", "தெரியாது", "எனக்குத் தெரியாது",
               "theriyathu", "theriyaadhu", "theriyala"]
+  # "Continue" means the next question: the one waiting is left for now, and the next one is asked.
+  next: ["continue", "next", "next question", "go on", "carry on", "move on", "skip", "skip this", "skip it",
+         "தொடரவும்", "தொடருங்கள்", "அடுத்தது", "அடுத்த கேள்வி", "thodarungal", "thodarung", "adutha"]
 # Other words people use for an answer, by question and option value.
 answer_words:
   gender:

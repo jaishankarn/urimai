@@ -28,10 +28,13 @@ SUMMARY_ABOVE = 3  # more schemes than this are summed up, not listed one by one
 NAME_WORDS = 3  # a reply to "What is your name?" is at most this many words
 
 
-def looks_like_name(text: str) -> bool:
-    """A short reply of letters, spaces, dots, apostrophes and hyphens (Tamil vowel signs count as letters)."""
+def looks_like_name(text: str, avoid: set[str]) -> bool:
+    """A short reply of letters, spaces, dots, apostrophes and hyphens (Tamil vowel signs count as letters), with no
+    word the agent knows from its own requests ("check", "scheme"...), so a request is never taken for a name."""
     said = text.strip()
     if not said or len(said) > 40 or len(said.split()) > NAME_WORDS:
+        return False
+    if any(word in avoid for word in tidy(said).split()):
         return False
     return any(ch.isalpha() for ch in said) and all(
         ch.isalpha() or unicodedata.category(ch).startswith("M") or ch in " .'-" for ch in said)
@@ -80,8 +83,7 @@ class Conversation:
         s = self.state
         known = [x.id for x in self.t.schemes]
         s.checking = [i for i in known if i in s.checking]
-        numbers = {q.id for q in self.content.questions if q.type == "number"}
-        s.skipped = [i for i in s.skipped if i in numbers]
+        s.skipped = [i for i in dict.fromkeys(s.skipped) if i in self.questions]
         s.answered = list(dict.fromkeys(i for i in s.answered if i in self.questions))
         if s.asking not in self.questions:
             s.asking = None
@@ -263,15 +265,26 @@ class Conversation:
         """The reply to the welcome's "What is your name?". A name is thanked and not kept; a yes or no is let go;
         anything else (a request, a question, a story) is answered as it would be at any other time."""
         self.state.stage = "idle"
-        if self.meaning(text) is not None or self.is_asking(text):
+        if self.meaning(text) is not None or self.is_asking(text) or self.is_next(text):
             return self.message(text)
         if self.agreed(text) is not None:
             self.line("agent_name_skip")
-        elif looks_like_name(text):
+        elif looks_like_name(text, self.request_words()):
             self.say(self.ui["agent_name_reply"].format(name=text.strip()))
         else:
             return self.message(text)
         self.shortcuts()
+
+    def request_words(self) -> set[str]:
+        """Every word the agent's own phrases use, so a request is not read as a name."""
+        p = self.t.agent.phrases
+        lists = (p.check, p.find, p.how, p.filler, p.all, p.dont_know, p.about_me, p.asking, p.results, p.apply,
+                 p.repeat, p.options, p.next)
+        return {word for phrases in lists for phrase in phrases for word in tidy(phrase).split()}
+
+    def is_next(self, text: str) -> bool:
+        """"Continue" or "next": a short reply that asks to move on."""
+        return len(tidy(text).split()) <= SHORT_REPLY and has(self.t.agent.phrases.next, tidy(text))
 
     def message(self, text: str) -> None:
         state = self.state
@@ -279,6 +292,10 @@ class Conversation:
             return self.name(text)
         if state.stage == "asking":
             return self.reply_to_question(text)
+        if self.is_next(text) and state.stage in ("idle", "which"):
+            # Nothing is waiting to be continued: say so and offer the two ways in.
+            self.line("agent_nothing_next")
+            return self.shortcuts()
         agreed = self.agreed(text)
         if state.stage == "confirm" and agreed is not None:
             return self.confirm() if agreed else self.line("agent_change_hint")
@@ -399,6 +416,12 @@ class Conversation:
                 return self.read_options(pending, shown=True)
             if has(self.t.agent.phrases.repeat, said):
                 return self.ask(pending)
+        if self.is_next(text):
+            # "Continue": the question waiting is left for now, and the next one is asked.
+            if pending not in self.state.skipped:
+                self.state.skipped.append(pending)
+            self.line("agent_passed")
+            return self.advance()
         word = answers.command(text, self.t.understand)
         if word in ("repeat", "help"):
             return self.ask(pending)

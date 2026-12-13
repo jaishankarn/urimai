@@ -367,6 +367,31 @@ def test_a_yes_to_the_welcome_does_not_start_the_check(person, reply):
     assert person.state["stage"] == "idle" and person.state["checking"] == []
 
 
+def test_continue_leaves_the_waiting_question_and_asks_the_next_one(person):
+    person.say("Lakshmi")
+    person.send("find")
+    first = person.state["asking"]
+    person.say("continue")
+    assert person.state["stage"] == "asking" and person.state["asking"] != first
+    assert first in person.state["skipped"]
+
+
+def test_continue_with_nothing_in_progress_offers_the_two_ways_in(client):
+    p = Person(client)
+    p.send("start")
+    p.say("Lakshmi")
+    p.say("continue")
+    assert "Nothing to continue yet" in p.text
+    assert [q["input"]["type"] for q in p.turn["quick"]] == ["find", "choose"]
+
+
+def test_a_request_right_after_the_welcome_is_not_taken_for_a_name(client):
+    p = Person(client)
+    p.send("start")
+    p.say("check some scheme")
+    assert "Nice to meet you" not in p.text and p.state["stage"] != "name"
+
+
 def test_a_no_to_the_name_question_is_let_go_and_a_later_yes_is_not_a_request(person):
     person.say("no")
     assert person.state["stage"] == "idle" and "check one scheme" in person.text
