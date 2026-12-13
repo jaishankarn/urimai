@@ -136,9 +136,12 @@ class Conversation:
         return self.ui["say_options"].format(options=", ".join(o.label for o in options))
 
     def choices_spoken(self, question_id: str) -> str:
-        """The choices as the end of the question's own spoken line, so they are not read out a second time."""
-        text = self.choices_text(question_id)
-        return f" {text}" if text else ""
+        """The choices, said at the end of the question itself: "Do you live in Tamil Nadu? Yes, No, I don't know."
+        Nothing is said before them, and they are not said again after the question."""
+        options = self.questions[question_id].options or []
+        if self.questions[question_id].type != "choice" or not 1 < len(options) <= OPTIONS_READ:
+            return ""
+        return " " + ", ".join(o.label for o in options) + "."
 
     def read_options(self, question_id: str) -> None:
         """Asked for ("what are the options"): the choices are shown and read out."""

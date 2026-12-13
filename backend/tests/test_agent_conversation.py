@@ -404,8 +404,9 @@ def test_a_question_is_read_once_with_its_choices(person):
     speech = person.turn["speech"]
     assert person.state["stage"] == "asking"
     assert len(speech) == len(person.turn["messages"])  # one spoken line for each line shown
-    assert sum("You can say" in line for line in speech) == 1  # the choices are read once, not after the question
-    assert person.turn["messages"][-1]["text"] in speech[-1]  # and in the same line as the question
+    assert not any("You can say" in line for line in speech)  # no lead-in before the choices
+    assert person.turn["messages"][-1]["text"] in speech[-1]  # the choices are in the question's own line
+    assert speech[-1].endswith("Yes, No, I don't know.")
 
 
 @pytest.mark.parametrize("reply, name", [
