@@ -204,3 +204,10 @@ def test_the_words_before_a_value_are_not_typed(kind, label, said, value):
 @pytest.mark.parametrize("said", ["No. 5, Isaac Street", "Ward 2", "heart attack is what the doctor said", "Indian Bank"])
 def test_a_value_that_only_contains_is_is_kept_whole(said):
     assert understand(FieldInfo(key="f", kind="text", label="Cause of death"), "value", said).value == said
+
+
+def test_a_name_spelt_letter_by_letter_is_one_word():
+    assert understand(field("text"), "value", "R A N I").value == "RANI"
+    assert understand(field("text"), "value", "r-a-n-i").value == "RANI"
+    assert understand(field("text"), "confirm", "no, R A N I").value == "RANI"  # a spelt correction
+    assert understand(field("text"), "value", "A Rani").value == "A Rani"  # an initial is not spelling

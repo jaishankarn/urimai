@@ -78,6 +78,8 @@ export type FillField = {
   page: string
   optional: boolean
   reloads: boolean
+  /** Read back (spelt out, digit by digit) and filled only after a yes. */
+  confirm: boolean
   frame: string | null
   label: Text | null
   ask: Text | null
@@ -107,7 +109,7 @@ export type Understood = { intent: 'yes' | 'no' | 'value' | 'done' | 'repeat' | 
 /** Turns words into a value (digits, a date, an option). It never judges whether a value is acceptable. */
 export const understandReply = (
   field: { key: string; kind: string | null; label: string; options: string[]; aliases: Record<string, string[]> | null },
-  expecting: 'value' | 'done',
+  expecting: 'value' | 'confirm' | 'done',
   utterance: string,
   lang: Lang,
 ) =>
@@ -115,6 +117,22 @@ export const understandReply = (
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ field, expecting, utterance, lang }),
+  })
+
+/** The person's answer read back before it is filled. The server words it, so it may be spoken; `value` is what to fill. */
+export const readBack = (formId: string, key: string, value: string, lang: Lang) =>
+  json<{ text: string; value: string }>(`/api/forms/${encodeURIComponent(formId)}/readback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, value, lang }),
+  })
+
+/** A name in Tamil letters written in English letters, for a form's English-letter name box. */
+export const toEnglish = (formId: string, key: string, text: string, lang: Lang) =>
+  json<{ text: string }>(`/api/forms/${encodeURIComponent(formId)}/english`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, text, lang }),
   })
 
 /** A scheme as the screen may show it before anything is confirmed: no rules, so it cannot judge. */

@@ -23,8 +23,9 @@ fields:
     selector: '#MemberName'
     labels: [name]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Name of the insured person who died, ta: காலமான காப்பீட்டு உறுப்பினரின் பெயர்}
   ask: {en: 'What was the name of the insured person who died?', ta: 'காலமான காப்பீட்டு உறுப்பினரின் பெயர் என்ன?'}
 - key: member_address
@@ -184,8 +185,9 @@ fields:
     selector: '#NomineeName'
     labels: [name of the nominee]
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   label: {en: Name of the nominee, ta: நியமனதாரரின் பெயர்}
   ask: {en: 'What is the name of the nominee?', ta: 'நியமனதாரரின் (nominee) பெயர் என்ன?'}
 - key: nominee_age
@@ -204,8 +206,9 @@ fields:
     selector: '#AppointeeName'
     labels: ['if the nominee is a minor, name of the appointee']
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   optional: true
   label: {en: Name of the appointee, ta: பொறுப்பாளரின் பெயர்}
   ask: {en: 'If the nominee is a child, what is the name of the appointee? If it does not apply or you do not know, press Skip.', ta: 'நியமனதாரர் சிறுவராக இருந்தால், பொறுப்பாளரின் பெயர் என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}
@@ -215,8 +218,9 @@ fields:
     selector: '#ClaimantName'
     labels: ['if there is no nomination or the nominee died first, name of the claimant']
   mode: fill
-  kind: text
+  kind: name_latin
   source: ask
+  confirm: true  # in English letters, read back before it is filled
   optional: true
   label: {en: Name of the claimant, ta: உரிமை கோருபவரின் பெயர்}
   ask: {en: 'If there is no nominee, or the nominee has died, what is the name of the person claiming? If it does not apply or you do not know, press Skip.', ta: 'நியமனதாரர் இல்லாவிட்டால் அல்லது காலமாகியிருந்தால், உரிமை கோருபவரின் பெயர் என்ன? பொருந்தாவிட்டால் அல்லது தெரியாவிட்டால் ''Skip'' அழுத்துங்கள்.'}

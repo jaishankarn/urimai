@@ -440,6 +440,9 @@ def normalise(field: FieldInfo, text: str) -> tuple[str | None, str | None]:
             text = "".join(letters)
         # A name in another script is passed on as said; the widget turns it into English letters when it can.
         return re.sub(r"\s+", " ", text).strip(" ."), None
+    letters = [w for w in re.split(r"[\s,.\-]+", text_in) if w]
+    if len(letters) > 1 and all(len(w) == 1 and w.isalpha() for w in letters):  # spelt letter by letter
+        return "".join(letters).upper(), None
     # Free text keeps the person's own letter case.
     original = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text_in)).strip().strip(".!?।, ")
     for filler in sorted(FILLERS, key=len, reverse=True):
