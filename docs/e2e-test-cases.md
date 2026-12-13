@@ -25,7 +25,7 @@ Use **Start again** (the round arrow, top of the chat) between cases.
 | # | Steps | Expected | Run |
 |---|---|---|---|
 | TC1 | Open the page. | Tamil and English buttons and one **Start** button. No "Talk to Urimai", "Ask Urimai" or "Check what I can get". Footer: "Sarvam key not set". | Scripted |
-| TC2 | Choose English, press **Start**. | Greeting "Vanakkam. I am Urimai…", with **What can I get?** and **Check one scheme**. Only a typing box: no microphone, no "Use my voice". | Replayed |
+| TC2 | Choose English, press **Start**. | Greeting "Hello, welcome. I am Urimai. What is your name?" with no buttons. Only a typing box: no microphone, no "Use my voice". Typing a name replies "Nice to meet you, <name>." and then shows **What can I get?** and **Check one scheme**. | Replayed |
 | TC3 | **Your example.** Type `Check my eligibility for family benefit`. Then type, one at a time: `yes he passed away`, `he was 54`, `yes he was`, `yes we have a card`. Press **Yes, show my result**. | Exactly 4 questions. Each answer is read back with "Noted". The right panel lists the 4 answers. No result before you confirm. Result: **National Family Benefit Scheme: May be eligible**, "Check this first", ₹20,000 once, what is still to be checked, sources, and the no-guarantee line. No Fill button (this scheme has no form). | Replayed |
 | TC4 | **Doubtful answers.** Type `check my eligibility for family benefit`, `yes`. At "How old was he…" type `my son is 30`, then `between 50 and 60`. | Neither is recorded. "Sorry, I did not understand…" and the same question again. | Replayed |
 | TC5 | **Side question.** Still there, type `what is the old age pension?` | The old age pension card shows on the right, then the same question is asked again. | Replayed |

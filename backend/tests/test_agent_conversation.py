@@ -64,8 +64,34 @@ def outcomes(turn):
     return {r["scheme_id"]: r["outcome"] for r in turn["results"]}
 
 
-def test_start_offers_the_two_shortcuts(person):
-    assert [q["input"]["type"] for q in person.turn["quick"]] == ["find", "choose"]
+def test_start_welcomes_and_asks_the_name_before_offering_shortcuts(client):
+    p = Person(client)
+    p.send("start")
+    assert p.turn["messages"][0]["text"] == "Hello, welcome. I am Urimai. What is your name?"
+    assert p.turn["quick"] == [] and p.state["stage"] == "name"
+
+
+def test_the_name_is_thanked_then_the_shortcuts_come(client):
+    p = Person(client)
+    p.send("start")
+    p.say("Lakshmi")
+    assert p.state["stage"] == "idle"
+    assert "Nice to meet you, Lakshmi." in p.text
+    assert [q["input"]["type"] for q in p.turn["quick"]] == ["find", "choose"]
+
+
+def test_a_request_instead_of_a_name_is_answered_as_a_request(client):
+    p = Person(client)
+    p.send("start")
+    p.say("I am a widow, what can I get?")
+    assert "Nice to meet you" not in p.text and p.state["stage"] != "name"
+
+
+def test_a_yes_or_no_instead_of_a_name_is_let_go(client):
+    p = Person(client)
+    p.send("start")
+    p.say("no")
+    assert "All right." in p.text and p.state["stage"] == "idle"
 
 
 def test_the_users_example_asks_the_family_benefit_questions(person):
@@ -329,15 +355,20 @@ def test_nothing_from_the_conversation_is_logged(client, caplog):
     assert "zebra42" not in caplog.text
 
 
-@pytest.mark.parametrize("reply", ["yes", "ok", "ஆம்"])
-def test_a_yes_to_the_greeting_starts_the_check(person, reply):
-    assert "Shall we look" in person.text
-    person.say(reply)
+def test_the_find_shortcut_after_the_name_starts_the_check(person):
+    person.say("Lakshmi")
+    person.send("find")
     assert person.state["stage"] == "asking" and len(person.state["checking"]) == 9
 
 
-def test_a_no_to_the_greeting_waits_and_a_question_is_still_answered(person):
+@pytest.mark.parametrize("reply", ["yes", "ok", "ஆம்"])
+def test_a_yes_to_the_welcome_does_not_start_the_check(person, reply):
+    person.say(reply)  # the welcome asks for a name, so a yes is not a request to check anything
+    assert person.state["stage"] == "idle" and person.state["checking"] == []
+
+
+def test_a_no_to_the_name_question_is_let_go_and_a_later_yes_is_not_a_request(person):
     person.say("no")
-    assert person.state["stage"] == "idle" and "whenever you are ready" in person.text
-    person.say("yes")  # the offer was turned down, so a later yes is not taken for it
+    assert person.state["stage"] == "idle" and "check one scheme" in person.text
+    person.say("yes")
     assert person.state["stage"] != "asking"

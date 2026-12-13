@@ -4,6 +4,7 @@
 the reviewed rules and the person's own answers. Outcomes come from the rules engine, and only after the person
 confirms. Nothing here names a scheme: what the agent knows comes from its folder.
 """
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
@@ -24,6 +25,16 @@ OPTIONS_READ = 6  # at most this many choices are read out after a question
 SHORT_REPLY = 7  # "say that again" and "what are the options" count only in a reply this short
 
 SUMMARY_ABOVE = 3  # more schemes than this are summed up, not listed one by one
+NAME_WORDS = 3  # a reply to "What is your name?" is at most this many words
+
+
+def looks_like_name(text: str) -> bool:
+    """A short reply of letters, spaces, dots, apostrophes and hyphens (Tamil vowel signs count as letters)."""
+    said = text.strip()
+    if not said or len(said) > 40 or len(said.split()) > NAME_WORDS:
+        return False
+    return any(ch.isalpha() for ch in said) and all(
+        ch.isalpha() or unicodedata.category(ch).startswith("M") or ch in " .'-" for ch in said)
 
 
 @dataclass
@@ -248,8 +259,24 @@ class Conversation:
     def meaning(self, text: str) -> Meaning | None:
         return meaning(text, self.t.agent, self.t.topics, self.t.match, self.state.about)
 
+    def name(self, text: str) -> None:
+        """The reply to the welcome's "What is your name?". A name is thanked and not kept; a yes or no is let go;
+        anything else (a request, a question, a story) is answered as it would be at any other time."""
+        self.state.stage = "idle"
+        if self.meaning(text) is not None or self.is_asking(text):
+            return self.message(text)
+        if self.agreed(text) is not None:
+            self.line("agent_name_skip")
+        elif looks_like_name(text):
+            self.say(self.ui["agent_name_reply"].format(name=text.strip()))
+        else:
+            return self.message(text)
+        self.shortcuts()
+
     def message(self, text: str) -> None:
         state = self.state
+        if state.stage == "name":
+            return self.name(text)
         if state.stage == "asking":
             return self.reply_to_question(text)
         agreed = self.agreed(text)
@@ -437,10 +464,8 @@ class Conversation:
     # ---- one step ----
     def run(self, given: Input) -> Turn:
         if given.type == "start":
-            self.state = self.turn.state = State()
-            self.line("agent_greeting")
-            self.state.offered = True  # the greeting asks "shall we look?", so a plain yes starts the check
-            self.shortcuts()
+            self.state = self.turn.state = State(stage="name")
+            self.line("agent_greeting")  # no shortcuts yet: the reply to the name brings them
         elif given.type == "message" and (given.text or "").strip():
             self.message(given.text.strip())
         elif given.type == "answer" and given.question_id and given.value is not None:

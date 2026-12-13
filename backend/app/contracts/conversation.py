@@ -16,7 +16,7 @@ Ids = list[str]
 
 
 class State(Strict):
-    stage: Literal["idle", "which", "asking", "confirm", "results"] = "idle"
+    stage: Literal["name", "idle", "which", "asking", "confirm", "results"] = "idle"
     checking: Ids = Field([], max_length=30)  # the schemes being checked
     facts: Facts = Facts()
     skipped: Ids = Field([], max_length=30)  # number questions answered "I don't know"
