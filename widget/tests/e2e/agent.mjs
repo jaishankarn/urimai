@@ -55,6 +55,9 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   if (t) await page.getByRole('button', { name: 'தமிழ்' }).click()
   // The conversation is on the page itself; there is no start screen.
   await page.waitForTimeout(800)
+  // The welcome asks for a name; the shortcuts come after it. In Tamil the name is in Tamil letters.
+  await page.locator('[data-column=chat] input:visible').first().fill(t ? 'செல்வி முருகன்' : 'Selvi Murugan')
+  await page.locator('[data-column=chat] input:visible').first().press('Enter')
   await page.locator('button[data-quick]').first().click()
   const answers = { lives_in_tn: 'yes', district: 'madurai', area: 'village', age: '64', gender: 'female', widowed: 'yes', husband_death_when: 'over_2_years', husband_age_at_death: '66', death_cause: 'natural', husband_main_earner: 'yes', husband_work: 'construction', husband_board_registered: 'yes', insurance_deduction: 'none', own_income: 'none', property_value: 'under_50000', adult_relative_at_home: 'no', bpl_card: 'yes' }
   let askedOwn = false
@@ -82,11 +85,8 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   }
   if (!(await page.locator('button[data-form]').count())) fail(`never reached the results; last message: ${(await lastBot()).slice(0, 160)}`)
 
-  // Nothing opens before consent.
+  // Choosing the application is the yes: the form opens and filling starts at once.
   await page.locator(OWN).click()
-  await page.waitForTimeout(500)
-  if (await page.locator('iframe').count()) fail('the form opened before the person agreed')
-  await page.locator('[data-fill=agree]').click()
   await page.waitForSelector('section[data-panel=form] iframe')
   // The embedded form uses the website's colours, follows a change of colour, and is still marked as a demo.
   await page.frameLocator('section[data-panel=form] iframe').locator('#btnSearchCan').waitFor()
@@ -196,7 +196,11 @@ async function scenario(browser, base, lang, { early = false, badCan = '' } = {}
   }
   if (!reference) fail(`did not reach the acknowledgement; last message: ${(await lastBot()).slice(0, 100)}`)
   const said = await allBot()
-  for (const spelt of ['S, E, L, V, I; M, U, R, U, G, A, N', 'K, A, N, N, A, N', '9 8 7 6 5, 4 3 2 1 0'])
+  // In English the name given at the welcome is filled as it is; in Tamil it could not be converted with no key, so
+  // it was asked for, typed in English letters, and read back spelt out.
+  const named = content.ui.fill_known.replace('{label}', plan.fields.find((x) => x.key === 'applicant_name').label[lang]).replace('{value}', 'Selvi Murugan')
+  if (!t && !said.includes(named)) fail(`the name from the welcome was not filled: ${named}`)
+  for (const spelt of [...(t ? ['S, E, L, V, I; M, U, R, U, G, A, N'] : []), 'K, A, N, N, A, N', '9 8 7 6 5, 4 3 2 1 0'])
     if (!said.includes(spelt)) fail(`not read back: ${spelt}`)
   if (t && !said.includes(content.ui.fill_name_english)) fail('a Tamil name with no key did not ask for English letters')
   if (!corrected) fail("the husband's name was never read back")
@@ -232,6 +236,9 @@ async function claimForms(browser, base, lang, slugs) {
   await page.goto(base, { waitUntil: 'networkidle' })
   if (lang === 'ta') await page.getByRole('button', { name: 'தமிழ்' }).click()
   await page.waitForTimeout(800)
+  // The welcome asks for a name; the shortcuts come after it.
+  await page.locator('[data-column=chat] input:visible').first().fill('Selvi')
+  await page.locator('[data-column=chat] input:visible').first().press('Enter')
   await page.locator('button[data-quick]').first().click()
   const known = { lives_in_tn: 'yes', age: '64', widowed: 'yes' }
   for (let i = 0; i < 30 && !(await page.locator('button[data-form]').count()); i++) {
@@ -253,9 +260,6 @@ async function claimForms(browser, base, lang, slugs) {
   for (const slug of slugs) {
     const plan = await (await fetch(`${base}/api/forms/demo-${slug}/plan`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"facts":{"age":64}}' })).json()
     await page.locator(`button[data-form="demo-${slug}"]`).click()
-    await page.waitForTimeout(400)
-    if (await page.locator('iframe').count()) fail(`${slug}: the form opened before the person agreed`)
-    await page.locator('[data-fill=agree]').click()
     await page.waitForSelector('section[data-panel=form] iframe')
     const frameOf = () => page.frames().find((f) => f.url().includes(`/portal/claim/${slug}/`))
     const pageAt = await page.evaluate(() => { document.getElementById('product').scrollIntoView({ behavior: 'instant' }); return Math.round(scrollY) })
